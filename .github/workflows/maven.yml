@@ -16,6 +16,7 @@ on:
       - 'release/*'
       - 'hotfix/*'
       - 'fix/*'
+      - 'bugfix/*'
       - 'renovate/*'
       - 'support/*'
     tags:
