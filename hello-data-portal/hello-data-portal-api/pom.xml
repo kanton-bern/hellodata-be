@@ -148,6 +148,13 @@
         <dependency>
             <groupId>commons-validator</groupId>
             <artifactId>commons-validator</artifactId>
+            <exclusions>
+                <!-- BDSA-2025-124513 (XXE): digester 2.1 has no fixed release; only the routines package (EmailValidator) is used, which does not need it -->
+                <exclusion>
+                    <groupId>commons-digester</groupId>
+                    <artifactId>commons-digester</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- Test Dependencies-->
         <dependency>
