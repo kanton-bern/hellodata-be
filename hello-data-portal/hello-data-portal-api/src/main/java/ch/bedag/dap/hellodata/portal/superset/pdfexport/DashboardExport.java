@@ -59,10 +59,8 @@ public record DashboardExport(String title, List<Section> sections) {
             if (this == o) {
                 return true;
             }
-            if (!(o instanceof Chart other)) {
-                return false;
-            }
-            return Objects.equals(name, other.name) && Arrays.equals(png, other.png);
+            return o instanceof Chart(String otherName, byte[] otherPng)
+                    && Objects.equals(name, otherName) && Arrays.equals(png, otherPng);
         }
 
         @Override

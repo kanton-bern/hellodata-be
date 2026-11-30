@@ -111,6 +111,8 @@ hello-data:
     # from here; a missing/broken file falls back to the packaged default. See the README.md written
     # into this folder for what may be edited and which @@…@@ tokens must be kept.
     template-location: /storage/pdf-template
+    # Logo in the PDF header, a classpath resource (an on-disk branding/logo.png in template-location wins).
+    logo-classpath: /pdfexport/branding/logo.png
 
 #spring props
 spring:

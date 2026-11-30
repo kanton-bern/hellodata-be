@@ -26,6 +26,7 @@
  */
 package ch.bedag.dap.hellodata.portal.superset.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import ch.bedag.dap.hellodata.commons.sidecars.resources.v1.dashboard.screenshot.DashboardPaletteResponse;
 import ch.bedag.dap.hellodata.portal.base.util.PageUtil;
 import ch.bedag.dap.hellodata.portal.superset.data.DashboardAccessDto;
@@ -129,7 +130,7 @@ public class SupersetController {
     /** Existing markdown/text blocks of one dashboard for the PDF builder palette. */
     @PreAuthorize("hasAnyAuthority('DASHBOARDS')")
     @GetMapping(value = "/dashboards/{instanceName}/{dashboardId}/markdown")
-    public List<String> markdown(@PathVariable String instanceName, @PathVariable long dashboardId) throws Exception {
+    public List<String> markdown(@PathVariable String instanceName, @PathVariable long dashboardId) throws JsonProcessingException {
         dashboardService.assertCurrentUserMayAccess(instanceName, dashboardId);
         return paletteClient.markdownBlocks(paletteClient.fetchPalette(instanceName, dashboardId));
     }
