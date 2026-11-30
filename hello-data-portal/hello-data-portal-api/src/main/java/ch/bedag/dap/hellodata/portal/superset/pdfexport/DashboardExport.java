@@ -26,8 +26,10 @@
  */
 package ch.bedag.dap.hellodata.portal.superset.pdfexport;
 
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 
 /** View model handed to the corporate-design Thymeleaf PDF template. */
 public record DashboardExport(String title, List<Section> sections) {
@@ -50,6 +52,27 @@ public record DashboardExport(String title, List<Section> sections) {
         /** Base64 data URI so the image embeds directly in the HTML. */
         public String dataUri() {
             return "data:image/png;base64," + Base64.getEncoder().encodeToString(png);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof Chart other)) {
+                return false;
+            }
+            return Objects.equals(name, other.name) && Arrays.equals(png, other.png);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Objects.hashCode(name) + Arrays.hashCode(png);
+        }
+
+        @Override
+        public String toString() {
+            return "Chart[name=" + name + ", png=" + (png == null ? "null" : png.length + " bytes") + "]";
         }
     }
 
