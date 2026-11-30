@@ -41,6 +41,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -93,12 +94,13 @@ public class ScreenshotClient {
     }
 
     /** Read chunks from the inbox until the stream-complete marker, then return specId -&gt; PNG bytes. */
-    private Map<String, byte[]> receiveScreenshots(Subscription sub, String instanceName, Duration timeout) throws Exception {
+    private Map<String, byte[]> receiveScreenshots(Subscription sub, String instanceName, Duration timeout) throws InterruptedException, IOException {
         Map<String, ByteArrayOutputStream> buffers = new HashMap<>();
         Map<String, String> errors = new HashMap<>();
         long deadline = System.nanoTime() + timeout.toNanos();
 
-        while (true) {
+        boolean complete = false;
+        while (!complete) {
             Duration wait = Duration.ofNanos(Math.max(0, deadline - System.nanoTime()));
             Message msg = sub.nextMessage(wait);
             if (msg == null) {
@@ -110,13 +112,12 @@ public class ScreenshotClient {
                 if (chunk.getError() != null) {
                     throw renderFailure(instanceName, Map.of("*", chunk.getError()));
                 }
-                break;
-            }
-            if (chunk.getError() != null) { // one chart failed
+                complete = true;
+            } else if (chunk.getError() != null) { // one chart failed
                 errors.put(chunk.getSpecId(), chunk.getError());
-                continue;
+            } else {
+                buffers.computeIfAbsent(chunk.getSpecId(), k -> new ByteArrayOutputStream()).writeBytes(chunk.getContent());
             }
-            buffers.computeIfAbsent(chunk.getSpecId(), k -> new ByteArrayOutputStream()).writeBytes(chunk.getContent());
         }
         if (!errors.isEmpty()) {
             throw renderFailure(instanceName, errors);

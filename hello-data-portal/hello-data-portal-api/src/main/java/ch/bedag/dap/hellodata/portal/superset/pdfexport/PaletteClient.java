@@ -29,6 +29,7 @@ package ch.bedag.dap.hellodata.portal.superset.pdfexport;
 import ch.bedag.dap.hellodata.commons.SlugifyUtil;
 import ch.bedag.dap.hellodata.commons.sidecars.events.RequestReplySubject;
 import ch.bedag.dap.hellodata.commons.sidecars.resources.v1.dashboard.screenshot.DashboardPaletteResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.nats.client.Connection;
@@ -79,7 +80,7 @@ public class PaletteClient {
     }
 
     /** Markdown blocks for the palette, parsed from the dashboard's position_json. */
-    public List<String> markdownBlocks(DashboardPaletteResponse palette) throws Exception {
+    public List<String> markdownBlocks(DashboardPaletteResponse palette) throws JsonProcessingException {
         String raw = palette.getPositionJson() == null || palette.getPositionJson().isBlank() ? "{}" : palette.getPositionJson();
         JsonNode positionJson = objectMapper.readTree(raw);
         return SupersetLayoutParser.markdownCodes(positionJson);

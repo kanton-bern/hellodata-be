@@ -100,7 +100,7 @@ public class UserAuditService {
 
     @Transactional(readOnly = true)
     public Page<UserAuditLogDto> getAuditLog(UUID userId, Pageable pageable) {
-        return getAuditLog(userId, null, List.of(), pageable);
+        return findAuditLog(userId, null, List.of(), pageable);
     }
 
     /**
@@ -109,16 +109,24 @@ public class UserAuditService {
      */
     @Transactional(readOnly = true)
     public Page<UserAuditLogDto> getAuditLog(UUID userId, String search, Collection<String> codes, Pageable pageable) {
-        Map<String, String> contextNames = contextRepository.findAllByTypeIn(List.of(HdContextType.BUSINESS_DOMAIN, HdContextType.DATA_DOMAIN)).stream()
-                .collect(Collectors.toMap(HdContextEntity::getContextKey, HdContextEntity::getName, (a, b) -> a));
-        Page<UserAuditLogEntity> entries = StringUtils.isBlank(search)
-                ? userAuditLogRepository.findAllByTargetUserIdOrderByOccurredAtDesc(userId, pageable)
-                // an empty IN () is not valid sql, a code no entry has keeps the query valid
-                : userAuditLogRepository.search(userId, likePattern(search), codes == null || codes.isEmpty() ? List.of("") : codes, pageable);
-        return entries.map(entity -> toDto(entity, contextNames));
+        return findAuditLog(userId, search, codes, pageable);
     }
 
     // private helpers below run in the transaction of the public method that called them
+
+    private Page<UserAuditLogDto> findAuditLog(UUID userId, String search, Collection<String> codes, Pageable pageable) {
+        Map<String, String> contextNames = contextRepository.findAllByTypeIn(List.of(HdContextType.BUSINESS_DOMAIN, HdContextType.DATA_DOMAIN)).stream()
+                .collect(Collectors.toMap(HdContextEntity::getContextKey, HdContextEntity::getName, (a, b) -> a));
+        Page<UserAuditLogEntity> entries;
+        if (StringUtils.isBlank(search)) {
+            entries = userAuditLogRepository.findAllByTargetUserIdOrderByOccurredAtDesc(userId, pageable);
+        } else {
+            // an empty IN () is not valid sql, a code no entry has keeps the query valid
+            Collection<String> searchCodes = codes == null || codes.isEmpty() ? List.of("") : codes;
+            entries = userAuditLogRepository.search(userId, likePattern(search), searchCodes, pageable);
+        }
+        return entries.map(entity -> toDto(entity, contextNames));
+    }
 
     private <T> T doAudit(UUID userId, UserAuditAction action, UserAuditSource source, Supplier<T> work) {
         if (userId == null) {

@@ -31,9 +31,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /** White-label header/branding for the PDF export. Defaults keep the current Canton Bern look. */
 @ConfigurationProperties(prefix = "hello-data.pdf-export")
 public record PdfBrandingProperties(String logoClasspath, String orgName, String reportCaption) {
+    /** Classpath location of the logo used when hello-data.pdf-export.logo-classpath is not set. */
+    public static final String DEFAULT_LOGO_CLASSPATH = "/pdfexport/branding/logo.png";
+
     public PdfBrandingProperties {
         if (logoClasspath == null || logoClasspath.isBlank()) {
-            logoClasspath = "/pdfexport/branding/logo.png";
+            logoClasspath = DEFAULT_LOGO_CLASSPATH;
         }
         if (orgName == null) {
             orgName = "Kanton Bern";

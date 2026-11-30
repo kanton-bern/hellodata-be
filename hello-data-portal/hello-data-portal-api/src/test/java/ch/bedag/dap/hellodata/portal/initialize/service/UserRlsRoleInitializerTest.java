@@ -92,7 +92,7 @@ class UserRlsRoleInitializerTest {
 
     @Test
     void shouldNotOverwriteExistingPortalSelection() {
-        UserEntity user = mockDomainWithUser(true, true);
+        mockDomainWithUser(true, true);
 
         initializer.migrateUserRlsRoles();
 

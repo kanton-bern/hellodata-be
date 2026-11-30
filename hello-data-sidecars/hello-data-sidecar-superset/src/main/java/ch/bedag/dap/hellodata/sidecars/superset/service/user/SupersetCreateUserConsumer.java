@@ -92,7 +92,7 @@ public class SupersetCreateUserConsumer {
         try (SupersetClient supersetClient = supersetClientProvider.getSupersetClientInstance()) {
             log.info("------- Received superset user enable request {}", subsystemUserUpdate);
             SupersetUsersResponse response = supersetClient.getUser(subsystemUserUpdate.getUsername(), subsystemUserUpdate.getEmail());
-            if (response != null && response.getResult().size() > 0) {
+            if (response != null && !response.getResult().isEmpty()) {
                 SubsystemUser user = response.getResult().get(0);
                 enableUser(subsystemUserUpdate, user, supersetClient);
             } else {

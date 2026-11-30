@@ -145,7 +145,7 @@ class UserServiceTest {
         representation.setEnabled(false);
         when(keycloakService.getUserRepresentationById("kc-id")).thenReturn(representation);
 
-        assertEquals(Boolean.FALSE, userService.isEnabledInAuthProvider(userEntity.getId().toString()));
+        assertEquals(Optional.of(Boolean.FALSE), userService.isEnabledInAuthProvider(userEntity.getId().toString()));
     }
 
     @Test
@@ -155,7 +155,7 @@ class UserServiceTest {
         when(userRepository.getByIdOrAuthId(userEntity.getId().toString())).thenReturn(userEntity);
         when(keycloakService.getUserRepresentationById(userEntity.getId().toString())).thenThrow(new jakarta.ws.rs.NotFoundException());
 
-        assertNull(userService.isEnabledInAuthProvider(userEntity.getId().toString()));
+        assertTrue(userService.isEnabledInAuthProvider(userEntity.getId().toString()).isEmpty());
     }
 
     @Test

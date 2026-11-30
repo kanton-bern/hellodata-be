@@ -57,6 +57,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -183,7 +184,7 @@ class UserControllerTest extends HDControllerTest {
         userDto1.setLastName("One");
 
         when(userService.getUserById(userId.toString())).thenReturn(userDto1);
-        when(userService.isEnabledInAuthProvider(userId.toString())).thenReturn(false);
+        when(userService.isEnabledInAuthProvider(userId.toString())).thenReturn(Optional.of(false));
 
         // when then
         mockMvc.perform(get("/users/" + userId).header("authorization", generateToken(Set.of("USER_MANAGEMENT"))))

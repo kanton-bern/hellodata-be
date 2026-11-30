@@ -205,18 +205,21 @@ public class DashboardGroupService {
         for (String userId : affected) {
             boolean wasMember = before.containsKey(userId);
             boolean isMember = after.containsKey(userId);
-            if (wasMember == isMember) {
-                continue;
+            if (wasMember != isMember) {
+                auditMembershipChange(userId, contextKey, wasMember ? nameBefore : null, isMember ? nameAfter : null);
             }
-            // the target email comes from the user table, never from the request body (which the client controls)
-            Optional<UserEntity> user = findPortalUser(userId);
-            if (user.isEmpty()) {
-                log.warn("Skipping audit of dashboard group membership, no portal user with id {}", userId);
-                continue;
-            }
-            UserAuditChange change = new UserAuditChange(UserAuditChange.FIELD_DASHBOARD_GROUPS, contextKey, wasMember ? nameBefore : null, isMember ? nameAfter : null);
-            userAuditService.recordChanges(user.get().getId(), user.get().getEmail(), UserAuditAction.DASHBOARD_GROUP_MEMBERSHIP_CHANGED, UserAuditSource.MANUAL, List.of(change));
         }
+    }
+
+    private void auditMembershipChange(String userId, String contextKey, String nameBefore, String nameAfter) {
+        // the target email comes from the user table, never from the request body (which the client controls)
+        Optional<UserEntity> user = findPortalUser(userId);
+        if (user.isEmpty()) {
+            log.warn("Skipping audit of dashboard group membership, no portal user with id {}", userId);
+            return;
+        }
+        UserAuditChange change = new UserAuditChange(UserAuditChange.FIELD_DASHBOARD_GROUPS, contextKey, nameBefore, nameAfter);
+        userAuditService.recordChanges(user.get().getId(), user.get().getEmail(), UserAuditAction.DASHBOARD_GROUP_MEMBERSHIP_CHANGED, UserAuditSource.MANUAL, List.of(change));
     }
 
     private Optional<UserEntity> findPortalUser(String userId) {

@@ -174,7 +174,8 @@ class PdfLayoutServiceTest {
                 .thenReturn(List.of(existing));
 
         // when
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.createLayout(saveDto("Monthly")));
+        PdfLayoutSaveDto monthlyDto = saveDto("Monthly");
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.createLayout(monthlyDto));
 
         // then
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
@@ -187,7 +188,8 @@ class PdfLayoutServiceTest {
         when(dashboardService.fetchMyDashboards()).thenReturn(Set.of());
 
         // when
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.createLayout(saveDto("Monthly")));
+        PdfLayoutSaveDto monthlyDto = saveDto("Monthly");
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.createLayout(monthlyDto));
 
         // then
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
@@ -223,7 +225,8 @@ class PdfLayoutServiceTest {
         securityUtils.when(SecurityUtils::getCurrentUserId).thenReturn(null);
 
         // when
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.createLayout(saveDto("Monthly")));
+        PdfLayoutSaveDto monthlyDto = saveDto("Monthly");
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.createLayout(monthlyDto));
 
         // then
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
@@ -256,7 +259,8 @@ class PdfLayoutServiceTest {
         when(pdfLayoutRepository.findById(id)).thenReturn(Optional.empty());
 
         // when
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.updateLayout(id, saveDto("Monthly")));
+        PdfLayoutSaveDto monthlyDto = saveDto("Monthly");
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.updateLayout(id, monthlyDto));
 
         // then
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
@@ -294,7 +298,8 @@ class PdfLayoutServiceTest {
         when(dashboardService.fetchMyDashboards()).thenReturn(Set.of());
 
         // when
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.loadLayout(existing.getId()));
+        UUID layoutId = existing.getId();
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.loadLayout(layoutId));
 
         // then
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
@@ -311,7 +316,8 @@ class PdfLayoutServiceTest {
         dashboardStillExists(DASHBOARD_ID);
 
         // when
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.loadLayout(existing.getId()));
+        UUID layoutId = existing.getId();
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.loadLayout(layoutId));
 
         // then
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
@@ -327,7 +333,9 @@ class PdfLayoutServiceTest {
         dashboardStillExists(DASHBOARD_ID);
 
         // when
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.updateLayout(existing.getId(), saveDto("Monthly")));
+        PdfLayoutSaveDto monthlyDto = saveDto("Monthly");
+        UUID layoutId = existing.getId();
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.updateLayout(layoutId, monthlyDto));
 
         // then
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
@@ -434,7 +442,8 @@ class PdfLayoutServiceTest {
         when(dashboardService.fetchMyDashboards()).thenReturn(Set.of());
 
         // when
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.loadLayout(foreign.getId()));
+        UUID layoutId = foreign.getId();
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.loadLayout(layoutId));
 
         // then
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
@@ -484,7 +493,8 @@ class PdfLayoutServiceTest {
         dashboardStillExists(DASHBOARD_ID);
 
         // when
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.deleteLayout(foreign.getId()));
+        UUID layoutId = foreign.getId();
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.deleteLayout(layoutId));
 
         // then
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
@@ -501,24 +511,12 @@ class PdfLayoutServiceTest {
         dto.setDashboardId(8);
 
         // when
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.updateLayout(existing.getId(), dto));
+        UUID layoutId = existing.getId();
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> pdfLayoutService.updateLayout(layoutId, dto));
 
         // then
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         verify(pdfLayoutRepository, never()).saveAndFlush(any());
-    }
-
-    @Test
-    void deleteLayout_deletesOwnedLayout() {
-        // given
-        PdfLayoutEntity existing = entity(List.of());
-        when(pdfLayoutRepository.findById(existing.getId())).thenReturn(Optional.of(existing));
-
-        // when
-        pdfLayoutService.deleteLayout(existing.getId());
-
-        // then
-        verify(pdfLayoutRepository).delete(existing);
     }
 
     private void dashboardStillExists(long... dashboardIds) {

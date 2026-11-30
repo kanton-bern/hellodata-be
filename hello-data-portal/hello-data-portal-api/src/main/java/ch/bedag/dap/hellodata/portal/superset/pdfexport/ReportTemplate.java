@@ -104,8 +104,8 @@ public enum ReportTemplate {
      *  {@code dpi} pixels per inch of its printed size. Rendered at {@code width:100%} of its cell
      *  the capture then fills its slot without overflowing. Returns {@code [width, height]}. */
     public int[] chartScreenshotPx(int cols, int rows, double dpi) {
-        int c = Math.max(1, Math.min(GRID_COLS, cols));
-        int r = Math.max(1, Math.min(GRID_ROWS_PER_PAGE, rows));
+        int c = Math.clamp(cols, 1, GRID_COLS);
+        int r = Math.clamp(rows, 1, GRID_ROWS_PER_PAGE);
         double pxPerMm = dpi / MM_PER_INCH;
         double cellW = contentWidthMm() / (double) GRID_COLS;
         double cellH = cellHeightMm();

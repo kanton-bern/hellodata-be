@@ -163,16 +163,16 @@ public class AirflowClient implements Closeable {
             throws URISyntaxException, IOException {
         List<T> allItems = new ArrayList<>();
         int offset = 0;
-        while (true) {
+        boolean morePages = true;
+        while (morePages) {
             R page = pageFetcher.fetch(offset, PAGE_LIMIT);
             List<T> items = itemsExtractor.apply(page);
             if (items == null || items.isEmpty()) {
-                break;
-            }
-            allItems.addAll(items);
-            offset += items.size();
-            if (offset >= totalExtractor.applyAsInt(page)) {
-                break;
+                morePages = false;
+            } else {
+                allItems.addAll(items);
+                offset += items.size();
+                morePages = offset < totalExtractor.applyAsInt(page);
             }
         }
         return allItems;
@@ -195,7 +195,7 @@ public class AirflowClient implements Closeable {
         return Jwts.builder()
                 .header().add("kid", "not-used").and()
                 .subject(apiUserId)
-                .audience().single(AUDIENCE)
+                .audience().add(AUDIENCE).and()
                 .id(UUID.randomUUID().toString())
                 .issuedAt(Date.from(now))
                 .notBefore(Date.from(now))

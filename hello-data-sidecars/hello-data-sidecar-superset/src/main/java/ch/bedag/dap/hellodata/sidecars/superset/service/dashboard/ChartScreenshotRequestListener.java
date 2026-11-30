@@ -42,6 +42,8 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -169,7 +171,7 @@ public class ChartScreenshotRequestListener {
     }
 
     /** Poll Superset until the PNG is ready or the timeout elapses. */
-    private byte[] poll(SupersetClient client, int chartId, String cacheKey) throws Exception {
+    private byte[] poll(SupersetClient client, int chartId, String cacheKey) throws URISyntaxException, IOException, InterruptedException {
         long deadline = System.nanoTime() + timeoutSeconds * 1_000_000_000L;
         while (true) {
             var result = client.fetchChartScreenshot(chartId, cacheKey);

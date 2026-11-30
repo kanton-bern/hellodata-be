@@ -66,8 +66,9 @@ class UserPreferenceServiceTest {
         try (MockedStatic<SecurityUtils> utilities = Mockito.mockStatic(SecurityUtils.class)) {
             utilities.when(SecurityUtils::getCurrentUserId).thenReturn(currentUserId);
 
+            String otherUserIdString = otherUserId.toString();
             assertThrows(ResponseStatusException.class,
-                    () -> userPreferenceService.setSelectedLanguage(otherUserId.toString(), Locale.GERMAN));
+                    () -> userPreferenceService.setSelectedLanguage(otherUserIdString, Locale.GERMAN));
             verify(userRepository, never()).save(any());
         }
     }

@@ -109,14 +109,15 @@ public final class LayoutGridPacker {
     }
 
     static int clampCols(int cols) {
-        return Math.max(1, Math.min(ReportTemplate.GRID_COLS, cols));
+        return Math.clamp(cols, 1, ReportTemplate.GRID_COLS);
     }
 
     /** Rows the item may occupy without crossing its 4-row page boundary. */
     static int clampRowsToBand(int y, int rows) {
         int top = Math.max(0, y);
         int roomInBand = ReportTemplate.GRID_ROWS_PER_PAGE - (top % ReportTemplate.GRID_ROWS_PER_PAGE);
-        return Math.max(1, Math.min(Math.min(rows, ReportTemplate.GRID_ROWS_PER_PAGE), roomInBand));
+        // roomInBand is between 1 and GRID_ROWS_PER_PAGE, so it also caps the rows at one page
+        return Math.clamp(rows, 1, roomInBand);
     }
 
     /** Split positioned items into pages of GRID_ROWS_PER_PAGE grid rows, in page order. */
@@ -141,10 +142,10 @@ public final class LayoutGridPacker {
 
         List<CustomLayout.Tile> tiles = new ArrayList<>();
         for (Positioned p : items) {
-            int x = Math.max(0, Math.min(gridCols - 1, p.x()));
-            int cols = Math.max(1, Math.min(gridCols - x, p.cols()));
+            int x = Math.clamp(p.x(), 0, gridCols - 1);
+            int cols = Math.clamp(p.cols(), 1, gridCols - x);
             int localY = Math.max(0, p.y()) % rowsPerPage;
-            int rows = Math.max(1, Math.min(rowsPerPage - localY, p.rows()));
+            int rows = Math.clamp(p.rows(), 1, rowsPerPage - localY);
             // The image box fills the tile minus the heading/border overhead, so a chart occupies its
             // whole grid slot (the screenshot is fitted inside it, preserving aspect).
             int imageHeightMm = Math.max(1, rows * cellHeightMm - ReportTemplate.CHART_OVERHEAD_MM);

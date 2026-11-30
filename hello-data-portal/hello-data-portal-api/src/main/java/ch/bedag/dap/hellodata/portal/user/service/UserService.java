@@ -197,16 +197,16 @@ public class UserService {
     /**
      * The portal does not change users in the central authentication service (e.g. Keycloak), but a user disabled there cannot log in.
      *
-     * @return the enabled flag of the user in the authentication service, null if unknown (not found there or not reachable)
+     * @return the enabled flag of the user in the authentication service, empty if unknown (not found there or not reachable)
      */
     @Transactional(readOnly = true)
-    public Boolean isEnabledInAuthProvider(String userId) {
+    public Optional<Boolean> isEnabledInAuthProvider(String userId) {
         try {
             UserRepresentation representation = getUserRepresentation(userId);
-            return representation == null ? null : representation.isEnabled();
+            return Optional.ofNullable(representation).map(UserRepresentation::isEnabled);
         } catch (RuntimeException e) {
             log.warn("Could not read the user {} from the authentication service: {}", userId, e.getMessage());
-            return null;
+            return Optional.empty();
         }
     }
 

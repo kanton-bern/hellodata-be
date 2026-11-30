@@ -34,6 +34,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.io.support.ResourcePatternResolver;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -77,23 +78,26 @@ public class PdfTemplateProvisioner {
         String marker = "/" + classpathDir;
         try {
             for (Resource resource : resolver.getResources("classpath*:" + classpathDir + "**")) {
-                if (!resource.isReadable()) {
-                    continue; // directory entry
+                // directory entries are not readable and have no file path below the marker
+                String relativePath = resource.isReadable() ? relativePathBelow(resource, marker) : null;
+                if (relativePath != null) {
+                    copyIfAbsent(resource, targetDir.resolve(relativePath));
                 }
-                String url = resource.getURL().toString();
-                int idx = url.indexOf(marker);
-                if (idx < 0) {
-                    continue;
-                }
-                String relativePath = url.substring(idx + marker.length());
-                if (relativePath.isBlank() || relativePath.endsWith("/")) {
-                    continue;
-                }
-                copyIfAbsent(resource, targetDir.resolve(relativePath));
             }
         } catch (Exception e) { //NOSONAR - seeding is best-effort; the classpath fallback keeps export working
             log.warn("Could not seed PDF export resources from {} into {}: {}", classpathDir, targetDir, e.getMessage());
         }
+    }
+
+    /** The path of the resource below {@code marker}, or null when it is not below it or is a directory. */
+    private static String relativePathBelow(Resource resource, String marker) throws IOException {
+        String url = resource.getURL().toString();
+        int idx = url.indexOf(marker);
+        if (idx < 0) {
+            return null;
+        }
+        String relativePath = url.substring(idx + marker.length());
+        return relativePath.isBlank() || relativePath.endsWith("/") ? null : relativePath;
     }
 
     private void copyIfAbsent(Resource resource, Path target) {

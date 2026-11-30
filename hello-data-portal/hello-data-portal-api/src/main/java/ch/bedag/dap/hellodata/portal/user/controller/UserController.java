@@ -137,7 +137,7 @@ public class UserController {
     public UserDto getUserById(@PathVariable String userId) {
         try {
             UserDto user = userService.getUserById(userId);
-            user.setEnabledInAuthProvider(userService.isEnabledInAuthProvider(userId));
+            user.setEnabledInAuthProvider(userService.isEnabledInAuthProvider(userId).orElse(null));
             return user;
         } catch (ClientErrorException e) {
             log.error("Error on getting user by id", e);

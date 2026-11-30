@@ -95,7 +95,7 @@ public class PdfLayoutService {
         return layouts.stream()
                 .map(l -> {
                     boolean accessible = findDashboard(myDashboards, l.getInstanceName(), l.getDashboardId()).isPresent();
-                    return (accessible || userId.equals(l.getUserId())) ? toSummary(l, userId, accessible) : null;
+                    return (accessible || userId.equals(l.getUserId())) ? toSummary(l, accessible) : null;
                 })
                 .filter(Objects::nonNull)
                 .toList();
@@ -130,7 +130,7 @@ public class PdfLayoutService {
             log.info("PDF layout {} loaded without removed charts {}", id, removed);
         }
 
-        PdfLayoutDto dto = toDto(entity, userId);
+        PdfLayoutDto dto = toDto(entity);
         dto.setDashboardTitle(dashboard.getDashboardTitle());
         dto.setItems(kept);
         dto.setRemovedCharts(new ArrayList<>(removed));
@@ -148,7 +148,7 @@ public class PdfLayoutService {
         PdfLayoutEntity entity = new PdfLayoutEntity();
         entity.setUserId(userId);
         apply(entity, saveDto, dashboard);
-        return toDto(pdfLayoutRepository.saveAndFlush(entity), userId);
+        return toDto(pdfLayoutRepository.saveAndFlush(entity));
     }
 
     @Transactional
@@ -162,7 +162,7 @@ public class PdfLayoutService {
         }
         assertNameUnique(saveDto, id);
         apply(entity, saveDto, dashboard);
-        return toDto(pdfLayoutRepository.saveAndFlush(entity), userId);
+        return toDto(pdfLayoutRepository.saveAndFlush(entity));
     }
 
     @Transactional
@@ -320,16 +320,16 @@ public class PdfLayoutService {
         }
     }
 
-    private PdfLayoutSummaryDto toSummary(PdfLayoutEntity entity, UUID userId, boolean accessible) {
+    private PdfLayoutSummaryDto toSummary(PdfLayoutEntity entity, boolean accessible) {
         PdfLayoutSummaryDto dto = new PdfLayoutSummaryDto();
-        fillSummary(dto, entity, userId);
+        fillSummary(dto, entity);
         dto.setAccessible(accessible);
         return dto;
     }
 
-    private PdfLayoutDto toDto(PdfLayoutEntity entity, UUID userId) {
+    private PdfLayoutDto toDto(PdfLayoutEntity entity) {
         PdfLayoutDto dto = new PdfLayoutDto();
-        fillSummary(dto, entity, userId);
+        fillSummary(dto, entity);
         dto.setPageCount(entity.getPageCount());
         dto.setGridCols(entity.getGridCols());
         dto.setGridRows(entity.getGridRows());
@@ -337,7 +337,7 @@ public class PdfLayoutService {
         return dto;
     }
 
-    private void fillSummary(PdfLayoutSummaryDto dto, PdfLayoutEntity entity, UUID userId) {
+    private void fillSummary(PdfLayoutSummaryDto dto, PdfLayoutEntity entity) {
         dto.setId(entity.getId());
         dto.setName(entity.getName());
         dto.setContextKey(entity.getContextKey());

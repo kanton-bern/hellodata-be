@@ -47,13 +47,13 @@ public interface UserAuditLogRepository extends JpaRepository<UserAuditLogEntity
      * the source, the changes (fields, values, context keys) or the name of a business / data domain they touch, or that
      * have one of the given codes as action, source or changed field (the codes whose translated label matched the search).
      */
-    @Query(value = "SELECT l.* FROM user_audit_log l WHERE l.target_user_id = :targetUserId AND (" + SEARCH + ") ORDER BY l.occurred_at DESC",
-            countQuery = "SELECT count(*) FROM user_audit_log l WHERE l.target_user_id = :targetUserId AND (" + SEARCH + ")",
+    @Query(value = "SELECT l.* FROM user_audit_log l WHERE l.target_user_id = :targetUserId AND (" + SEARCH_CONDITION + ") ORDER BY l.occurred_at DESC",
+            countQuery = "SELECT count(*) FROM user_audit_log l WHERE l.target_user_id = :targetUserId AND (" + SEARCH_CONDITION + ")",
             nativeQuery = true)
     Page<UserAuditLogEntity> search(@Param("targetUserId") UUID targetUserId, @Param("pattern") String pattern,
                                     @Param("codes") Collection<String> codes, Pageable pageable);
 
-    String SEARCH = "lower(coalesce(l.actor_email, '')) LIKE :pattern ESCAPE '\\'"
+    String SEARCH_CONDITION = "lower(coalesce(l.actor_email, '')) LIKE :pattern ESCAPE '\\'"
             + " OR lower(l.action) LIKE :pattern ESCAPE '\\'"
             + " OR lower(l.source) LIKE :pattern ESCAPE '\\'"
             + " OR lower(CAST(l.changes AS text)) LIKE :pattern ESCAPE '\\'"
