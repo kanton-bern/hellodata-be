@@ -17,6 +17,7 @@ on:
       - 'hotfix/*'
       - 'fix/*'
       - 'renovate/*'
+      - 'support/*'
     tags:
       - '*'
 
