@@ -87,7 +87,7 @@
     "typescript-eslint": "^8.0.0"
   },
   "resolutions": {
-    "tar": "^7.5.11",
+    "tar": "^8.0.0",
     "js-yaml": "^4.2.0",
     "glob": "^14.0.6",
     "qs": "^6.14.2",
@@ -97,7 +97,7 @@
     "@jest/core": "30.5.0",
     "webpack": "^5.112.1",
     "webpack-dev-server": "^5.2.4",
-    "minimatch": "^11.0.0",
+    "minimatch": "^11.0.8",
     "hono": "^4.13.11",
     "rollup": "4.62.4",
     "serialize-javascript": "^7.0.3",
@@ -110,8 +110,8 @@
     "vite": "^7.3.2",
     "uuid": "^14.0.0",
     "piscina": "^5.2.0",
-    "@angular-devkit/build-angular/http-proxy-middleware": "^3.0.7",
-    "webpack-dev-server/http-proxy-middleware": "^2.0.10",
+    "@angular-devkit/build-angular/http-proxy-middleware": "^3.0.11",
+    "webpack-dev-server/http-proxy-middleware": "^2.0.11",
     "launch-editor": "^2.14.1",
     "@babel/core": "^7.29.6",
     "esbuild": "^0.28.1",
