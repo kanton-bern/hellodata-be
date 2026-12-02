@@ -64,7 +64,7 @@ export class WidgetHostComponent {
   readonly entry = input<WidgetCatalogueEntry | undefined>();
   readonly editing = input(false);
   readonly remove = output<void>();
-  readonly resize = output<WidgetSize>();
+  readonly sizeChange = output<WidgetSize>();
 
   readonly size = computed(() => sizeOf(this.widget()));
   readonly sizes = computed(() => this.entry()?.sizes ?? []);

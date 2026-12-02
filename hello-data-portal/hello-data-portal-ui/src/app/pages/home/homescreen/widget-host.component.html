@@ -4,7 +4,7 @@
       <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
       {{ '@Widget ' + widget().type | transloco }}
     </span>
-    <p-select [options]="sizes()" [ngModel]="size()" (ngModelChange)="resize.emit($event)" size="small" appendTo="body"
+    <p-select [options]="sizes()" [ngModel]="size()" (ngModelChange)="sizeChange.emit($event)" size="small" appendTo="body"
               [attr.data-testid]="'widget-size-' + widget().type" [ariaLabel]="'@Widget size' | transloco">
       <ng-template let-size #item>{{ '@Widget size ' + size | transloco }}</ng-template>
       <ng-template let-size #selectedItem>{{ '@Widget size ' + size | transloco }}</ng-template>

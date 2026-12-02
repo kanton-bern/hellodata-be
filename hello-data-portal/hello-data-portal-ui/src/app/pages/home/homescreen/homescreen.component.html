@@ -31,7 +31,7 @@
       @for (cell of cells(); track cell.widget.id) {
         <gridster-item [item]="cell" [attr.data-testid]="'homescreen-widget-' + cell.widget.type">
           <app-widget-host [widget]="cell.widget" [entry]="entryFor(cell.widget)" [editing]="editing()"
-                           (remove)="removeWidget(cell.widget)" (resize)="resize(cell.widget, $event)"/>
+                           (remove)="removeWidget(cell.widget)" (sizeChange)="resize(cell.widget, $event)"/>
         </gridster-item>
       }
     </gridster>
