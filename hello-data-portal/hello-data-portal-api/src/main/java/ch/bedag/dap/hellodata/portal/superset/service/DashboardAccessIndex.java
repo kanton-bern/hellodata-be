@@ -39,17 +39,37 @@ import java.util.Set;
 public final class DashboardAccessIndex {
 
     private final Set<String> keys;
+    private final Set<String> contextKeys;
 
-    private DashboardAccessIndex(Set<String> keys) {
+    private DashboardAccessIndex(Set<String> keys, Set<String> contextKeys) {
         this.keys = Set.copyOf(keys);
+        this.contextKeys = Set.copyOf(contextKeys);
     }
 
     public boolean contains(String instanceName, long dashboardId) {
         return instanceName != null && keys.contains(key(instanceName, dashboardId));
     }
 
+    /** Same check by data domain, for sources that know the context key but not the Superset instance (e.g. dashboard_access). */
+    public boolean containsInContext(String contextKey, long dashboardId) {
+        return contextKey != null && contextKeys.contains(key(contextKey, dashboardId));
+    }
+
     public int size() {
         return keys.size();
+    }
+
+    /** One accessible dashboard. */
+    public record Entry(String instanceName, String contextKey, long dashboardId) {
+    }
+
+    /** An index with exactly the given entries (used by callers' tests). */
+    public static DashboardAccessIndex of(Entry... entries) {
+        Builder builder = builder();
+        for (Entry entry : entries) {
+            builder.add(entry.instanceName(), entry.contextKey(), entry.dashboardId());
+        }
+        return builder.build();
     }
 
     static Builder builder() {
@@ -62,14 +82,18 @@ public final class DashboardAccessIndex {
 
     static final class Builder {
         private final Set<String> keys = new HashSet<>();
+        private final Set<String> contextKeys = new HashSet<>();
 
-        Builder add(String instanceName, long dashboardId) {
+        Builder add(String instanceName, String contextKey, long dashboardId) {
             keys.add(key(instanceName, dashboardId));
+            if (contextKey != null) {
+                contextKeys.add(key(contextKey, dashboardId));
+            }
             return this;
         }
 
         DashboardAccessIndex build() {
-            return new DashboardAccessIndex(keys);
+            return new DashboardAccessIndex(keys, contextKeys);
         }
     }
 }

@@ -1,0 +1,49 @@
+@if (editing()) {
+  <div class="widget-controls">
+    <span class="widget-drag-handle" [pTooltip]="'@Drag to move' | transloco" tooltipPosition="top">
+      <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+      {{ '@Widget ' + widget().type | transloco }}
+    </span>
+    <p-select [options]="sizes()" [ngModel]="size()" (ngModelChange)="resize.emit($event)" size="small" appendTo="body"
+              [attr.data-testid]="'widget-size-' + widget().type" [ariaLabel]="'@Widget size' | transloco">
+      <ng-template let-size #item>{{ '@Widget size ' + size | transloco }}</ng-template>
+      <ng-template let-size #selectedItem>{{ '@Widget size ' + size | transloco }}</ng-template>
+    </p-select>
+    @if (removable()) {
+      <p-button [icon]="icons.ACTION_CLOSE.class" [text]="true" [rounded]="true" size="small" severity="secondary"
+                [ariaLabel]="'@Remove widget' | transloco" [pTooltip]="'@Remove widget' | transloco"
+                (onClick)="remove.emit()" [attr.data-testid]="'widget-remove-' + widget().type"/>
+    }
+  </div>
+}
+<p-card class="widget-card" [class.inert]="editing()" [attr.inert]="editing() ? '' : null">
+  @switch (widget().type) {
+    @case ('DASHBOARDS') {
+      <app-dashboards [title]="'@Dashboards' | transloco"/>
+    }
+    @case ('EXTERNAL_DASHBOARDS') {
+      <app-external [title]="'@External dashboards' | transloco"/>
+    }
+    @case ('DATA_MARTS') {
+      <app-dm [title]="'@Data Marts' | transloco"/>
+    }
+    @case ('LINEAGE') {
+      <app-lineage [title]="'@Lineage' | transloco"/>
+    }
+    @case ('FAQ') {
+      <app-faq [title]="'@Faq' | transloco"/>
+    }
+    @case ('DOCUMENTATION') {
+      <app-home-documentation [title]="'@Documentation' | transloco"/>
+    }
+    @case ('FAVOURITES') {
+      <app-favourites-widget/>
+    }
+    @case ('RECENT') {
+      <app-recent-widget/>
+    }
+    @case ('PIPELINE_STATUS') {
+      <app-pipeline-status-widget/>
+    }
+  }
+</p-card>

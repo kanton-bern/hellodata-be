@@ -43,6 +43,7 @@ import {UnsavedChangesState} from "../unsaved-changes/unsaved-changes.state";
 import {QueriesState} from "../queries/queries.state";
 import {DashboardAccessState} from "../dashboard-access/dashboard-access.state";
 import {DashboardGroupsState} from "../dashboard-groups/dashboard-groups.state";
+import {HomescreenState} from "../homescreen/homescreen.state";
 
 export interface AppState {
   readonly auth: AuthState;
@@ -62,5 +63,6 @@ export interface AppState {
   readonly unsavedChanges: UnsavedChangesState,
   readonly queries: QueriesState,
   readonly dashboardAccess: DashboardAccessState,
-  readonly dashboardGroups: DashboardGroupsState
+  readonly dashboardGroups: DashboardGroupsState,
+  readonly homescreen: HomescreenState
 }

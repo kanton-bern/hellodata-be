@@ -172,3 +172,5 @@ databaseChangeLog:
       file: db/changelog/changelogs/68_add_quarter_to_dashboard_comment.xml
   - include:
       file: db/changelog/changelogs/72_create_user_audit_log_table.xml
+  - include:
+      file: db/changelog/changelogs/73_create_homescreen_tables.xml

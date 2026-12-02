@@ -1,0 +1,32 @@
+<div class="widget">
+  <h5 class="widget-title">{{ '@Recently used' | transloco }}</h5>
+  @if (settings()?.recentOptOut) {
+    <p class="widget-empty" data-testid="recent-opted-out">{{ '@Recently used off' | transloco }}</p>
+    <p-button [label]="'@Turn on' | transloco" size="small" severity="secondary" (onClick)="setOptOut(false)" data-testid="recent-opt-in"/>
+  } @else {
+    @if (items().length === 0) {
+      <p class="widget-empty" data-testid="recent-empty">{{ '@Recently used empty' | transloco }}</p>
+    } @else {
+      <ul class="widget-list" data-testid="recent-list">
+        @for (item of items(); track item.recent.contextKey + '/' + item.recent.dashboardId) {
+          <li class="widget-row">
+            <i [class]="icons.CONTENT_DASHBOARD.class" aria-hidden="true"></i>
+            @if (item.url) {
+              <a class="widget-link" href="" (click)="$event.preventDefault(); open(item)">{{ item.recent.dashboardTitle }}</a>
+            } @else {
+              <span class="widget-link">{{ item.recent.dashboardTitle }}</span>
+            }
+            <span class="widget-meta">{{ item.domainName }} · {{ item.recent.lastAccessed | date: 'dd.MM.yyyy HH:mm' }}</span>
+          </li>
+        }
+      </ul>
+    }
+    <div class="widget-footer">
+      <span class="widget-hint">{{ '@Recently used hint' | transloco }}</span>
+      <p-button [label]="'@Clear' | transloco" size="small" severity="secondary" [text]="true" [disabled]="items().length === 0"
+                (onClick)="clear()" data-testid="recent-clear"/>
+      <p-button [label]="'@Turn off' | transloco" size="small" severity="secondary" [text]="true" (onClick)="setOptOut(true)"
+                data-testid="recent-opt-out"/>
+    </div>
+  }
+</div>

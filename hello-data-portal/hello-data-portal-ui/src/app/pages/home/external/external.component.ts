@@ -46,11 +46,12 @@ import {Tooltip} from 'primeng/tooltip';
 import {Button} from 'primeng/button';
 import {ICON_REGISTRY} from '../../../shared/icons';
 
+import {FavouriteStarComponent} from "../../../shared/components/favourite-star/favourite-star.component";
 @Component({
   selector: 'app-external',
   templateUrl: './external.component.html',
   styleUrls: ['./external.component.scss'],
-  imports: [TableModule, PrimeTemplate, IconField, InputIcon, FormsModule, InputText, AsyncPipe, TranslocoPipe, Tooltip, Button, NgClass]
+  imports: [TableModule, PrimeTemplate, IconField, InputIcon, FormsModule, InputText, AsyncPipe, TranslocoPipe, Tooltip, Button, NgClass, FavouriteStarComponent]
 })
 export class ExternalComponent implements OnInit {
   protected readonly icons = ICON_REGISTRY;

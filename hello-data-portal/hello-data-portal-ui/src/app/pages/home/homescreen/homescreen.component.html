@@ -1,0 +1,51 @@
+<div class="homescreen" [class.editing]="editing()">
+  <div class="homescreen-toolbar">
+    @if (editing()) {
+      <span class="edit-hint">{{ '@Homescreen edit hint' | transloco }}</span>
+      <p-select [options]="addable()" [ngModel]="widgetToAdd()" (ngModelChange)="widgetToAdd.set($event)"
+                [placeholder]="'@Add widget' | transloco" [disabled]="addable().length === 0"
+                optionLabel="type" data-testid="homescreen-add-widget-select" appendTo="body">
+        <ng-template let-entry #item>{{ '@Widget ' + entry.type | transloco }}</ng-template>
+        <ng-template let-entry #selectedItem>{{ '@Widget ' + entry.type | transloco }}</ng-template>
+      </p-select>
+      <p-button [label]="'@Add' | transloco" [icon]="icons.ACTION_ADD.class" severity="secondary"
+                [disabled]="!widgetToAdd()" (onClick)="addWidget()" data-testid="homescreen-add-widget"/>
+      <p-button [label]="'@Reset to default' | transloco" [icon]="icons.ACTION_UNDO.class" severity="secondary" [text]="true"
+                (onClick)="confirmReset()" data-testid="homescreen-reset"/>
+      <p-button [label]="'@Cancel' | transloco" [icon]="icons.ACTION_CANCEL.class" severity="secondary"
+                (onClick)="cancelEditing()" data-testid="homescreen-cancel"/>
+      <p-button [label]="'@Save' | transloco" [icon]="icons.ACTION_SAVE.class" [loading]="saving()"
+                (onClick)="save()" data-testid="homescreen-save"/>
+    } @else if (homescreen(); as homescreen) {
+      @if (homescreen.undoAvailable) {
+        <p-button [label]="'@Undo last change' | transloco" [icon]="icons.ACTION_UNDO.class" severity="secondary" [text]="true"
+                  [loading]="saving()" (onClick)="undo()" data-testid="homescreen-undo"/>
+      }
+      <p-button [label]="'@Customise homescreen' | transloco" [icon]="icons.ACTION_EDIT.class" severity="secondary"
+                (onClick)="startEditing()" data-testid="homescreen-customise"/>
+    }
+  </div>
+
+  @if (homescreen()) {
+    <gridster [options]="options()" data-testid="homescreen-grid">
+      @for (cell of cells(); track cell.widget.id) {
+        <gridster-item [item]="cell" [attr.data-testid]="'homescreen-widget-' + cell.widget.type">
+          <app-widget-host [widget]="cell.widget" [entry]="entryFor(cell.widget)" [editing]="editing()"
+                           (remove)="removeWidget(cell.widget)" (resize)="resize(cell.widget, $event)"/>
+        </gridster-item>
+      }
+    </gridster>
+  } @else {
+    <div class="spinner" aria-hidden="true"></div>
+  }
+</div>
+
+<p-confirmDialog key="resetHomescreen" [style]="{width: '32rem'}"/>
+
+<p-dialog [visible]="conflict()" [modal]="true" [closable]="false" [header]="'@Homescreen changed elsewhere' | transloco"
+          [style]="{width: '32rem'}" data-testid="homescreen-conflict">
+  <p>{{ '@Homescreen changed elsewhere text' | transloco }}</p>
+  <ng-template #footer>
+    <p-button [label]="'@Reload' | transloco" [icon]="icons.ACTION_REFRESH.class" (onClick)="reloadAfterConflict()"/>
+  </ng-template>
+</p-dialog>

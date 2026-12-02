@@ -1,0 +1,6 @@
+<div class="widget">
+  <h5 class="widget-title">{{ '@Pipeline status' | transloco }}</h5>
+  <p class="widget-empty">{{ '@Pipeline status text' | transloco }}</p>
+  <p-button [label]="'@Open pipelines' | transloco" icon="fa-solid fa-diagram-project" size="small" severity="secondary"
+            (onClick)="openPipelines()" data-testid="pipeline-status-open"/>
+</div>

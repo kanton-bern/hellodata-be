@@ -1,0 +1,85 @@
+/*
+ * Copyright © 2024, Kanton Bern
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *     * Redistributions of source code must retain the above copyright
+ *       notice, this list of conditions and the following disclaimer.
+ *     * Redistributions in binary form must reproduce the above copyright
+ *       notice, this list of conditions and the following disclaimer in the
+ *       documentation and/or other materials provided with the distribution.
+ *     * Neither the name of the <organization> nor the
+ *       names of its contributors may be used to endorse or promote products
+ *       derived from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
+ * DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+package ch.bedag.dap.hellodata.portal.homescreen.service;
+
+import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenLayout;
+import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenWidget;
+import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetType;
+import org.junit.jupiter.api.Test;
+
+import java.util.Set;
+
+import static ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenTestData.*;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class HomescreenLayoutsTest {
+
+    @Test
+    void defaultLayout_isTodaysHomeTilesInTodaysOrder_twoPerRow() {
+        HomescreenLayout layout = HomescreenLayouts.defaultLayout(access("DATA_MARTS", "DATA_LINEAGE"));
+
+        assertThat(types(layout)).containsExactly(WidgetType.DASHBOARDS, WidgetType.EXTERNAL_DASHBOARDS, WidgetType.DATA_MARTS,
+                WidgetType.LINEAGE, WidgetType.FAQ, WidgetType.DOCUMENTATION);
+        assertThat(layout.widgets()).extracting(HomescreenWidget::x).containsExactly(0, 6, 0, 6, 0, 6);
+        assertThat(layout.widgets()).extracting(HomescreenWidget::y).containsExactly(0, 0, 4, 4, 8, 8);
+        assertThat(layout.widgets()).noneMatch(HomescreenWidget::hidden);
+    }
+
+    @Test
+    void defaultLayout_leavesOutTilesTheUserHasNoPermissionFor_likeTodaysHome() {
+        HomescreenLayout layout = HomescreenLayouts.defaultLayout(access());
+
+        assertThat(types(layout)).containsExactly(WidgetType.DASHBOARDS, WidgetType.EXTERNAL_DASHBOARDS, WidgetType.FAQ, WidgetType.DOCUMENTATION);
+    }
+
+    @Test
+    void defaultLayout_userWithoutDataDomain_isEmpty_soThePermissionMissingCardIsShown() {
+        assertThat(HomescreenLayouts.defaultLayout(noDataDomain()).widgets()).isEmpty();
+    }
+
+    @Test
+    void forDisplay_dropsWidgetsTheUserLostAccessTo_andRestoresMandatoryWidgets() {
+        HomescreenLayout stored = layout(
+                new HomescreenWidget("dashboards", WidgetType.DASHBOARDS, 0, 0, 6, 4, true),
+                widget(WidgetType.DATA_MARTS, 6, 0),
+                widget(WidgetType.FAQ, 0, 4));
+
+        HomescreenLayout shown = HomescreenLayouts.forDisplay(stored, access());
+
+        assertThat(types(shown)).containsExactly(WidgetType.DASHBOARDS, WidgetType.FAQ);
+        assertThat(shown.widgets().get(0).hidden()).isFalse();
+    }
+
+    @Test
+    void forDisplay_appendsAMissingMandatoryWidgetBelowTheVisibleOnes() {
+        HomescreenLayout shown = HomescreenLayouts.forDisplay(layout(widget(WidgetType.FAQ, 0, 4)), access());
+
+        assertThat(types(shown)).containsExactly(WidgetType.FAQ, WidgetType.DASHBOARDS);
+        assertThat(shown.widgets().get(1).y()).isEqualTo(8);
+        assertThat(Set.copyOf(types(shown))).doesNotContain(WidgetType.DATA_MARTS);
+    }
+}
