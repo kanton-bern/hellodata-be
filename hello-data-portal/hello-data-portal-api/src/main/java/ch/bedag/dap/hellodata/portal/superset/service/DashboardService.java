@@ -66,6 +66,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @Log4j2
@@ -89,33 +90,54 @@ public class DashboardService {
      */
     @Transactional(readOnly = true)
     public void assertCurrentUserMayAccess(String instanceName, long dashboardId) {
-        boolean allowed = loadMyDashboards().stream()
-                .anyMatch(d -> d.getInstanceName().equalsIgnoreCase(instanceName) && d.getId() == dashboardId);
-        if (!allowed) {
-            log.warn("User {} attempted PDF export of dashboard {}/{} without access", SecurityUtils.getCurrentUserEmail(), instanceName, dashboardId);
+        assertMayAccess(currentUserAccessIndex(), instanceName, dashboardId);
+    }
+
+    /** Same check as {@link #assertCurrentUserMayAccess} against an index the caller already built. */
+    public void assertMayAccess(DashboardAccessIndex accessIndex, String instanceName, long dashboardId) {
+        if (!accessIndex.contains(instanceName, dashboardId)) {
+            log.warn("User {} attempted to access dashboard {}/{} without access", SecurityUtils.getCurrentUserEmail(), instanceName, dashboardId);
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No access to the requested dashboard");
         }
     }
 
+    /**
+     * The dashboards the current user may open, as a lookup index. Uses the same RBAC rules as
+     * {@link #fetchMyDashboards()} but skips the per-dashboard context and metadata queries, so it is
+     * cheap enough to build once per request and reuse for every check in that request.
+     */
     @Transactional(readOnly = true)
-    public Set<SupersetDashboardDto> fetchMyDashboards() {
-        return loadMyDashboards();
+    public DashboardAccessIndex currentUserAccessIndex() {
+        DashboardAccessIndex.Builder builder = DashboardAccessIndex.builder();
+        forEachAccessibleDashboard(accessible -> builder.add(accessible.dashboardResource().getInstanceName(), accessible.dashboard().getId()));
+        return builder.build();
     }
 
-    private Set<SupersetDashboardDto> loadMyDashboards() {
-        String currentUserEmail = SecurityUtils.getCurrentUserEmail();
+    @Transactional(readOnly = true)
+    public Set<SupersetDashboardDto> fetchMyDashboards() {
         Set<SupersetDashboardDto> dashboardsWithAccess = new HashSet<>();
-        List<MetaInfoResourceEntity> metaInfoResources = metaInfoResourceService.findAllByModuleTypeAndKind(ModuleType.SUPERSET, ModuleResourceKind.HELLO_DATA_DASHBOARDS);
-        for (MetaInfoResourceEntity metaInfoResource : metaInfoResources) {
-            if (metaInfoResource.getMetainfo() instanceof DashboardResource dashboardResource) {
-                fetchDashboardsFromMetainfoResources(currentUserEmail, dashboardsWithAccess, metaInfoResource, dashboardResource);
-            }
-        }
+        forEachAccessibleDashboard(accessible -> dashboardsWithAccess.add(toDashboardDto(accessible)));
         return dashboardsWithAccess;
     }
 
-    private void fetchDashboardsFromMetainfoResources(String currentUserEmail, Set<SupersetDashboardDto> dashboardsWithAccess, MetaInfoResourceEntity metaInfoResource,
-                                                      DashboardResource dashboardResource) {
+    /** One RBAC match: the current user may open {@code dashboard} through one of its roles. */
+    private record AccessibleDashboard(MetaInfoResourceEntity metaInfoResource, DashboardResource dashboardResource, SupersetDashboard dashboard,
+                                       String instanceUrl, boolean isAdmin, boolean isEditor, boolean isViewer) {
+    }
+
+    /** Single owner of the dashboard RBAC rules; both the DTO list and the access index are built from it. */
+    private void forEachAccessibleDashboard(Consumer<AccessibleDashboard> sink) {
+        String currentUserEmail = SecurityUtils.getCurrentUserEmail();
+        List<MetaInfoResourceEntity> metaInfoResources = metaInfoResourceService.findAllByModuleTypeAndKind(ModuleType.SUPERSET, ModuleResourceKind.HELLO_DATA_DASHBOARDS);
+        for (MetaInfoResourceEntity metaInfoResource : metaInfoResources) {
+            if (metaInfoResource.getMetainfo() instanceof DashboardResource dashboardResource) {
+                fetchDashboardsFromMetainfoResources(currentUserEmail, metaInfoResource, dashboardResource, sink);
+            }
+        }
+    }
+
+    private void fetchDashboardsFromMetainfoResources(String currentUserEmail, MetaInfoResourceEntity metaInfoResource, DashboardResource dashboardResource,
+                                                      Consumer<AccessibleDashboard> sink) {
         List<SupersetDashboard> dashboards = CollectionUtils.emptyIfNull(dashboardResource.getData()).stream().filter(SupersetDashboard::isPublished).toList();
         String instanceName = dashboardResource.getInstanceName();
         UserResource userResource =
@@ -130,41 +152,32 @@ public class DashboardService {
             boolean isAdmin = userRoles.stream().anyMatch(role -> role.getName().equalsIgnoreCase(SlugifyUtil.BI_ADMIN_ROLE_NAME));
             boolean isEditor = userRoles.stream().anyMatch(role -> role.getName().equalsIgnoreCase(SlugifyUtil.BI_EDITOR_ROLE_NAME));
             String instanceUrl = metaInfoResourceService.findInstanceUrl(ModuleType.SUPERSET, dashboardResource.getInstanceName());
-            findDashboardsWithGivenRolesForCurrentUser(dashboardsWithAccess, metaInfoResource, dashboardResource, dashboards, rolesOfCurrentUser, isAdmin, isEditor, instanceUrl);
-        }
-    }
-
-    @SuppressWarnings("java:S107")
-    private void findDashboardsWithGivenRolesForCurrentUser(Set<SupersetDashboardDto> dashboardsWithAccess, MetaInfoResourceEntity metaInfoResource,
-                                                            DashboardResource dashboardResource, List<SupersetDashboard> dashboards, Set<String> rolesOfCurrentUser,
-                                                            boolean isAdmin, boolean isEditor, String instanceUrl) {
-        for (SupersetDashboard dashboard : dashboards) {
-            Set<String> dashboardRoles = dashboard.getRoles().stream().map(SubsystemRole::getName).collect(Collectors.toSet());
-            log.debug("Instance: '{}', Dashboard: '{}', requires any of following roles: {}", dashboardResource.getInstanceName(), dashboard.getDashboardTitle(), dashboardRoles);
-            checkRBACRoles(dashboardsWithAccess, metaInfoResource, dashboardResource, rolesOfCurrentUser, isAdmin, isEditor, instanceUrl, dashboard, dashboardRoles);
-        }
-    }
-
-    @SuppressWarnings("java:S107")
-    private void checkRBACRoles(Set<SupersetDashboardDto> dashboardsWithAccess, MetaInfoResourceEntity metaInfoResource, DashboardResource dashboardResource,
-                                Set<String> rolesOfCurrentUser, boolean isAdmin, boolean isEditor, String instanceUrl, SupersetDashboard dashboard, Set<String> dashboardRoles) {
-        for (String dashboardRole : dashboardRoles) {
-            boolean isViewer = rolesOfCurrentUser.contains(dashboardRole);
-            log.debug("Checking RBAC roles, dashboard role: {}", dashboardRole);
-            log.debug("Checking RBAC roles, isAdmin: {}, isEditor: {}, isViewer: {}", isAdmin, isEditor, isViewer);
-            if (isAdmin || isEditor || isViewer) { // ensure only RBAC roles are allowed (starting with D_ ...)
-                HdContextEntity context = contextRepository.getByContextKey(metaInfoResource.getContextKey()).orElse(null);
-                String contextName = context != null ? context.getName() : null;
-                UUID contextId = context != null ? context.getId() : null;
-                String contextKey = context != null ? context.getContextKey() : null;
-                SupersetDashboardWithMetadataDto dashboardDto =
-                        new SupersetDashboardWithMetadataDto(dashboard, dashboardResource.getInstanceName(), instanceUrl, isAdmin, isEditor, isViewer, contextName, contextId,
-                                contextKey);
-                fetchMetadata(dashboardResource.getInstanceName(), dashboard, dashboardDto);
-                log.debug("Adding dashboard {}", dashboardDto);
-                dashboardsWithAccess.add(dashboardDto);
+            for (SupersetDashboard dashboard : dashboards) {
+                Set<String> dashboardRoles = dashboard.getRoles().stream().map(SubsystemRole::getName).collect(Collectors.toSet());
+                log.debug("Instance: '{}', Dashboard: '{}', requires any of following roles: {}", instanceName, dashboard.getDashboardTitle(), dashboardRoles);
+                for (String dashboardRole : dashboardRoles) {
+                    boolean isViewer = rolesOfCurrentUser.contains(dashboardRole);
+                    log.debug("Checking RBAC roles, dashboard role: {}, isAdmin: {}, isEditor: {}, isViewer: {}", dashboardRole, isAdmin, isEditor, isViewer);
+                    if (isAdmin || isEditor || isViewer) { // ensure only RBAC roles are allowed (starting with D_ ...)
+                        sink.accept(new AccessibleDashboard(metaInfoResource, dashboardResource, dashboard, instanceUrl, isAdmin, isEditor, isViewer));
+                    }
+                }
             }
         }
+    }
+
+    private SupersetDashboardWithMetadataDto toDashboardDto(AccessibleDashboard accessible) {
+        HdContextEntity context = contextRepository.getByContextKey(accessible.metaInfoResource().getContextKey()).orElse(null);
+        String contextName = context != null ? context.getName() : null;
+        UUID contextId = context != null ? context.getId() : null;
+        String contextKey = context != null ? context.getContextKey() : null;
+        String instanceName = accessible.dashboardResource().getInstanceName();
+        SupersetDashboardWithMetadataDto dashboardDto =
+                new SupersetDashboardWithMetadataDto(accessible.dashboard(), instanceName, accessible.instanceUrl(), accessible.isAdmin(), accessible.isEditor(),
+                        accessible.isViewer(), contextName, contextId, contextKey);
+        fetchMetadata(instanceName, accessible.dashboard(), dashboardDto);
+        log.debug("Adding dashboard {}", dashboardDto);
+        return dashboardDto;
     }
 
     private void fetchMetadata(String instanceName, SupersetDashboard dashboard, SupersetDashboardWithMetadataDto dashboardDto) {
