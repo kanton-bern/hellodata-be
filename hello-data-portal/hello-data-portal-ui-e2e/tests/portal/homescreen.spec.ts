@@ -79,6 +79,8 @@ test.describe('Homescreen', () => {
 
       const tile = homescreenWidget(page, 'CHART');
       await expect(tile).toBeVisible();
+      // a new chart lands at the first free spot, often below the fold, and its tile only loads once in view
+      await tile.scrollIntoViewIfNeeded();
       await expect(tile.getByTestId('pinned-chart-dashboard')).toHaveText(SHOWCASE_DASHBOARD);
       await expect(tile.locator('[data-testid="pinned-chart-image"], [data-testid^="pinned-chart-problem-"]')).toBeVisible({timeout: 40_000});
 
