@@ -593,6 +593,7 @@
   "@Reset homescreen": "Reset homescreen",
   "@Reset homescreen question": "Reset your homescreen to the default layout? Your favourites are kept, and you can undo this once.",
   "@Homescreen changed elsewhere": "Homescreen changed elsewhere",
+  "@Reload homescreen": "Reload",
   "@Homescreen changed elsewhere text": "Your homescreen was changed in another window or tab. Reload it to see the latest version. Your unsaved changes here are discarded.",
   "@Drag to move": "Drag to move",
   "@Widget size": "Widget size",

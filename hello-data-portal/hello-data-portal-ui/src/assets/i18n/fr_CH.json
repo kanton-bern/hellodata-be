@@ -593,6 +593,7 @@
   "@Reset homescreen": "Réinitialiser la page d'accueil",
   "@Reset homescreen question": "Réinitialiser votre page d'accueil à la disposition par défaut ? Vos favoris sont conservés et vous pouvez annuler une fois.",
   "@Homescreen changed elsewhere": "Page d'accueil modifiée ailleurs",
+  "@Reload homescreen": "Recharger",
   "@Homescreen changed elsewhere text": "Votre page d'accueil a été modifiée dans une autre fenêtre ou un autre onglet. Rechargez-la pour voir la dernière version. Vos modifications non enregistrées ici sont perdues.",
   "@Drag to move": "Faire glisser pour déplacer",
   "@Widget size": "Taille du widget",

@@ -590,6 +590,7 @@
   "@Reset homescreen": "Startseite zurücksetzen",
   "@Reset homescreen question": "Startseite auf das Standardlayout zurücksetzen? Ihre Favoriten bleiben erhalten, und Sie können dies einmal rückgängig machen.",
   "@Homescreen changed elsewhere": "Startseite wurde anderswo geändert",
+  "@Reload homescreen": "Neu laden",
   "@Homescreen changed elsewhere text": "Ihre Startseite wurde in einem anderen Fenster oder Tab geändert. Laden Sie sie neu, um die aktuelle Version zu sehen. Ihre ungespeicherten Änderungen hier werden verworfen.",
   "@Drag to move": "Zum Verschieben ziehen",
   "@Widget size": "Widget-Grösse",

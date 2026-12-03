@@ -46,6 +46,6 @@
           [style]="{width: '32rem'}" data-testid="homescreen-conflict">
   <p>{{ '@Homescreen changed elsewhere text' | transloco }}</p>
   <ng-template #footer>
-    <p-button [label]="'@Reload' | transloco" [icon]="icons.ACTION_REFRESH.class" (onClick)="reloadAfterConflict()"/>
+    <p-button [label]="'@Reload homescreen' | transloco" [icon]="icons.ACTION_REFRESH.class" (onClick)="reloadAfterConflict()"/>
   </ng-template>
 </p-dialog>
