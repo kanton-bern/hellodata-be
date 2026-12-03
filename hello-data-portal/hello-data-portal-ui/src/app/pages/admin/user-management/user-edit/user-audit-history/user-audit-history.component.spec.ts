@@ -162,8 +162,8 @@ describe('UserAuditHistoryComponent', () => {
         c('dashboards', 'dd1', 'Demo', 'y', null),
         c('enabled', null, null, 'false', 'true'),
         c('role', 'bd', 'HelloDATA', 'NONE', 'BUSINESS_DOMAIN_ADMIN'),
-        c('role', 'dd1', 'Demo', 'DATA_DOMAIN_VIEWER', 'DATA_DOMAIN_ADMIN'),
-        c('role', 'dd2', 'Showcase', 'DATA_DOMAIN_VIEWER', 'DATA_DOMAIN_ADMIN'),
+        c('role', 'dd1', 'Demo', 'DATA_DOMAIN_ADMIN', 'DATA_DOMAIN_VIEWER'),
+        c('role', 'dd2', 'Showcase', 'DATA_DOMAIN_ADMIN', 'DATA_DOMAIN_VIEWER'),
       ]
     });
     expect(groups.map(g => [g.domain, ...g.changes.map(ch => ch.field)])).toEqual([
@@ -181,6 +181,27 @@ describe('UserAuditHistoryComponent', () => {
         .map(field => c(field, 'dd1', 'Demo', null, 'x'))
     });
     expect(groups[0].changes.map(ch => ch.field)).toEqual(['role', 'dashboardGroups', 'dashboards', 'rlsRoles', 'commentPermissions']);
+  });
+
+  it('should leave out the dashboard access a domain lost when its new role sees every dashboard', () => {
+    const groups = component.groupedChanges({
+      ...entry, changes: [
+        c('role', 'dd1', 'Demo', 'DATA_DOMAIN_BUSINESS_SPECIALIST', 'DATA_DOMAIN_ADMIN'),
+        c('dashboardGroups', 'dd1', 'Demo', 'demo', null),
+        c('dashboards', 'dd1', 'Demo', 'x', null),
+        c('rlsRoles', 'dd1', 'Demo', 'RLS_02', null),
+        c('commentPermissions', 'dd1', 'Demo', null, 'READ'),
+        c('role', 'dd2', 'Showcase', 'DATA_DOMAIN_VIEWER', 'DATA_DOMAIN_EDITOR'),
+        c('dashboards', 'dd2', 'Showcase', 'y', null),
+        c('role', 'dd3', 'Test', 'DATA_DOMAIN_ADMIN', 'DATA_DOMAIN_VIEWER'),
+        c('dashboards', 'dd3', 'Test', null, 'z'),
+      ]
+    });
+    expect(groups.map(g => [g.domain, ...g.changes.map(ch => ch.field)])).toEqual([
+      ['Demo', 'role', 'commentPermissions'],
+      ['Showcase', 'role'],
+      ['Test', 'role', 'dashboards'],
+    ]);
   });
 
   it('should leave out the business domain group when its role did not change', () => {

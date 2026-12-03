@@ -48,6 +48,13 @@ import {updateUserRolesSuccess, userPopupActionSuccess} from '../../../../../sto
 
 /** The roles of a business domain; a role change from or to one of them is a change in the business domain. */
 const BUSINESS_DOMAIN_ROLES = new Set(['HELLODATA_ADMIN', 'BUSINESS_DOMAIN_ADMIN']);
+/**
+ * The roles that see every dashboard of a domain: when a domain's role changes to one of them, the dashboard groups,
+ * dashboards and RLS roles the change removed are only a consequence of the new role, so the History leaves them out.
+ */
+const FULL_ACCESS_ROLES = new Set(['HELLODATA_ADMIN', 'BUSINESS_DOMAIN_ADMIN', 'DATA_DOMAIN_ADMIN', 'DATA_DOMAIN_EDITOR']);
+/** The fields whose values a full access role makes unnecessary. */
+const DASHBOARD_ACCESS_FIELDS = new Set(['dashboardGroups', 'dashboards', 'rlsRoles']);
 /** The order of the changes in a domain card: the role first, then what the user sees, the comment permissions last. */
 const FIELD_ORDER = ['role', 'dashboardGroups', 'dashboards', 'rlsRoles', 'commentPermissions'];
 /** Remembers in this browser whether the History shows the domain changes of all entries. */
@@ -209,6 +216,7 @@ export class UserAuditHistoryComponent implements OnInit {
       byDomain.set(change.contextKey!, group);
     }
     const domains = [...byDomain.values()];
+    domains.forEach(group => group.changes = this.withoutImpliedRemovals(group.changes));
     domains.forEach(group => group.businessDomain = businessDomains.has(group.key));
     domains.forEach(group => group.changes.sort((a, b) => fieldRank(a) - fieldRank(b)));
     const dataDomains = domains.filter(group => !businessDomains.has(group.key))
@@ -218,6 +226,14 @@ export class UserAuditHistoryComponent implements OnInit {
       ...domains.filter(group => businessDomains.has(group.key)),
       ...dataDomains,
     ].filter(group => group.changes.length > 0);
+  }
+
+  /** The changes of a domain without the dashboard access it lost because its new role sees every dashboard anyway. */
+  private withoutImpliedRemovals(changes: UserAuditChange[]): UserAuditChange[] {
+    const fullAccess = changes.some(c => c.field === 'role' && FULL_ACCESS_ROLES.has(String(c.after)));
+    return fullAccess
+      ? changes.filter(c => !DASHBOARD_ACCESS_FIELDS.has(c.field) || this.values(c.after).length > 0)
+      : changes;
   }
 
   /** The changes without a domain (e-mail, enabled ...), shown in the row itself. */
