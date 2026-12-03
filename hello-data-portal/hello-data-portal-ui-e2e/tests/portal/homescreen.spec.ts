@@ -94,8 +94,9 @@ test.describe('Homescreen', () => {
       await pickOption(dialog.getByTestId('pin-chart-chart'), chart.name);
       await expect(dialog.getByTestId('pin-chart-already')).toBeVisible();
       await expect(dialog.getByTestId('pin-chart-confirm').getByRole('button')).toBeDisabled();
-      await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
+      // Escape is taken by the focused select, and the test id sits on the dialog host, which never has a box
+      await dialog.getByTestId('pin-chart-cancel').click();
+      await expect(page.getByRole('dialog', {name: 'Pin a chart'})).toBeHidden();
 
       await startCustomising(page);
       await page.getByTestId('widget-remove-CHART').click();
