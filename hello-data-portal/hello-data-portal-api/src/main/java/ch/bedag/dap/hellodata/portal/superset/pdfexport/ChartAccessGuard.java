@@ -37,6 +37,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -58,16 +61,27 @@ public class ChartAccessGuard {
         if (CollectionUtils.isEmpty(chartIds)) {
             return;
         }
+        chartsOf(instanceName, dashboardId, chartIds);
+    }
+
+    /** Single-chart variant that also returns the chart as Superset names it. */
+    public DashboardPaletteResponse.ChartRef assertMayRenderChart(String instanceName, long dashboardId, long chartId) {
+        dashboardService.assertCurrentUserMayAccess(instanceName, dashboardId);
+        return chartsOf(instanceName, dashboardId, List.of(chartId)).get(chartId);
+    }
+
+    /** The requested charts by id; 403 if any of them is not placed on the dashboard. */
+    private Map<Long, DashboardPaletteResponse.ChartRef> chartsOf(String instanceName, long dashboardId, Collection<Long> chartIds) {
         DashboardPaletteResponse palette = paletteClient.fetchPalette(instanceName, dashboardId);
-        Set<Long> chartsOnDashboard = CollectionUtils.emptyIfNull(palette.getCharts()).stream()
-                .map(DashboardPaletteResponse.ChartRef::getId)
-                .collect(Collectors.toSet());
+        Map<Long, DashboardPaletteResponse.ChartRef> chartsOnDashboard = CollectionUtils.emptyIfNull(palette.getCharts()).stream()
+                .collect(Collectors.toMap(DashboardPaletteResponse.ChartRef::getId, Function.identity(), (a, b) -> a));
         Set<Long> foreignCharts = chartIds.stream()
-                .filter(chartId -> !chartsOnDashboard.contains(chartId))
+                .filter(chartId -> !chartsOnDashboard.containsKey(chartId))
                 .collect(Collectors.toSet());
         if (!foreignCharts.isEmpty()) {
             log.warn("User {} requested charts {} that are not on dashboard {}/{}", SecurityUtils.getCurrentUserEmail(), foreignCharts, instanceName, dashboardId);
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Requested chart is not part of the dashboard");
         }
+        return chartsOnDashboard;
     }
 }

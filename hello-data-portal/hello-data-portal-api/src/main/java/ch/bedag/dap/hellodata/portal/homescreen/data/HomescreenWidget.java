@@ -26,6 +26,17 @@
  */
 package ch.bedag.dap.hellodata.portal.homescreen.data;
 
-/** One widget placed on the grid. Positions and sizes are grid cells (12 columns). */
-public record HomescreenWidget(String id, WidgetType type, int x, int y, int w, int h, boolean hidden) {
+/**
+ * One widget placed on the grid. Positions and sizes are grid cells (12 columns). {@code chart} is
+ * only set for {@link WidgetType#CHART} widgets.
+ */
+public record HomescreenWidget(String id, WidgetType type, int x, int y, int w, int h, boolean hidden, PinnedChart chart) {
+
+    public HomescreenWidget(String id, WidgetType type, int x, int y, int w, int h, boolean hidden) {
+        this(id, type, x, y, w, h, hidden, null);
+    }
+
+    public HomescreenWidget withHidden(boolean hidden) {
+        return new HomescreenWidget(id, type, x, y, w, h, hidden, chart);
+    }
 }

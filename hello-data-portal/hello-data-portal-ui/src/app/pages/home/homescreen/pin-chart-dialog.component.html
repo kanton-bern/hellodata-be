@@ -1,0 +1,29 @@
+<p-dialog [visible]="visible()" (visibleChange)="visible.set($event)" [modal]="true" [header]="'@Pin a chart' | transloco"
+          [style]="{width: '34rem'}" data-testid="pin-chart-dialog">
+  <div class="flex flex-column gap-3">
+    <p class="m-0">{{ '@Pin a chart text' | transloco }}</p>
+    <p-select [options]="sortedDashboards()" [ngModel]="dashboard()" (ngModelChange)="selectDashboard($event)" [filter]="true"
+              filterBy="dashboardTitle,contextName" optionLabel="dashboardTitle" [placeholder]="'@Select a dashboard' | transloco"
+              appendTo="body" styleClass="w-full" data-testid="pin-chart-dashboard">
+      <ng-template let-dashboard #item>{{ dashboard.dashboardTitle }} <span class="text-500">({{ dashboard.contextName }})</span></ng-template>
+    </p-select>
+    <p-select [options]="charts()" [ngModel]="chart()" (ngModelChange)="chart.set($event)" [filter]="true" filterBy="name"
+              optionLabel="name" [placeholder]="'@Select a chart' | transloco" [loading]="chartsLoading()"
+              [disabled]="!dashboard() || chartsLoading()" appendTo="body" styleClass="w-full" data-testid="pin-chart-chart"/>
+    @if (chartsFailed()) {
+      <p class="m-0 text-red-500" data-testid="pin-chart-charts-failed">{{ '@Charts could not be loaded' | transloco }}</p>
+    } @else if (dashboard() && !chartsLoading() && charts().length === 0) {
+      <p class="m-0 text-500">{{ '@Dashboard has no charts' | transloco }}</p>
+    }
+    @if (full()) {
+      <p class="m-0 text-orange-500" data-testid="pin-chart-full">{{ '@Pinned charts full' | transloco: {max: maxCharts} }}</p>
+    } @else if (alreadyPinned()) {
+      <p class="m-0 text-500" data-testid="pin-chart-already">{{ '@Chart already pinned' | transloco }}</p>
+    }
+  </div>
+  <ng-template #footer>
+    <p-button [label]="'@Cancel' | transloco" severity="secondary" (onClick)="visible.set(false)"/>
+    <p-button [label]="'@Pin' | transloco" [icon]="icons.ACTION_ADD.class" [disabled]="!canPin()" [loading]="saving()"
+              (onClick)="pin()" data-testid="pin-chart-confirm"/>
+  </ng-template>
+</p-dialog>

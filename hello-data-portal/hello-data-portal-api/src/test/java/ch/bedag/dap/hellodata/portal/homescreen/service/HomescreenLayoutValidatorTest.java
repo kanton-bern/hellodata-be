@@ -28,6 +28,7 @@ package ch.bedag.dap.hellodata.portal.homescreen.service;
 
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenLayout;
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenWidget;
+import ch.bedag.dap.hellodata.portal.homescreen.data.PinnedChart;
 import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import static ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenTestData.chart;
 import static ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenTestData.layout;
 import static ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenTestData.widget;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -54,7 +56,18 @@ class HomescreenLayoutValidatorTest {
             tooMany.add(new HomescreenWidget("w" + i, WidgetType.DASHBOARDS, 0, i * 4, 6, 4, false));
         }
         HomescreenWidget dashboards = widget(WidgetType.DASHBOARDS, 0, 0);
+        List<HomescreenWidget> tooManyCharts = new ArrayList<>(List.of(dashboards));
+        for (int i = 0; i <= HomescreenLayoutValidator.MAX_PINNED_CHARTS; i++) {
+            tooManyCharts.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+        }
         return Stream.of(
+                Arguments.of("too many charts", new HomescreenLayout(1, tooManyCharts), "At most 8 charts"),
+                Arguments.of("same chart twice", layout(dashboards, chart("c1", 5, 10, 6, 0), chart("c2", 5, 10, 0, 4)), "pinned twice"),
+                Arguments.of("chart widget without chart", layout(dashboards, new HomescreenWidget("c1", WidgetType.CHART, 6, 0, 6, 4, false)), "no valid chart"),
+                Arguments.of("chart without ids", layout(dashboards, new HomescreenWidget("c1", WidgetType.CHART, 6, 0, 6, 4, false,
+                        new PinnedChart(" ", 0, 10))), "no valid chart"),
+                Arguments.of("chart on another widget", layout(dashboards, new HomescreenWidget("faq", WidgetType.FAQ, 6, 0, 6, 4, false,
+                        new PinnedChart("bd01", 5, 10))), "Only chart widgets"),
                 Arguments.of("no widget list", new HomescreenLayout(1, null), "no widget list"),
                 Arguments.of("too many widgets", new HomescreenLayout(1, tooMany), "more than"),
                 Arguments.of("unknown type", layout(dashboards, new HomescreenWidget("x", null, 6, 0, 6, 4, false)), "type is missing"),
@@ -87,6 +100,16 @@ class HomescreenLayoutValidatorTest {
                 new HomescreenWidget("recent", WidgetType.RECENT, 0, 6, 4, 3, false));
 
         assertThatCode(() -> HomescreenLayoutValidator.validate(valid, DASHBOARDS_REQUIRED)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void validate_acceptsSeveralPinnedCharts_upToTheCap() {
+        List<HomescreenWidget> widgets = new ArrayList<>(List.of(widget(WidgetType.DASHBOARDS, 0, 0)));
+        for (int i = 0; i < HomescreenLayoutValidator.MAX_PINNED_CHARTS; i++) {
+            widgets.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+        }
+
+        assertThatCode(() -> HomescreenLayoutValidator.validate(new HomescreenLayout(1, widgets), DASHBOARDS_REQUIRED)).doesNotThrowAnyException();
     }
 
     @Test

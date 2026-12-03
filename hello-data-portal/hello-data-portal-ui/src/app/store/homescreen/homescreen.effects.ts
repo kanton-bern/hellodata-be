@@ -42,6 +42,7 @@ import {
   homescreenRequestFailed,
   homescreenSettingsChanged,
   loadHomescreen,
+  pinChart,
   loadHomescreenSuccess,
   removeFavourite,
   removeFavouriteSuccess,
@@ -82,6 +83,11 @@ export class HomescreenEffects {
   undoLayout$ = createEffect(() => this.actions$.pipe(
     ofType(undoHomescreenLayout),
     exhaustMap(() => this.layoutChange(this.homescreenService.undoLastSave()))
+  ));
+
+  pinChart$ = createEffect(() => this.actions$.pipe(
+    ofType(pinChart),
+    exhaustMap(({chart}) => this.layoutChange(this.homescreenService.pinChart(chart)))
   ));
 
   addFavourite$ = createEffect(() => this.actions$.pipe(

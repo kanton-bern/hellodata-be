@@ -144,6 +144,6 @@ public class ScreenshotClient {
         String detail = screenshotsDisabled
                 ? String.format(SCREENSHOTS_UNAVAILABLE, instanceName)
                 : "Some charts could not be rendered for Superset instance '" + instanceName + "'.";
-        return new ResponseStatusException(HttpStatus.BAD_GATEWAY, detail);
+        return screenshotsDisabled ? new ScreenshotsUnavailableException(detail) : new ResponseStatusException(HttpStatus.BAD_GATEWAY, detail);
     }
 }

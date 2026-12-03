@@ -35,10 +35,11 @@ import {
   homescreenSettingsChanged,
   loadHomescreen,
   removeFavouriteSuccess,
+  pinChart,
   reorderFavourites,
   saveHomescreenLayout
 } from './homescreen.action';
-import {Favourite, Homescreen, isSameFavourite} from './homescreen.model';
+import {Favourite, Homescreen, isSameChart, isSameFavourite, pinnedCharts} from './homescreen.model';
 
 const favourite = (id: string, refId: string, position: number): Favourite =>
   ({id, type: 'DASHBOARD', contextKey: 'dd01', instanceName: 'bd01', refId, position});
@@ -114,5 +115,34 @@ describe('isSameFavourite', () => {
   it('ignores the instance for other item types', () => {
     expect(isSameFavourite({type: 'DATA_MART', contextKey: 'dd01', instanceName: 'x', refId: 'dd01'},
       {type: 'DATA_MART', contextKey: 'dd01', refId: 'dd01'})).toBe(true);
+  });
+});
+
+describe('pinned charts', () => {
+  const chart = {instanceName: 'bd01', dashboardId: 5, chartId: 10};
+
+  it('marks the homescreen as saving while a chart is pinned', () => {
+    expect(homescreenReducer(loaded, pinChart({chart})).saving).toBe(true);
+  });
+
+  it('lists the charts of chart widgets only', () => {
+    const withCharts: Homescreen = {
+      ...homescreen,
+      layout: {
+        schemaVersion: 1, widgets: [
+          {id: 'dashboards', type: 'DASHBOARDS', x: 0, y: 0, w: 6, h: 4, hidden: false},
+          {id: 'chart-1', type: 'CHART', x: 6, y: 0, w: 6, h: 4, hidden: false, chart}
+        ]
+      }
+    };
+
+    expect(pinnedCharts(withCharts)).toEqual([chart]);
+    expect(pinnedCharts(null)).toEqual([]);
+  });
+
+  it('compares charts ignoring the case of the instance', () => {
+    expect(isSameChart(chart, {...chart, instanceName: 'BD01'})).toBe(true);
+    expect(isSameChart(chart, {...chart, chartId: 11})).toBe(false);
+    expect(isSameChart(chart, {...chart, dashboardId: 6})).toBe(false);
   });
 });

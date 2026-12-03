@@ -42,6 +42,7 @@ import {FaqComponent} from "../faq/faq.component";
 import {HomeDocumentationComponent} from "../documentation/home-documentation.component";
 import {FavouritesWidgetComponent} from "./widgets/favourites-widget.component";
 import {RecentWidgetComponent} from "./widgets/recent-widget.component";
+import {PinnedChartWidgetComponent} from "./widgets/pinned-chart-widget.component";
 import {PipelineStatusWidgetComponent} from "./widgets/pipeline-status-widget.component";
 import {ICON_REGISTRY} from "../../../shared/icons";
 
@@ -55,7 +56,7 @@ import {ICON_REGISTRY} from "../../../shared/icons";
   templateUrl: './widget-host.component.html',
   styleUrls: ['./widget-host.component.scss'],
   imports: [Card, Button, Select, Tooltip, FormsModule, TranslocoPipe, DashboardsComponent, ExternalComponent, DmComponent, LineageComponent,
-    FaqComponent, HomeDocumentationComponent, FavouritesWidgetComponent, RecentWidgetComponent, PipelineStatusWidgetComponent]
+    FaqComponent, HomeDocumentationComponent, FavouritesWidgetComponent, RecentWidgetComponent, PipelineStatusWidgetComponent, PinnedChartWidgetComponent]
 })
 export class WidgetHostComponent {
   protected readonly icons = ICON_REGISTRY;

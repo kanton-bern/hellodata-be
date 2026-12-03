@@ -113,4 +113,12 @@ class ChartAccessGuardTest {
         verify(dashboardService).assertCurrentUserMayAccess(INSTANCE, DASHBOARD_ID);
         verify(paletteClient, never()).fetchPalette(anyString(), anyLong());
     }
+
+    @Test
+    void assertMayRenderChart_returnsTheChartAsSupersetNamesIt() {
+        given(paletteClient.fetchPalette(INSTANCE, DASHBOARD_ID)).willReturn(new DashboardPaletteResponse(List.of(new ChartRef(10, "Revenue")), "{}"));
+
+        assertThat(guard.assertMayRenderChart(INSTANCE, DASHBOARD_ID, 10).getName()).isEqualTo("Revenue");
+        assertThatThrownBy(() -> guard.assertMayRenderChart(INSTANCE, DASHBOARD_ID, 99)).isInstanceOf(ResponseStatusException.class);
+    }
 }

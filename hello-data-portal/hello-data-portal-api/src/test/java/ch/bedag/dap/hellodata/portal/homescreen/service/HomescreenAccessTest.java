@@ -27,6 +27,7 @@
 package ch.bedag.dap.hellodata.portal.homescreen.service;
 
 import ch.bedag.dap.hellodata.portal.homescreen.data.FavouriteItemType;
+import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenWidget;
 import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -66,6 +67,16 @@ class HomescreenAccessTest {
         assertThat(access().mayUse(WidgetType.DATA_MARTS)).isFalse();
         assertThat(access("DATA_MARTS").mayUse(WidgetType.DATA_MARTS)).isTrue();
         assertThat(noDataDomain().mayUse(WidgetType.FAQ)).isFalse();
-        assertThat(access().mayUse(null)).isFalse();
+        assertThat(access().mayUse((WidgetType) null)).isFalse();
+    }
+
+    @Test
+    void mayUse_chartWidget_needsDashboardPermissionAndAccessToTheChartsDashboard() {
+        assertThat(access("DASHBOARDS").mayUse(chart("c1", 5, 10, 0, 0))).isTrue();
+        assertThat(access("DASHBOARDS").mayUse(chart("c1", 6, 10, 0, 0))).as("dashboard not accessible").isFalse();
+        assertThat(access().mayUse(chart("c1", 5, 10, 0, 0))).as("no DASHBOARDS permission").isFalse();
+        assertThat(access("DASHBOARDS").mayUse(new HomescreenWidget("c1", WidgetType.CHART, 0, 0, 6, 4, false))).as("no chart").isFalse();
+        assertThat(access("DASHBOARDS").mayUse(widget(WidgetType.FAQ, 0, 0))).isTrue();
+        assertThat(access().mayUse((HomescreenWidget) null)).isFalse();
     }
 }

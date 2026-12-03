@@ -41,7 +41,9 @@ public enum WidgetType {
     DOCUMENTATION(WidgetCategory.HELP, null, false),
     FAVOURITES(WidgetCategory.PERSONAL, null, false),
     RECENT(WidgetCategory.PERSONAL, "DASHBOARDS", false),
-    PIPELINE_STATUS(WidgetCategory.DATA_STATUS, null, false);
+    PIPELINE_STATUS(WidgetCategory.DATA_STATUS, null, false),
+    /** A pinned chart (US-02). Added by pinning a chart, not from the catalogue, and may appear several times. */
+    CHART(WidgetCategory.CHARTS, "DASHBOARDS", false);
 
     private final WidgetCategory category;
     private final String requiredPermission;
@@ -67,6 +69,11 @@ public enum WidgetType {
         return mandatory;
     }
 
+    /** Whether the layout may hold more than one widget of this type. */
+    public boolean repeatable() {
+        return this == CHART;
+    }
+
     public List<WidgetSize> allowedSizes() {
         return List.of(WidgetSize.values());
     }
@@ -76,6 +83,6 @@ public enum WidgetType {
     }
 
     public enum WidgetCategory {
-        CONTENT, HELP, PERSONAL, DATA_STATUS
+        CONTENT, HELP, PERSONAL, DATA_STATUS, CHARTS
     }
 }

@@ -29,6 +29,7 @@ package ch.bedag.dap.hellodata.portal.homescreen.service;
 import ch.bedag.dap.hellodata.portal.superset.service.DashboardAccessIndex;
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenLayout;
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenWidget;
+import ch.bedag.dap.hellodata.portal.homescreen.data.PinnedChart;
 import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetType;
 
 import java.util.Arrays;
@@ -54,6 +55,11 @@ final class HomescreenTestData {
 
     static HomescreenWidget widget(WidgetType type, int x, int y) {
         return new HomescreenWidget(type.name().toLowerCase(), type, x, y, 6, 4, false);
+    }
+
+    /** A pinned chart of the default size on {@link #INSTANCE}. */
+    static HomescreenWidget chart(String id, long dashboardId, long chartId, int x, int y) {
+        return new HomescreenWidget(id, WidgetType.CHART, x, y, 6, 4, false, new PinnedChart(INSTANCE, dashboardId, chartId));
     }
 
     static HomescreenLayout layout(HomescreenWidget... widgets) {

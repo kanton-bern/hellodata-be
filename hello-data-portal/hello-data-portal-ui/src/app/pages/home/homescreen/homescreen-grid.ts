@@ -78,5 +78,6 @@ export function resizeWidget(widget: HomescreenWidget, size: WidgetSize, others:
 
 /** Catalogue entries the user may still add: not yet on the homescreen. */
 export function addableEntries(catalogue: WidgetCatalogueEntry[], widgets: HomescreenWidget[]): WidgetCatalogueEntry[] {
-  return catalogue.filter(entry => !widgets.some(widget => widget.type === entry.type));
+  // charts are pinned from the pin dialog, not added from the catalogue
+  return catalogue.filter(entry => entry.type !== 'CHART' && !widgets.some(widget => widget.type === entry.type));
 }

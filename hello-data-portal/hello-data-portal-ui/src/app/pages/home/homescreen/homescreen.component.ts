@@ -54,6 +54,7 @@ import {
   WidgetSize
 } from "../../../store/homescreen/homescreen.model";
 import {addableEntries, newWidget, resizeWidget} from "./homescreen-grid";
+import {PinChartDialogComponent} from "./pin-chart-dialog.component";
 import {WidgetHostComponent} from "./widget-host.component";
 import {ICON_REGISTRY} from "../../../shared/icons";
 
@@ -66,7 +67,7 @@ const ROW_HEIGHT_PX = 80;
   selector: 'app-homescreen',
   templateUrl: './homescreen.component.html',
   styleUrls: ['./homescreen.component.scss'],
-  imports: [Gridster, GridsterItem, WidgetHostComponent, Button, Select, Dialog, ConfirmDialog, FormsModule, TranslocoPipe]
+  imports: [Gridster, GridsterItem, WidgetHostComponent, PinChartDialogComponent, Button, Select, Dialog, ConfirmDialog, FormsModule, TranslocoPipe]
 })
 export class HomescreenComponent implements OnInit {
   protected readonly icons = ICON_REGISTRY;
@@ -82,8 +83,10 @@ export class HomescreenComponent implements OnInit {
   /** What the grid shows: the stored layout, or the draft while editing. */
   readonly cells = signal<Cell[]>([]);
   readonly widgetToAdd = signal<WidgetCatalogueEntry | null>(null);
+  readonly pinDialogOpen = signal(false);
 
   readonly catalogue = computed(() => this.homescreen()?.catalogue ?? []);
+  readonly canPinCharts = computed(() => this.catalogue().some(entry => entry.type === 'CHART'));
   readonly addable = computed(() => addableEntries(this.catalogue(), this.cells().map(cell => cell.widget)));
 
   readonly options = computed<GridsterConfig>(() => ({

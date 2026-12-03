@@ -45,5 +45,13 @@
     @case ('PIPELINE_STATUS') {
       <app-pipeline-status-widget/>
     }
+    @case ('CHART') {
+      <!-- each chart is a Superset render, so only tiles that are scrolled into view ask for one -->
+      @defer (on viewport) {
+        <app-pinned-chart-widget [widget]="widget()"/>
+      } @placeholder {
+        <div class="widget"></div>
+      }
+    }
   }
 </p-card>
