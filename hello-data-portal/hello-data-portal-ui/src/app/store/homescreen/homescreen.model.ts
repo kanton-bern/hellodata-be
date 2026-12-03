@@ -26,9 +26,12 @@
 ///
 
 export type WidgetType = 'DASHBOARDS' | 'EXTERNAL_DASHBOARDS' | 'DATA_MARTS' | 'LINEAGE' | 'FAQ' | 'DOCUMENTATION'
-  | 'FAVOURITES' | 'RECENT' | 'PIPELINE_STATUS';
+  | 'FAVOURITES' | 'RECENT' | 'PIPELINE_STATUS' | 'CHART';
 
-export type WidgetCategory = 'CONTENT' | 'HELP' | 'PERSONAL' | 'DATA_STATUS';
+export type WidgetCategory = 'CONTENT' | 'HELP' | 'PERSONAL' | 'DATA_STATUS' | 'CHARTS';
+
+/** Same cap as the backend: each pinned chart is rendered on every home visit. */
+export const MAX_PINNED_CHARTS = 8;
 
 export type WidgetSize = 'SMALL' | 'MEDIUM' | 'TALL' | 'WIDE';
 
@@ -50,6 +53,22 @@ export interface HomescreenWidget {
   w: number;
   h: number;
   hidden: boolean;
+  /** only set for CHART widgets */
+  chart?: PinnedChart | null;
+}
+
+/** A chart pinned to the homescreen; the name and image are fetched as the viewing user. */
+export interface PinnedChart {
+  instanceName: string;
+  dashboardId: number;
+  chartId: number;
+}
+
+export interface ChartPreview {
+  chartName: string | null;
+  /** PNG, base64 encoded */
+  image: string;
+  renderedAt: string;
 }
 
 export interface HomescreenLayout {
@@ -102,6 +121,14 @@ export interface Homescreen {
   favourites: Favourite[];
   recents: RecentItem[];
   settings: HomescreenSettings;
+}
+
+export function pinnedCharts(homescreen: Homescreen | null): PinnedChart[] {
+  return (homescreen?.layout.widgets ?? []).filter(widget => widget.type === 'CHART' && !!widget.chart).map(widget => widget.chart as PinnedChart);
+}
+
+export function isSameChart(a: PinnedChart, b: PinnedChart): boolean {
+  return a.instanceName.toLowerCase() === b.instanceName.toLowerCase() && a.dashboardId === b.dashboardId && a.chartId === b.chartId;
 }
 
 export function isSameFavourite(a: FavouriteRequest, b: FavouriteRequest): boolean {

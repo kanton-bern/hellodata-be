@@ -34,8 +34,8 @@ import {Action} from '@ngrx/store';
 import {firstValueFrom, Observable, of, ReplaySubject, throwError, toArray} from 'rxjs';
 import {HomescreenEffects} from './homescreen.effects';
 import {HomescreenService} from './homescreen.service';
-import {homescreenLayoutChanged, homescreenLayoutConflict, homescreenRequestFailed, saveHomescreenLayout} from './homescreen.action';
-import {Homescreen, HomescreenLayout} from './homescreen.model';
+import {homescreenLayoutChanged, homescreenLayoutConflict, homescreenRequestFailed, pinChart, saveHomescreenLayout} from './homescreen.action';
+import {Homescreen, HomescreenLayout, PinnedChart} from './homescreen.model';
 import {initialHomescreenState} from './homescreen.state';
 import {showError} from '../app/app.action';
 
@@ -85,5 +85,46 @@ describe('HomescreenEffects saveLayout$', () => {
     service.saveLayout.mockReturnValue(throwError(() => error));
 
     await expect(save()).resolves.toEqual([showError({error}), homescreenRequestFailed()]);
+  });
+});
+
+describe('HomescreenEffects pinChart$', () => {
+  const chart: PinnedChart = {instanceName: 'bd01', dashboardId: 5, chartId: 10};
+  let actions$: ReplaySubject<Action>;
+  let service: { pinChart: jest.Mock<(chart: PinnedChart) => Observable<Homescreen>> };
+  let effects: HomescreenEffects;
+
+  beforeEach(() => {
+    actions$ = new ReplaySubject<Action>();
+    service = {pinChart: jest.fn()};
+    TestBed.configureTestingModule({
+      providers: [
+        HomescreenEffects,
+        provideMockActions(() => actions$),
+        provideMockStore({initialState: {homescreen: {...initialHomescreenState, homescreen}}}),
+        {provide: HomescreenService, useValue: service}
+      ]
+    });
+    effects = TestBed.inject(HomescreenEffects);
+  });
+
+  async function pin(): Promise<Action[]> {
+    actions$.next(pinChart({chart}));
+    actions$.complete();
+    return firstValueFrom(effects.pinChart$.pipe(toArray()));
+  }
+
+  it('shows the layout the server returns with the chart in it', async () => {
+    service.pinChart.mockReturnValue(of({...homescreen, version: 8}));
+
+    await expect(pin()).resolves.toEqual([homescreenLayoutChanged({homescreen: {...homescreen, version: 8}})]);
+    expect(service.pinChart).toHaveBeenCalledWith(chart);
+  });
+
+  it('shows a refused pin, like a full homescreen or a foreign chart, as an error', async () => {
+    const error = new HttpErrorResponse({status: 400});
+    service.pinChart.mockReturnValue(throwError(() => error));
+
+    await expect(pin()).resolves.toEqual([showError({error}), homescreenRequestFailed()]);
   });
 });

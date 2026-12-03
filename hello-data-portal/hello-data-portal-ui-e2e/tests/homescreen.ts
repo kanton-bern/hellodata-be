@@ -67,3 +67,45 @@ export async function myDashboards(request: APIRequestContext, api: PortalApi): 
   expect(response.status()).toBe(200);
   return response.json();
 }
+
+export type DashboardChart = {id: number, name: string};
+
+/** The charts placed on a dashboard, as the portal lists them for the pin dialog and the PDF builder. */
+export async function dashboardCharts(request: APIRequestContext, api: PortalApi, dashboard: ListedDashboard): Promise<DashboardChart[]> {
+  const response = await request.get(`${api.url}/superset/dashboards/${encodeURIComponent(dashboard.instanceName)}/${dashboard.id}/charts`,
+    {headers: {Authorization: api.authorization}});
+  expect(response.status()).toBe(200);
+  return response.json();
+}
+
+export function pinChart(request: APIRequestContext, api: PortalApi, chart: {instanceName: string, dashboardId: number, chartId: number}) {
+  return request.post(`${api.url}/homescreen/charts`, {
+    data: chart,
+    headers: {Authorization: api.authorization},
+    maxRedirects: 0,
+  });
+}
+
+/** Picks the first option that contains the text; the dashboard options also show their data domain. */
+export async function pickOption(select: Locator, text: string) {
+  const option = select.page().getByRole('option').filter({hasText: text}).first();
+  await expect(async () => {
+    if (!await option.isVisible()) {
+      await select.click();
+    }
+    await option.click({timeout: 2_000});
+  }).toPass({timeout: 20_000});
+  await expect(select).toContainText(text);
+}
+
+/** Pins a chart through the pin dialog of the homescreen and waits until the portal stored it. */
+export async function pinChartFromDialog(page: Page, dashboardTitle: string, chartName: string) {
+  await page.getByTestId('homescreen-pin-chart').click();
+  const dialog = page.getByTestId('pin-chart-dialog');
+  await expect(dialog.getByTestId('pin-chart-dashboard')).toBeVisible();
+  await pickOption(dialog.getByTestId('pin-chart-dashboard'), dashboardTitle);
+  await pickOption(dialog.getByTestId('pin-chart-chart'), chartName);
+  const pinned = page.waitForResponse(r => r.url().endsWith('/homescreen/charts') && r.request().method() === 'POST');
+  await dialog.getByTestId('pin-chart-confirm').click();
+  return pinned;
+}

@@ -28,9 +28,11 @@ package ch.bedag.dap.hellodata.portal.homescreen.service;
 
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenLayout;
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenWidget;
+import ch.bedag.dap.hellodata.portal.homescreen.data.PinnedChart;
 import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetType;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 
 import static ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenTestData.*;
@@ -81,5 +83,37 @@ class HomescreenLayoutsTest {
         assertThat(types(shown)).containsExactly(WidgetType.FAQ, WidgetType.DASHBOARDS);
         assertThat(shown.widgets().get(1).y()).isEqualTo(8);
         assertThat(Set.copyOf(types(shown))).doesNotContain(WidgetType.DATA_MARTS);
+    }
+
+    @Test
+    void forDisplay_dropsPinnedChartsOfDashboardsTheUserCanNoLongerOpen() {
+        HomescreenLayout stored = layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("kept", 5, 10, 6, 0), chart("lost", 6, 11, 0, 4));
+
+        HomescreenLayout shown = HomescreenLayouts.forDisplay(stored, access("DASHBOARDS"));
+
+        assertThat(shown.widgets()).extracting(HomescreenWidget::id).containsExactly("dashboards", "kept");
+        assertThat(shown.widgets().get(1).chart()).isEqualTo(new PinnedChart(INSTANCE, 5, 10));
+    }
+
+    @Test
+    void withPinnedChart_placesTheChartAtTheFirstFreeSpot_leavingTheOtherWidgetsAlone() {
+        HomescreenLayout before = layout(widget(WidgetType.DASHBOARDS, 0, 0), widget(WidgetType.FAQ, 0, 4), new HomescreenWidget("lineage", WidgetType.LINEAGE, 6, 0, 6, 4, true));
+
+        HomescreenLayout after = HomescreenLayouts.withPinnedChart(before, new PinnedChart(INSTANCE, 5, 10), "chart-1");
+
+        HomescreenWidget pinned = after.widgets().get(3);
+        assertThat(after.widgets().subList(0, 3)).isEqualTo(before.widgets());
+        assertThat(pinned.type()).isEqualTo(WidgetType.CHART);
+        // the hidden lineage widget does not block the free spot next to the dashboards
+        assertThat(List.of(pinned.x(), pinned.y(), pinned.w(), pinned.h())).containsExactly(6, 0, 6, 4);
+    }
+
+    @Test
+    void withPinnedChart_onAFullRow_goesBelow() {
+        HomescreenLayout before = layout(widget(WidgetType.DASHBOARDS, 0, 0), widget(WidgetType.FAQ, 6, 0));
+
+        HomescreenWidget pinned = HomescreenLayouts.withPinnedChart(before, new PinnedChart(INSTANCE, 5, 10), "chart-1").widgets().get(2);
+
+        assertThat(List.of(pinned.x(), pinned.y())).containsExactly(0, 4);
     }
 }

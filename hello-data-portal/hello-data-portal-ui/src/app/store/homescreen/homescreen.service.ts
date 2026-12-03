@@ -29,7 +29,7 @@ import {inject, Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {environment} from "../../../environments/environment";
-import {Favourite, FavouriteRequest, Homescreen, HomescreenLayout, HomescreenSettings} from "./homescreen.model";
+import {ChartPreview, Favourite, FavouriteRequest, Homescreen, HomescreenLayout, HomescreenSettings, PinnedChart} from "./homescreen.model";
 
 /** The current user's own homescreen; the API never takes a user id. */
 @Injectable({
@@ -54,6 +54,14 @@ export class HomescreenService {
 
   undoLastSave(): Observable<Homescreen> {
     return this.httpClient.post<Homescreen>(`${this.baseUrl}/layout/undo`, {});
+  }
+
+  pinChart(chart: PinnedChart): Observable<Homescreen> {
+    return this.httpClient.post<Homescreen>(`${this.baseUrl}/charts`, chart);
+  }
+
+  chartPreview(widgetId: string): Observable<ChartPreview> {
+    return this.httpClient.get<ChartPreview>(`${this.baseUrl}/charts/${encodeURIComponent(widgetId)}/preview`);
   }
 
   addFavourite(request: FavouriteRequest): Observable<Favourite> {

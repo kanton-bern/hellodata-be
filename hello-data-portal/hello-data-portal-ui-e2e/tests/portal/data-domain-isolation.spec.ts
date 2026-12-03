@@ -27,7 +27,7 @@ import {
   routeCloudbeaver,
 } from '../data-eng';
 import {DATA_DOMAIN, dashboardRow, expectDashboardListed, SHOWCASE_DASHBOARD, withUser} from '../superset';
-import {addFavourite, myDashboards} from '../homescreen';
+import {addFavourite, dashboardCharts, myDashboards, pinChart} from '../homescreen';
 import {portalApiOf} from '../user-audit';
 import {EXTRA_CONTEXT_KEY} from '../instance';
 
@@ -103,6 +103,21 @@ test.describe('Data domain isolation', () => {
     const response = await addFavourite(request, await portalApiOf(page), {
       type: 'DASHBOARD', contextKey: showcase!.contextKey, instanceName: showcase!.instanceName, refId: String(showcase!.id),
     });
+    expect(response.status()).toBe(403);
+  });
+
+  // pinning a chart is checked the same way: the chart of a dashboard of another data domain is refused
+  test(`${EXTRA_DATA_DOMAIN_ADMIN.username} cannot pin a chart of the ${DATA_DOMAIN} to its homescreen`, async ({browser, page, request}) => {
+    const target = await withUser(browser, DATA_DOMAIN_ADMIN, async ownerPage => {
+      const api = await portalApiOf(ownerPage);
+      const showcase = (await myDashboards(request, api)).find(dashboard => dashboard.dashboardTitle === SHOWCASE_DASHBOARD);
+      expect(showcase, SHOWCASE_DASHBOARD).toBeDefined();
+      const [chart] = await dashboardCharts(request, api, showcase!);
+      return {instanceName: showcase!.instanceName, dashboardId: showcase!.id, chartId: chart.id};
+    });
+
+    await openPortalAs(page, EXTRA_DATA_DOMAIN_ADMIN.username, EXTRA_DATA_DOMAIN_ADMIN.password);
+    const response = await pinChart(request, await portalApiOf(page), target);
     expect(response.status()).toBe(403);
   });
 });

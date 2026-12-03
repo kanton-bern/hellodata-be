@@ -79,4 +79,8 @@ describe('homescreen grid rules', () => {
 
     expect(addableEntries(catalogue, [widget('DASHBOARDS', 0, 0), widget('FAQ', 6, 0)]).map(e => e.type)).toEqual(['RECENT']);
   });
+
+  it('never offers charts in the add list, they are pinned from the pin dialog', () => {
+    expect(addableEntries([entry('CHART'), entry('FAQ')], []).map(e => e.type)).toEqual(['FAQ']);
+  });
 });

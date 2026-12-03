@@ -33,6 +33,7 @@ import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenLayoutEntity;
 import ch.bedag.dap.hellodata.portal.homescreen.repository.HomescreenFavouriteRepository;
 import ch.bedag.dap.hellodata.portal.homescreen.repository.HomescreenLayoutRepository;
 import ch.bedag.dap.hellodata.portal.homescreen.repository.HomescreenRecentRepository;
+import ch.bedag.dap.hellodata.portal.superset.pdfexport.ChartAccessGuard;
 import ch.bedag.dap.hellodata.portalcommon.dashboard_access.entity.DashboardAccessEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
@@ -60,6 +61,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -78,6 +80,10 @@ class HomescreenServiceTest {
     private HomescreenRecentRepository recentRepository;
     @Mock
     private HomescreenAccessFactory accessFactory;
+    @Mock
+    private ChartAccessGuard chartAccessGuard;
+    @Mock
+    private ChartScreenshotAvailability screenshotAvailability;
 
     private final ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
     private HomescreenService service;
@@ -92,7 +98,7 @@ class HomescreenServiceTest {
             entity.setId(UUID.randomUUID());
             return entity;
         });
-        service = new HomescreenService(layoutRepository, favouriteRepository, recentRepository, accessFactory, objectMapper,
+        service = new HomescreenService(layoutRepository, favouriteRepository, recentRepository, accessFactory, chartAccessGuard, screenshotAvailability, objectMapper,
                 Optional.of(Clock.fixed(NOW, ZoneOffset.UTC)));
     }
 
@@ -318,6 +324,106 @@ class HomescreenServiceTest {
         verify(layoutRepository).saveAndFlush(saved.capture());
         assertThat(saved.getValue().getLayout()).contains("DASHBOARDS");
         assertThat(saved.getValue().getSettings()).contains("recentClearedAt");
+    }
+
+    @Test
+    void pinChart_addsTheChartAtAFreeSpot_keepsTheOldLayoutForUndo_andChecksTheChartBelongsToTheDashboard() {
+        String before = json(layout(widget(WidgetType.DASHBOARDS, 0, 0)));
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(before, 4)));
+
+        HomescreenDto dto = service.pinChart(new PinChartRequest(INSTANCE, 5, 10));
+
+        verify(chartAccessGuard).assertMayRenderCharts(INSTANCE, 5, List.of(10L));
+        ArgumentCaptor<HomescreenLayoutEntity> saved = ArgumentCaptor.forClass(HomescreenLayoutEntity.class);
+        verify(layoutRepository).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getPreviousLayout()).isEqualTo(before);
+        HomescreenWidget pinned = dto.layout().widgets().get(1);
+        assertThat(pinned.type()).isEqualTo(WidgetType.CHART);
+        assertThat(pinned.chart()).isEqualTo(new PinnedChart(INSTANCE, 5, 10));
+        assertThat(pinned.id()).matches("chart-[0-9a-f]{8}");
+        assertThat(List.of(pinned.x(), pinned.y())).containsExactly(6, 0);
+        assertThat(dto.catalogue()).extracting(WidgetCatalogueEntryDto::type).contains(WidgetType.CHART);
+    }
+
+    @Test
+    void pinChart_withoutSavedLayout_startsFromTheDefault() {
+        HomescreenDto dto = service.pinChart(new PinChartRequest(INSTANCE, 5, 10));
+
+        assertThat(types(dto.layout())).startsWith(WidgetType.DASHBOARDS, WidgetType.EXTERNAL_DASHBOARDS).endsWith(WidgetType.CHART);
+        assertThat(dto.undoAvailable()).isTrue();
+    }
+
+    @Test
+    void pinChart_chartTheUserMayNotRender_isForbidden_andNothingIsStored() {
+        willThrow(new ResponseStatusException(HttpStatus.FORBIDDEN)).given(chartAccessGuard).assertMayRenderCharts(INSTANCE, 5, List.of(99L));
+
+        assertThatThrownBy(() -> service.pinChart(new PinChartRequest(INSTANCE, 5, 99))).isInstanceOf(ResponseStatusException.class);
+        verify(layoutRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void pinChart_withoutDashboardPermission_isForbidden_beforeAskingSuperset() {
+        given(accessFactory.forCurrentUser()).willReturn(access());
+
+        assertThatThrownBy(() -> service.pinChart(new PinChartRequest(INSTANCE, 5, 10)))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        verify(chartAccessGuard, never()).assertMayRenderCharts(anyString(), anyLong(), any());
+    }
+
+    @Test
+    void pinChart_onAnInstanceWithoutScreenshots_isUnavailable_beforeAskingSuperset() {
+        given(screenshotAvailability.isUnavailable(INSTANCE)).willReturn(true);
+
+        assertThatThrownBy(() -> service.pinChart(new PinChartRequest(INSTANCE, 5, 10)))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        verify(chartAccessGuard, never()).assertMayRenderCharts(anyString(), anyLong(), any());
+    }
+
+    @Test
+    void pinChart_alreadyPinned_changesNothing() {
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0),
+                chart("c1", 5, 10, 6, 0))), 4)));
+
+        HomescreenDto dto = service.pinChart(new PinChartRequest(INSTANCE.toUpperCase(), 5, 10));
+
+        assertThat(types(dto.layout())).containsExactly(WidgetType.DASHBOARDS, WidgetType.CHART);
+        verify(layoutRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void pinChart_overTheCap_isABadRequest() {
+        List<HomescreenWidget> widgets = new ArrayList<>(List.of(widget(WidgetType.DASHBOARDS, 0, 0)));
+        for (int i = 0; i < HomescreenLayoutValidator.MAX_PINNED_CHARTS; i++) {
+            widgets.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+        }
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(new HomescreenLayout(1, widgets)), 4)));
+
+        assertThatThrownBy(() -> service.pinChart(new PinChartRequest(INSTANCE, 5, 10))).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("At most 8");
+        verify(layoutRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void saveLayout_mayMoveAPinnedChart_butNotAddOneThatWasNeverPinned() {
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0),
+                chart("c1", 5, 10, 6, 0))), 4)));
+
+        HomescreenDto moved = service.saveLayout(new SaveLayoutRequest(4L, layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c1", 5, 10, 0, 4))));
+        assertThat(moved.layout().widgets().get(1).y()).isEqualTo(4);
+
+        SaveLayoutRequest sneaked = new SaveLayoutRequest(4L, layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c1", 5, 10, 6, 0), chart("c2", 5, 11, 0, 4)));
+        assertThatThrownBy(() -> service.saveLayout(sneaked)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("pinning");
+    }
+
+    @Test
+    void findPinnedChart_returnsTheUsersOwnChart_and404sForUnknownOrNoLongerAccessibleCharts() {
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0),
+                chart("c1", 5, 10, 6, 0), chart("c2", 6, 11, 0, 4))), 4)));
+
+        assertThat(service.findPinnedChart("c1").chart()).isEqualTo(new PinnedChart(INSTANCE, 5, 10));
+        for (String widgetId : List.of("c2", "dashboards", "missing")) {
+            assertThatThrownBy(() -> service.findPinnedChart(widgetId)).as(widgetId)
+                    .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        }
     }
 
     private HomescreenLayoutEntity storedEntity(String layoutJson, long version) {

@@ -28,6 +28,7 @@ package ch.bedag.dap.hellodata.portal.homescreen.service;
 
 import ch.bedag.dap.hellodata.portal.superset.service.DashboardAccessIndex;
 import ch.bedag.dap.hellodata.portal.homescreen.data.FavouriteItemType;
+import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenWidget;
 import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetType;
 
 import java.util.Set;
@@ -50,6 +51,15 @@ public record HomescreenAccess(DashboardAccessIndex dashboards, Set<String> cont
 
     public boolean mayUse(WidgetType type) {
         return type != null && hasAnyDataDomain() && (type.requiredPermission() == null || permissions.contains(type.requiredPermission()));
+    }
+
+    /** Like {@link #mayUse(WidgetType)}; a chart widget also needs access to the chart's dashboard. */
+    public boolean mayUse(HomescreenWidget widget) {
+        if (widget == null || !mayUse(widget.type())) {
+            return false;
+        }
+        return widget.type() != WidgetType.CHART
+                || widget.chart() != null && dashboards.contains(widget.chart().instanceName(), widget.chart().dashboardId());
     }
 
     public boolean maySee(FavouriteItemType type, String contextKey, String instanceName, String refId) {

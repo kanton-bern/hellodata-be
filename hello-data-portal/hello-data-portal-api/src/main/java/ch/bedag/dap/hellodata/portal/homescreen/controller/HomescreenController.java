@@ -27,12 +27,16 @@
 package ch.bedag.dap.hellodata.portal.homescreen.controller;
 
 import ch.bedag.dap.hellodata.portal.homescreen.data.*;
+import ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenChartPreviewService;
 import ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -45,6 +49,7 @@ import java.util.UUID;
 public class HomescreenController {
 
     private final HomescreenService homescreenService;
+    private final HomescreenChartPreviewService chartPreviewService;
 
     @GetMapping
     public HomescreenDto getHomescreen() {
@@ -64,6 +69,17 @@ public class HomescreenController {
     @PostMapping("/layout/undo")
     public HomescreenDto undoLastSave() {
         return homescreenService.undoLastSave();
+    }
+
+    @PostMapping("/charts")
+    public HomescreenDto pinChart(@Valid @RequestBody PinChartRequest request) {
+        return homescreenService.pinChart(request);
+    }
+
+    /** Image of one pinned chart. Never cached by the browser: data, permissions and RLS can change. */
+    @GetMapping("/charts/{widgetId}/preview")
+    public ResponseEntity<ChartPreviewDto> chartPreview(@PathVariable @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String widgetId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(chartPreviewService.preview(widgetId));
     }
 
     @PostMapping("/favourites")

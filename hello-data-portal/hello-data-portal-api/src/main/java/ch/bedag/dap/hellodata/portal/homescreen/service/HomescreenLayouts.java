@@ -28,6 +28,7 @@ package ch.bedag.dap.hellodata.portal.homescreen.service;
 
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenLayout;
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenWidget;
+import ch.bedag.dap.hellodata.portal.homescreen.data.PinnedChart;
 import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetSize;
 import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetType;
 
@@ -69,7 +70,7 @@ public final class HomescreenLayouts {
     /** Drops widgets of unknown types and widgets the user may no longer use (role removed after saving, D23). */
     public static HomescreenLayout withoutUnusable(HomescreenLayout layout, HomescreenAccess access) {
         List<HomescreenWidget> widgets = layout.widgets() == null ? List.of()
-                : layout.widgets().stream().filter(w -> w != null && access.mayUse(w.type())).toList();
+                : layout.widgets().stream().filter(access::mayUse).toList();
         return new HomescreenLayout(layout.schemaVersion(), widgets);
     }
 
@@ -78,9 +79,7 @@ public final class HomescreenLayouts {
         HomescreenLayout usable = withoutUnusable(layout, access);
         List<HomescreenWidget> widgets = new ArrayList<>();
         for (HomescreenWidget widget : usable.widgets()) {
-            widgets.add(widget.type().mandatory() && widget.hidden()
-                    ? new HomescreenWidget(widget.id(), widget.type(), widget.x(), widget.y(), widget.w(), widget.h(), false)
-                    : widget);
+            widgets.add(widget.type().mandatory() && widget.hidden() ? widget.withHidden(false) : widget);
         }
         Set<WidgetType> present = widgets.stream().map(HomescreenWidget::type).collect(Collectors.toSet());
         int nextY = widgets.stream().filter(w -> !w.hidden()).map(w -> w.y() + w.h()).max(Comparator.naturalOrder()).orElse(0);
@@ -92,5 +91,25 @@ public final class HomescreenLayouts {
             }
         }
         return new HomescreenLayout(HomescreenLayout.CURRENT_SCHEMA_VERSION, widgets);
+    }
+
+    /** Adds a chart widget of the default size at the first free place, scanning rows from the top. */
+    public static HomescreenLayout withPinnedChart(HomescreenLayout layout, PinnedChart chart, String widgetId) {
+        WidgetSize size = WidgetType.CHART.defaultSize();
+        List<HomescreenWidget> visible = layout.widgets().stream().filter(w -> !w.hidden()).toList();
+        for (int y = 0; ; y++) {
+            for (int x = 0; x + size.cols() <= GRID_COLUMNS; x++) {
+                HomescreenWidget candidate = new HomescreenWidget(widgetId, WidgetType.CHART, x, y, size.cols(), size.rows(), false, chart);
+                if (visible.stream().noneMatch(other -> overlaps(candidate, other))) {
+                    List<HomescreenWidget> widgets = new ArrayList<>(layout.widgets());
+                    widgets.add(candidate);
+                    return new HomescreenLayout(HomescreenLayout.CURRENT_SCHEMA_VERSION, widgets);
+                }
+            }
+        }
+    }
+
+    static boolean overlaps(HomescreenWidget a, HomescreenWidget b) {
+        return a.x() < b.x() + b.w() && b.x() < a.x() + a.w() && a.y() < b.y() + b.h() && b.y() < a.y() + a.h();
     }
 }

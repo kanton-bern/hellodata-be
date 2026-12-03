@@ -21,6 +21,10 @@
         <p-button [label]="'@Undo last change' | transloco" [icon]="icons.ACTION_UNDO.class" severity="secondary" [text]="true"
                   [loading]="saving()" (onClick)="undo()" data-testid="homescreen-undo"/>
       }
+      @if (canPinCharts()) {
+        <p-button [label]="'@Pin a chart' | transloco" [icon]="icons.ACTION_ADD.class" severity="secondary" [text]="true"
+                  (onClick)="pinDialogOpen.set(true)" data-testid="homescreen-pin-chart"/>
+      }
       <p-button [label]="'@Customise homescreen' | transloco" [icon]="icons.ACTION_EDIT.class" severity="secondary"
                 (onClick)="startEditing()" data-testid="homescreen-customise"/>
     }
@@ -39,6 +43,8 @@
     <div class="spinner" aria-hidden="true"></div>
   }
 </div>
+
+<app-pin-chart-dialog [(visible)]="pinDialogOpen"/>
 
 <p-confirmDialog key="resetHomescreen" [style]="{width: '32rem'}"/>
 

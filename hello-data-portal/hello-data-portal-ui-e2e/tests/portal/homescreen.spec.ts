@@ -1,8 +1,13 @@
 import {DATA_DOMAIN_ADMIN, expect, openPortalAs, test} from '../fixtures';
 import {SHOWCASE_DASHBOARD} from '../superset';
+import {portalApiOf} from '../user-audit';
 import {
   addWidget,
+  dashboardCharts,
   homescreenWidget,
+  myDashboards,
+  pickOption,
+  pinChartFromDialog,
   resetHomescreen,
   saveHomescreen,
   shownWidgetTypes,
@@ -57,6 +62,46 @@ test.describe('Homescreen', () => {
     await expect(homescreenWidget(page, 'LINEAGE')).toBeVisible();
     await expect(page.getByTestId('homescreen-customise')).toBeVisible();
   });
+
+  // a pinned chart is an image rendered as the user; whether the e2e Superset can render images is not this test's
+  // concern, so the tile may show either the image or why it has none
+  test('a chart pinned from the dialog shows on the homescreen with its dashboard, and can be removed while customising',
+    async ({page, request}) => {
+      await openPortalAs(page, USER.username, USER.password);
+      await waitForHomescreen(page);
+      const api = await portalApiOf(page);
+      const showcase = (await myDashboards(request, api)).find(dashboard => dashboard.dashboardTitle === SHOWCASE_DASHBOARD);
+      expect(showcase, SHOWCASE_DASHBOARD).toBeDefined();
+      const [chart] = await dashboardCharts(request, api, showcase!);
+      expect(chart, 'a chart on the showcase dashboard').toBeDefined();
+
+      expect((await pinChartFromDialog(page, SHOWCASE_DASHBOARD, chart.name)).status()).toBe(200);
+
+      const tile = homescreenWidget(page, 'CHART');
+      await expect(tile).toBeVisible();
+      // a new chart lands at the first free spot, often below the fold, and its tile only loads once in view
+      await tile.scrollIntoViewIfNeeded();
+      await expect(tile.getByTestId('pinned-chart-dashboard')).toHaveText(SHOWCASE_DASHBOARD);
+      await expect(tile.locator('[data-testid="pinned-chart-image"], [data-testid^="pinned-chart-problem-"]')).toBeVisible({timeout: 40_000});
+
+      await page.reload();
+      await waitForHomescreen(page);
+      await expect(homescreenWidget(page, 'CHART')).toBeVisible();
+      // the same chart cannot be pinned twice
+      await page.getByTestId('homescreen-pin-chart').click();
+      const dialog = page.getByTestId('pin-chart-dialog');
+      await pickOption(dialog.getByTestId('pin-chart-dashboard'), SHOWCASE_DASHBOARD);
+      await pickOption(dialog.getByTestId('pin-chart-chart'), chart.name);
+      await expect(dialog.getByTestId('pin-chart-already')).toBeVisible();
+      await expect(dialog.getByTestId('pin-chart-confirm').getByRole('button')).toBeDisabled();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+
+      await startCustomising(page);
+      await page.getByTestId('widget-remove-CHART').click();
+      expect((await saveHomescreen(page)).status()).toBe(200);
+      await expect(homescreenWidget(page, 'CHART')).toHaveCount(0);
+    });
 
   test('a starred dashboard shows up in the favourites widget and opens from there', async ({page}) => {
     await openPortalAs(page, USER.username, USER.password);

@@ -28,6 +28,7 @@ package ch.bedag.dap.hellodata.portal.homescreen.service;
 
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenLayout;
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenWidget;
+import ch.bedag.dap.hellodata.portal.homescreen.data.PinnedChart;
 import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetSize;
 import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetType;
 
@@ -41,6 +42,8 @@ public final class HomescreenLayoutValidator {
 
     static final int MAX_WIDGETS = 30;
     static final int MAX_ROW = 500;
+    /** Each chart is rendered on every home visit, so their number is capped (D16). */
+    public static final int MAX_PINNED_CHARTS = 8;
     private static final Pattern WIDGET_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
     private HomescreenLayoutValidator() {
@@ -57,17 +60,35 @@ public final class HomescreenLayoutValidator {
             require(widget != null && widget.type() != null, "Widget type is missing or unknown");
             require(widget.id() != null && WIDGET_ID.matcher(widget.id()).matches(), "Widget id is invalid");
             require(ids.add(widget.id()), "Widget id is used twice: " + widget.id());
-            require(types.add(widget.type()), "Widget type is used twice: " + widget.type());
+            require(types.add(widget.type()) || widget.type().repeatable(), "Widget type is used twice: " + widget.type());
+            requireChartConfig(widget);
             WidgetSize size = WidgetSize.of(widget.w(), widget.h());
             require(size != null && widget.type().allowedSizes().contains(size), "Widget size is not allowed: " + widget.w() + "x" + widget.h());
             require(widget.x() >= 0 && widget.x() + widget.w() <= HomescreenLayouts.GRID_COLUMNS, "Widget is outside the grid: " + widget.id());
             require(widget.y() >= 0 && widget.y() <= MAX_ROW, "Widget is outside the grid: " + widget.id());
             require(!(widget.type().mandatory() && widget.hidden()), "Widget cannot be hidden: " + widget.type());
         }
+        List<PinnedChart> charts = widgets.stream().filter(w -> w.type() == WidgetType.CHART).map(HomescreenWidget::chart).toList();
+        require(charts.size() <= MAX_PINNED_CHARTS, "At most " + MAX_PINNED_CHARTS + " charts can be pinned");
+        for (int i = 0; i < charts.size(); i++) {
+            for (int j = i + 1; j < charts.size(); j++) {
+                require(!charts.get(i).sameAs(charts.get(j)), "Chart is pinned twice: " + charts.get(i).chartId());
+            }
+        }
         for (WidgetType type : requiredTypes) {
             require(types.contains(type), "Widget cannot be removed: " + type);
         }
         requireNoOverlap(widgets);
+    }
+
+    private static void requireChartConfig(HomescreenWidget widget) {
+        if (widget.type() != WidgetType.CHART) {
+            require(widget.chart() == null, "Only chart widgets have a chart: " + widget.id());
+            return;
+        }
+        PinnedChart chart = widget.chart();
+        require(chart != null && chart.instanceName() != null && !chart.instanceName().isBlank() && chart.instanceName().length() <= 255
+                && chart.dashboardId() > 0 && chart.chartId() > 0, "Chart widget has no valid chart: " + widget.id());
     }
 
     private static void requireNoOverlap(List<HomescreenWidget> widgets) {
