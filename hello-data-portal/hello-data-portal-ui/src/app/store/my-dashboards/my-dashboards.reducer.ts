@@ -45,9 +45,7 @@ import {
   setSelectedDataDomain,
   updateCommentSuccess
 } from "./my-dashboards.action";
-import {DataDomain} from "./my-dashboards.model";
-
-export const SELECTED_DATA_DOMAIN_KEY = 'Selected_Data_Domain';
+import {readSelectedDataDomain, storeSelectedDataDomain} from "./selected-data-domain.storage";
 
 export const myDashboardsReducer = createReducer(
   initialMyDashboardsState,
@@ -58,7 +56,7 @@ export const myDashboardsReducer = createReducer(
     };
   }),
   on(setSelectedDataDomain, (state: MyDashboardsState, {dataDomain}): MyDashboardsState => {
-    localStorage.setItem(SELECTED_DATA_DOMAIN_KEY, JSON.stringify(dataDomain));
+    storeSelectedDataDomain(dataDomain);
     return {
       ...state,
       selectedDataDomain: dataDomain
@@ -67,7 +65,7 @@ export const myDashboardsReducer = createReducer(
   on(loadAvailableDataDomainsSuccess, (state: MyDashboardsState, {payload}): MyDashboardsState => {
     // A user with access to a single data domain gets no "All Data Domains" entry, that domain is always selected
     if (payload.length === 1) {
-      localStorage.setItem(SELECTED_DATA_DOMAIN_KEY, JSON.stringify(payload[0]));
+      storeSelectedDataDomain(payload[0]);
       return {
         ...state,
         selectedDataDomain: payload[0],
@@ -82,15 +80,14 @@ export const myDashboardsReducer = createReducer(
       },
       ...payload
     ]
-    const selectedDataDomain = uniqueDataDomains.find(dataDomain => dataDomain.id === state.selectedDataDomain?.id);
-    let defaultDataDomain = uniqueDataDomains[0];
-    const selectedDataDomainLocalStorage = localStorage.getItem(SELECTED_DATA_DOMAIN_KEY);
-    if (selectedDataDomainLocalStorage) {
-      defaultDataDomain = JSON.parse(selectedDataDomainLocalStorage) as DataDomain;
-    }
+    // Only keep a previous selection if it is still one of this user's data domains, otherwise fall back to "All Data Domains"
+    const findAvailable = (id: string | null | undefined) => id === null || id === undefined ? undefined : uniqueDataDomains.find(dataDomain => dataDomain.id === id);
+    const selectedDataDomain = findAvailable(state.selectedDataDomain?.id)
+      ?? findAvailable(readSelectedDataDomain()?.id)
+      ?? uniqueDataDomains[0];
     return {
       ...state,
-      selectedDataDomain: selectedDataDomain ?? defaultDataDomain,
+      selectedDataDomain,
       availableDataDomains: uniqueDataDomains,
     }
   }),
