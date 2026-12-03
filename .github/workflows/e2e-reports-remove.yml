@@ -1,0 +1,82 @@
+name: E2E reports remove
+
+# Deletes selected e2e reports from the reports site (the e2e/ folder of the gh-pages branch, published by e2e.yml):
+# https://kanton-bern.github.io/hellodata-be/e2e/. Runs are selected by the commit their tests came from (the Commit
+# column of the site), by version or by workflow run; a run matching any of them is deleted, and a version without runs
+# left disappears from the site. The site is rebuilt like in e2e-reports-cleanup.yml, so the usual limits apply too.
+# Start with dry-run to see which runs match - gh-pages keeps no history, so deleted reports cannot be restored.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Tested commit(s), comma separated - full sha or a prefix of at least 7 characters (e.g. 5a36b4a6)'
+        required: false
+        default: ''
+        type: string
+      version:
+        description: 'Version(s), comma separated (e.g. 1.6.7,1.6.8-rc1)'
+        required: false
+        default: ''
+        type: string
+      run:
+        description: 'Workflow run(s), comma separated - <run id> or <run id>-<attempt>'
+        required: false
+        default: ''
+        type: string
+      dry-run:
+        description: 'Only list the matching runs, do not delete them'
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  group: e2e-reports-cleanup
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      REMOVE_COMMIT: ${{ inputs.commit }}
+      REMOVE_VERSION: ${{ inputs.version }}
+      REMOVE_RUN: ${{ inputs.run }}
+      E2E_DIR: hello-data-portal/hello-data-portal-ui-e2e
+
+    steps:
+      - name: Check the selection
+        run: |
+          if [ -z "${REMOVE_COMMIT// }${REMOVE_VERSION// }${REMOVE_RUN// }" ]; then
+            echo "::error::Give a commit, a version or a run to remove"
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      # build-reports-site.mjs uses fs.globSync and Object.groupBy
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: List the matching reports
+        if: ${{ inputs.dry-run }}
+        shell: bash
+        run: |
+          git fetch --quiet --depth 1 origin gh-pages
+          git worktree add --quiet --detach "$RUNNER_TEMP/gh-pages" FETCH_HEAD
+          cd "$RUNNER_TEMP/gh-pages"
+          node "$GITHUB_WORKSPACE/$E2E_DIR/scripts/build-reports-site.mjs" --site e2e --dry-run \
+            --remove-commit "$REMOVE_COMMIT" --remove-version "$REMOVE_VERSION" --remove-run "$REMOVE_RUN" \
+            | tee "$RUNNER_TEMP/matching.txt"
+          { echo '### Reports that would be deleted'; echo '```'; cat "$RUNNER_TEMP/matching.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # runs in a checkout of gh-pages; without an e2e/ folder there is nothing to remove
+      - name: Delete the matching reports
+        if: ${{ !inputs.dry-run }}
+        run: >-
+          .github/scripts/update-gh-pages.sh
+          "Delete e2e reports of commit '$REMOVE_COMMIT' version '$REMOVE_VERSION' run '$REMOVE_RUN'"
+          bash -c '[ ! -d e2e ] || node "$0" --site e2e --remove-commit "$1" --remove-version "$2" --remove-run "$3"'
+          "$GITHUB_WORKSPACE/$E2E_DIR/scripts/build-reports-site.mjs" "$REMOVE_COMMIT" "$REMOVE_VERSION" "$REMOVE_RUN"
