@@ -64,6 +64,7 @@ import {CloudbeaverService} from "./cloudbeaver.service";
 import {CloudbeaverSessionService} from "../../shared/services/cloudbeaver-session.service";
 import {WindowManagementService} from "../../shared/services/window-management.service";
 import {processNavigation} from "../menu/menu.action";
+import {bindSelectedDataDomainToUser, clearSelectedDataDomain} from "../my-dashboards/selected-data-domain.storage";
 
 @Injectable()
 export class AuthEffects {
@@ -103,6 +104,7 @@ export class AuthEffects {
     return this._actions$.pipe(
       ofType(logout),
       tap(() => {
+        clearSelectedDataDomain();
         this._cloudbeaverSessionService.destroyTimerCookie();
         this._windowManagementService.closeAllWindows();
       }),
@@ -187,6 +189,7 @@ export class AuthEffects {
   loginComplete$ = createEffect(() => {
     return this._actions$.pipe(
       ofType(loginComplete),
+      tap(({profile}) => bindSelectedDataDomainToUser(profile?.sub ?? profile?.email)),
       switchMap(() => scheduled([checkProfile()], asyncScheduler)),
       catchError(e => scheduled([authError(e)], asyncScheduler))
     )
