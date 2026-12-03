@@ -4,6 +4,7 @@
 // so a run can be added again (re-run of a workflow), runs can be removed by hand, and a new layout applies to all.
 //
 // node scripts/build-reports-site.mjs --site <dir> [--summary summary.json --report playwright-report]
+//   [--remove-commit <sha>,...] [--remove-version <version>,...] [--remove-run <run id>[-<attempt>],...] [--dry-run]
 //
 // <site>/index.html                               all versions and their runs
 // <site>/index.json                               the same as data (the summaries without their tests)
@@ -27,13 +28,34 @@ const {values: args} = parseArgs({
     // runs started more than this many days ago are deleted from the site too (0 keeps them); e2e-reports-cleanup.yml
     // rebuilds the site every night, so old runs go also when nothing is published
     'max-age-days': {type: 'string', default: '90'},
+    // runs deleted on request (e2e-reports-remove.yml), comma separated: tested commit (full sha or a prefix of at
+    // least 7 characters), version (docker image tag) or workflow run (<run id> or <run id>-<attempt>)
+    'remove-commit': {type: 'string', default: ''},
+    'remove-version': {type: 'string', default: ''},
+    'remove-run': {type: 'string', default: ''},
+    // only lists the runs that would be deleted, the site is not changed
+    'dry-run': {type: 'boolean', default: false},
   },
 });
 if (!args.site) throw new Error('--site is required');
+const list = value => value.split(',').map(item => item.trim()).filter(Boolean);
+const remove = {
+  commits: list(args['remove-commit']).map(sha => sha.toLowerCase()),
+  versions: list(args['remove-version']),
+  runs: list(args['remove-run']),
+};
+const shortSha = remove.commits.find(sha => !/^[0-9a-f]{7,40}$/.test(sha));
+if (shortSha) throw new Error(`--remove-commit ${shortSha}: give a commit sha of at least 7 characters`);
 
 const site = args.site;
 const safe = name => String(name).replace(/[^A-Za-z0-9._-]/g, '_');
 
+if (args['dry-run']) {
+  const matched = loadRuns().filter(run => removalReason(run));
+  for (const run of matched) console.log(`would remove ${run.path} (${removalReason(run)})`);
+  console.log(`${matched.length} runs would be removed (dry run, nothing changed)`);
+  process.exit(0);
+}
 if (args.summary) addRun(JSON.parse(fs.readFileSync(args.summary, 'utf8')), args.report);
 const runs = prune(loadRuns());
 removeEmptyFolders();
@@ -84,14 +106,25 @@ function prune(runs) {
   const seen = new Map();
   return runs.filter(run => {
     seen.set(run.version, (seen.get(run.version) ?? 0) + 1);
-    const reason = run.startedAt < cutoff ? `started before ${cutoff.slice(0, 10)}`
+    const reason = removalReason(run) || (run.startedAt < cutoff ? `started before ${cutoff.slice(0, 10)}`
       : !versions.includes(run.version) ? `not one of the ${keepVersions} last tested versions`
-        : seen.get(run.version) > keepRuns ? `not one of the ${keepRuns} latest runs of ${run.version}` : '';
+        : seen.get(run.version) > keepRuns ? `not one of the ${keepRuns} latest runs of ${run.version}` : '');
     if (!reason) return true;
     fs.rmSync(path.join(site, run.path), {recursive: true, force: true});
     console.log(`pruned ${run.path} (${reason})`);
     return false;
   });
+}
+
+// why a run is deleted on request (--remove-*), or '' when it is not
+function removalReason(run) {
+  const commit = (run.commit ?? '').toLowerCase();
+  if (commit && remove.commits.some(sha => commit.startsWith(sha))) return `tested commit ${commit.slice(0, 8)}`;
+  if (remove.versions.includes(run.version)) return `version ${run.version}`;
+  if (remove.runs.some(id => id === String(run.runId) || id === `${run.runId}-${run.runAttempt}`)) {
+    return `workflow run ${run.runId}-${run.runAttempt}`;
+  }
+  return '';
 }
 
 // the folders of pruned versions and browsers still hold their index.html
