@@ -26,7 +26,9 @@ import {
   removeDag,
   routeCloudbeaver,
 } from '../data-eng';
-import {DATA_DOMAIN, dashboardRow, expectDashboardListed, SHOWCASE_DASHBOARD} from '../superset';
+import {DATA_DOMAIN, dashboardRow, expectDashboardListed, SHOWCASE_DASHBOARD, withUser} from '../superset';
+import {addFavourite, myDashboards} from '../homescreen';
+import {portalApiOf} from '../user-audit';
 import {EXTRA_CONTEXT_KEY} from '../instance';
 
 const EXTRA_DATA_DOMAIN = 'Extra Data Domain';
@@ -86,6 +88,22 @@ test.describe('Data domain isolation', () => {
     const drawer = await openMenu(page, 'Dashboards');
     await expect(drawer.getByRole('button', {name: DATA_DOMAIN, exact: true})).toHaveCount(0);
     await expect(drawer.getByRole('button', {name: SHOWCASE_DASHBOARD, exact: true})).toHaveCount(0);
+  });
+
+  // a homescreen favourite is checked against what the user may see: the dashboard of another data domain is refused,
+  // even with its exact ids
+  test(`${EXTRA_DATA_DOMAIN_ADMIN.username} cannot add a dashboard of the ${DATA_DOMAIN} to its favourites`, async ({browser, page, request}) => {
+    const showcase = await withUser(browser, DATA_DOMAIN_ADMIN, async ownerPage => {
+      const dashboards = await myDashboards(request, await portalApiOf(ownerPage));
+      return dashboards.find(dashboard => dashboard.dashboardTitle === SHOWCASE_DASHBOARD);
+    });
+    expect(showcase, SHOWCASE_DASHBOARD).toBeDefined();
+
+    await openPortalAs(page, EXTRA_DATA_DOMAIN_ADMIN.username, EXTRA_DATA_DOMAIN_ADMIN.password);
+    const response = await addFavourite(request, await portalApiOf(page), {
+      type: 'DASHBOARD', contextKey: showcase!.contextKey, instanceName: showcase!.instanceName, refId: String(showcase!.id),
+    });
+    expect(response.status()).toBe(403);
   });
 });
 

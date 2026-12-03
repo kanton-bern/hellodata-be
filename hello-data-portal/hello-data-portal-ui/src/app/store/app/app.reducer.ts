@@ -46,6 +46,7 @@ import {queriesReducer} from "../queries/queries.reducer";
 import {dashboardAccessReducer} from "../dashboard-access/dashboard-access.reducer";
 import {dashboardGroupsReducer} from "../dashboard-groups/dashboard-groups.reducer";
 
+import {homescreenReducer} from "../homescreen/homescreen.reducer";
 export const appReducers: ActionReducerMap<AppState, any> = {
   auth: authReducer,
   router: routerReducer,
@@ -64,5 +65,6 @@ export const appReducers: ActionReducerMap<AppState, any> = {
   unsavedChanges: unsavedChangesReducer,
   queries: queriesReducer,
   dashboardAccess: dashboardAccessReducer,
-  dashboardGroups: dashboardGroupsReducer
+  dashboardGroups: dashboardGroupsReducer,
+  homescreen: homescreenReducer
 };

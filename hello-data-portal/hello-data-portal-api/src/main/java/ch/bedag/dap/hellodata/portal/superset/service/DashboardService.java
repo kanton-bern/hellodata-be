@@ -109,7 +109,7 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public DashboardAccessIndex currentUserAccessIndex() {
         DashboardAccessIndex.Builder builder = DashboardAccessIndex.builder();
-        forEachAccessibleDashboard(accessible -> builder.add(accessible.dashboardResource().getInstanceName(), accessible.dashboard().getId()));
+        forEachAccessibleDashboard(accessible -> builder.add(accessible.dashboardResource().getInstanceName(), accessible.metaInfoResource().getContextKey(), accessible.dashboard().getId()));
         return builder.build();
     }
 

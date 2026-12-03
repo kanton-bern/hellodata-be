@@ -1,0 +1,91 @@
+/**
+ * Copyright © 2024, Kanton Bern
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *     * Redistributions of source code must retain the above copyright
+ *       notice, this list of conditions and the following disclaimer.
+ *     * Redistributions in binary form must reproduce the above copyright
+ *       notice, this list of conditions and the following disclaimer in the
+ *       documentation and/or other materials provided with the distribution.
+ *     * Neither the name of the <organization> nor the
+ *       names of its contributors may be used to endorse or promote products
+ *       derived from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
+ * DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+.widget {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  height: 100%;
+}
+
+.widget-title {
+  margin: 0 0 .25rem;
+}
+
+.widget-empty, .widget-hint, .widget-meta, .muted {
+  color: var(--p-text-muted-color);
+}
+
+.widget-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+}
+
+.widget-row {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr auto;
+  grid-template-areas: "icon link actions" "icon meta actions";
+  align-items: center;
+  column-gap: .5rem;
+  padding: .35rem 0;
+  border-bottom: 1px solid var(--p-content-border-color);
+
+  > i {
+    grid-area: icon;
+  }
+
+  .widget-link {
+    grid-area: link;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .widget-meta {
+    grid-area: meta;
+    font-size: .85em;
+  }
+
+  .widget-actions {
+    grid-area: actions;
+    display: flex;
+  }
+}
+
+.widget-footer {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  margin-top: auto;
+
+  .widget-hint {
+    flex: 1;
+    font-size: .85em;
+  }
+}

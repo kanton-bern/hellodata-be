@@ -37,7 +37,11 @@
           </p-card>
         </div>
       }
-      @if ((currentUserContextRolesNotNone$ | async)?.length > 0) {
+      @if ((currentUserContextRolesNotNone$ | async)?.length > 0 && homescreenEnabled) {
+        <app-homescreen/>
+        <app-admin-init/>
+      }
+      @if ((currentUserContextRolesNotNone$ | async)?.length > 0 && !homescreenEnabled) {
         <div class="grid grid-cols-12 gap-3">
           <p-card class="col-span-12 lg:col-span-6">
             <app-dashboards title="{{ '@Dashboards' | transloco }}"/>

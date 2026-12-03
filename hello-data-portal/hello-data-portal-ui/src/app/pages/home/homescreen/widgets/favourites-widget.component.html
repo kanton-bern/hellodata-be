@@ -1,0 +1,31 @@
+<div class="widget">
+  <h5 class="widget-title">{{ '@Favourites' | transloco }}</h5>
+  @if (items().length === 0) {
+    <p class="widget-empty" data-testid="favourites-empty">{{ '@Favourites empty' | transloco }}</p>
+  } @else {
+    <ul class="widget-list" data-testid="favourites-list">
+      @for (item of items(); track item.favourite.id; let i = $index, first = $first, last = $last) {
+        <li class="widget-row">
+          <i [class]="item.icon" aria-hidden="true"></i>
+          @if (item.link) {
+            <a class="widget-link" href="" (click)="$event.preventDefault(); open(item)" [pTooltip]="item.domainName" tooltipPosition="top">
+              {{ item.title }}
+            </a>
+          } @else {
+            <span class="widget-link" [class.muted]="!item.title">{{ item.title ?? ('@Favourite not loaded' | transloco) }}</span>
+          }
+          <span class="widget-meta">{{ '@Favourite type ' + item.favourite.type | transloco }} · {{ item.domainName }}</span>
+          <span class="widget-actions">
+            <p-button [icon]="'fa-solid fa-arrow-up'" [text]="true" [rounded]="true" size="small" severity="secondary"
+                      [disabled]="first" (onClick)="move(i, -1)" [ariaLabel]="'@Move up' | transloco"/>
+            <p-button [icon]="'fa-solid fa-arrow-down'" [text]="true" [rounded]="true" size="small" severity="secondary"
+                      [disabled]="last" (onClick)="move(i, 1)" [ariaLabel]="'@Move down' | transloco"/>
+            <p-button [icon]="icons.ACTION_CLOSE.class" [text]="true" [rounded]="true" size="small" severity="secondary"
+                      (onClick)="remove(item)" [ariaLabel]="'@Remove from favourites' | transloco"
+                      [pTooltip]="'@Remove from favourites' | transloco"/>
+          </span>
+        </li>
+      }
+    </ul>
+  }
+</div>

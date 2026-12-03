@@ -1,0 +1,110 @@
+///
+/// Copyright © 2024, Kanton Bern
+/// All rights reserved.
+///
+/// Redistribution and use in source and binary forms, with or without
+/// modification, are permitted provided that the following conditions are met:
+///     * Redistributions of source code must retain the above copyright
+///       notice, this list of conditions and the following disclaimer.
+///     * Redistributions in binary form must reproduce the above copyright
+///       notice, this list of conditions and the following disclaimer in the
+///       documentation and/or other materials provided with the distribution.
+///     * Neither the name of the <organization> nor the
+///       names of its contributors may be used to endorse or promote products
+///       derived from this software without specific prior written permission.
+///
+/// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+/// ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+/// WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+/// DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
+/// DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+/// (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+/// LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+/// ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+/// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+/// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+///
+
+export type WidgetType = 'DASHBOARDS' | 'EXTERNAL_DASHBOARDS' | 'DATA_MARTS' | 'LINEAGE' | 'FAQ' | 'DOCUMENTATION'
+  | 'FAVOURITES' | 'RECENT' | 'PIPELINE_STATUS';
+
+export type WidgetCategory = 'CONTENT' | 'HELP' | 'PERSONAL' | 'DATA_STATUS';
+
+export type WidgetSize = 'SMALL' | 'MEDIUM' | 'TALL' | 'WIDE';
+
+/** Same presets as the backend WidgetSize; a widget is always one of these, never freely resized. */
+export const WIDGET_SIZES: Record<WidgetSize, { cols: number, rows: number }> = {
+  SMALL: {cols: 4, rows: 3},
+  MEDIUM: {cols: 6, rows: 4},
+  TALL: {cols: 6, rows: 6},
+  WIDE: {cols: 12, rows: 4},
+};
+
+export const GRID_COLUMNS = 12;
+
+export interface HomescreenWidget {
+  id: string;
+  type: WidgetType;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  hidden: boolean;
+}
+
+export interface HomescreenLayout {
+  schemaVersion: number;
+  widgets: HomescreenWidget[];
+}
+
+export interface HomescreenSettings {
+  recentOptOut: boolean;
+  recentClearedAt: string | null;
+}
+
+export type FavouriteItemType = 'DASHBOARD' | 'EXTERNAL_DASHBOARD' | 'DATA_MART' | 'LINEAGE' | 'DOCUMENTATION';
+
+export interface FavouriteRequest {
+  type: FavouriteItemType;
+  contextKey: string;
+  instanceName?: string | null;
+  refId: string;
+}
+
+export interface Favourite extends FavouriteRequest {
+  id: string;
+  position: number;
+}
+
+export interface RecentItem {
+  contextKey: string;
+  dashboardId: number;
+  dashboardTitle: string;
+  dashboardSlug: string | null;
+  lastAccessed: string;
+}
+
+export interface WidgetCatalogueEntry {
+  type: WidgetType;
+  category: WidgetCategory;
+  mandatory: boolean;
+  defaultSize: WidgetSize;
+  sizes: WidgetSize[];
+}
+
+export interface Homescreen {
+  layout: HomescreenLayout;
+  /** null until the user saved for the first time */
+  version: number | null;
+  customised: boolean;
+  undoAvailable: boolean;
+  catalogue: WidgetCatalogueEntry[];
+  favourites: Favourite[];
+  recents: RecentItem[];
+  settings: HomescreenSettings;
+}
+
+export function isSameFavourite(a: FavouriteRequest, b: FavouriteRequest): boolean {
+  const instance = (f: FavouriteRequest) => f.type === 'DASHBOARD' ? (f.instanceName ?? '').toLowerCase() : '';
+  return a.type === b.type && a.contextKey === b.contextKey && a.refId === b.refId && instance(a) === instance(b);
+}

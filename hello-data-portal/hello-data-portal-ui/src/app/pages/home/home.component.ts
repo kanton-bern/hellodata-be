@@ -57,11 +57,13 @@ import {FaqComponent} from './faq/faq.component';
 import {HomeDocumentationComponent} from './documentation/home-documentation.component';
 import {AdminInitComponent} from '../../shared/components/admin-init/admin-init.component';
 import {TranslocoPipe} from '@jsverse/transloco';
+import {HomescreenComponent} from './homescreen/homescreen.component';
+import {environment} from '../../../environments/environment';
 
 @Component({
   templateUrl: 'home.component.html',
   styleUrls: ['./home.component.scss'],
-  imports: [Tooltip, Card, PrimeTemplate, Badge, DashboardsComponent, ExternalComponent, DmComponent, LineageComponent, FaqComponent, HomeDocumentationComponent, AdminInitComponent, AsyncPipe, TranslocoPipe]
+  imports: [Tooltip, Card, PrimeTemplate, Badge, DashboardsComponent, ExternalComponent, DmComponent, LineageComponent, FaqComponent, HomeDocumentationComponent, AdminInitComponent, AsyncPipe, TranslocoPipe, HomescreenComponent]
 })
 export class HomeComponent extends BaseComponent implements OnInit {
   private readonly store = inject<Store<AppState>>(Store);
@@ -77,6 +79,8 @@ export class HomeComponent extends BaseComponent implements OnInit {
   currentUserContextRolesNotNone$: Observable<any>;
 
   readonly iframe = viewChild.required<ElementRef>('iframe');
+  /** The personal homescreen; set homescreenEnabled: false in the environment to fall back to the fixed home tiles. */
+  readonly homescreenEnabled = environment.homescreenEnabled !== false;
 
   constructor() {
     super();

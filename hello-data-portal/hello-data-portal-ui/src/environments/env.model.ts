@@ -43,6 +43,8 @@ export interface Environment {
   footerConfig: FooterConfig;
   matomoConfig: MatomoConfig;
   mobileDashboardPrefix?: string;
+  /** false shows the fixed home tiles instead of the personal homescreen (fallback); default true */
+  homescreenEnabled?: boolean;
 }
 
 export interface FooterConfig {

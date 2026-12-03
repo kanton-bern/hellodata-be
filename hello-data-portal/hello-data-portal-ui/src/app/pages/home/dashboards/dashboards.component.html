@@ -47,7 +47,11 @@
         <tr style="cursor: pointer" (click)="navigateToDashboard(dashboard)"
             (keydown.enter)="navigateToDashboard(dashboard)">
           <td>
-            <i [ngClass]="icons.CONTENT_DASHBOARD.class"></i>
+            <div class="flex items-center gap-1">
+              <i [ngClass]="icons.CONTENT_DASHBOARD.class"></i>
+              <app-favourite-star
+                [item]="{type: 'DASHBOARD', contextKey: dashboard.contextKey, instanceName: dashboard.instanceName, refId: '' + dashboard.id}"/>
+            </div>
           </td>
           <td [pTooltip]="dashboard.contextName" tooltipPosition="top">
             {{ dashboard.contextName }}

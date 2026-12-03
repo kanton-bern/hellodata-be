@@ -66,6 +66,7 @@ import {WindowManagementService} from "../../shared/services/window-management.s
 import {DashboardAccessEffects} from "../dashboard-access/dashboard-access.effects";
 import {DashboardGroupsEffects} from "../dashboard-groups/dashboard-groups.effects";
 
+import {HomescreenEffects} from "../homescreen/homescreen.effects";
 @Injectable()
 export class AppEffects {
   private readonly _store = inject<Store<AppState>>(Store);
@@ -253,4 +254,5 @@ export const appEffects: Array<Type<unknown> | Record<string, FunctionalEffect>>
     QueriesEffects,
     DashboardAccessEffects,
     DashboardGroupsEffects,
+    HomescreenEffects,
   ]

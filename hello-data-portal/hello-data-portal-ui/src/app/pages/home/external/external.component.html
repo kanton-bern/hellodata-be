@@ -50,6 +50,7 @@
               <td>
                 <div class="flex items-center justify-center gap-2">
                   <i [ngClass]="icons.ACTION_EXTERNAL_LINK.class"></i>
+                  <app-favourite-star [item]="{type: 'EXTERNAL_DASHBOARD', contextKey: dashboard.contextKey, refId: dashboard.id}"/>
                 </div>
               </td>
               <td [pTooltip]="dashboard.contextName" tooltipPosition="top">

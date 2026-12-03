@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+
+    Copyright © 2024, Kanton Bern
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+        * Redistributions of source code must retain the above copyright
+          notice, this list of conditions and the following disclaimer.
+        * Redistributions in binary form must reproduce the above copyright
+          notice, this list of conditions and the following disclaimer in the
+          documentation and/or other materials provided with the distribution.
+        * Neither the name of the <organization> nor the
+          names of its contributors may be used to endorse or promote products
+          derived from this software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+    WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+    DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
+    DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+    (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+    LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+    ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+-->
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.4.xsd">
+
+    <property name="uuid_type" value="uuid" dbms="postgresql"/>
+
+    <changeSet id="73-1" author="slawomir.wieczorek">
+        <comment>Personal homescreen layout, one row per user (layout and settings are read and written as whole documents)</comment>
+        <createTable tableName="homescreen_layout">
+            <column name="id" type="${uuid_type}" defaultValueComputed="${uuid_function}">
+                <constraints nullable="false" unique="true" primaryKey="true"/>
+            </column>
+            <column name="user_id" type="${uuid_type}">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_homescreen_layout_user"/>
+            </column>
+            <column name="schema_version" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="layout" type="jsonb">
+                <constraints nullable="false"/>
+            </column>
+            <column name="previous_layout" type="jsonb"/>
+            <column name="settings" type="jsonb" defaultValue="{}">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_date" type="timestamp"/>
+            <column name="created_by" type="varchar(150)"/>
+            <column name="modified_date" type="timestamp"/>
+            <column name="modified_by" type="varchar(150)"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="homescreen_layout" baseColumnNames="user_id" constraintName="fk_homescreen_layout_user"
+                                 referencedTableName="user_" referencedColumnNames="id" onDelete="CASCADE"/>
+    </changeSet>
+
+    <changeSet id="73-2" author="slawomir.wieczorek">
+        <comment>Homescreen favourites; only identifiers are stored, titles are resolved at read time from what the user may currently see</comment>
+        <createTable tableName="homescreen_favourite">
+            <column name="id" type="${uuid_type}" defaultValueComputed="${uuid_function}">
+                <constraints nullable="false" unique="true" primaryKey="true"/>
+            </column>
+            <column name="user_id" type="${uuid_type}">
+                <constraints nullable="false"/>
+            </column>
+            <column name="item_type" type="varchar(40)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="context_key" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="instance_name" type="varchar(255)"/>
+            <column name="ref_id" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="position" type="int" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_date" type="timestamp"/>
+            <column name="created_by" type="varchar(150)"/>
+            <column name="modified_date" type="timestamp"/>
+            <column name="modified_by" type="varchar(150)"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="homescreen_favourite" baseColumnNames="user_id" constraintName="fk_homescreen_favourite_user"
+                                 referencedTableName="user_" referencedColumnNames="id" onDelete="CASCADE"/>
+        <sql>ALTER TABLE homescreen_favourite ADD CONSTRAINT uq_homescreen_favourite_item
+            UNIQUE NULLS NOT DISTINCT (user_id, item_type, context_key, instance_name, ref_id)</sql>
+        <sql>ALTER TABLE homescreen_favourite ADD CONSTRAINT ck_homescreen_favourite_type
+            CHECK (item_type IN ('DASHBOARD', 'EXTERNAL_DASHBOARD', 'DATA_MART', 'LINEAGE', 'DOCUMENTATION'))</sql>
+    </changeSet>
+
+    <changeSet id="73-3" author="slawomir.wieczorek">
+        <comment>Recently used dashboards are read per user, newest first, from dashboard_access</comment>
+        <sql>CREATE INDEX ix_dashboard_access_user_dttm ON dashboard_access (LOWER(username), dttm DESC)</sql>
+    </changeSet>
+
+</databaseChangeLog>
