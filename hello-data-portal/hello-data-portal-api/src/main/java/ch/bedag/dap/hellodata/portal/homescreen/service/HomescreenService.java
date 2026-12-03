@@ -101,7 +101,9 @@ public class HomescreenService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The homescreen was changed in another window. Reload it before saving.");
         }
         if (entity == null) {
+            // the first customisation replaces the default the user saw, so undo brings that one back
             entity = newEntity();
+            entity.setPreviousLayout(write(HomescreenLayouts.defaultLayout(access)));
         } else {
             entity.setPreviousLayout(entity.getLayout());
         }

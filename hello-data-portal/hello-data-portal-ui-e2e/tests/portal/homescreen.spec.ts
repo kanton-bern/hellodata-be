@@ -78,31 +78,31 @@ test.describe('Homescreen', () => {
     await expect(page).toHaveURL(/\/my-dashboards\/detail\//);
   });
 
+  // two windows of the same user, each signed in on its own: a second tab of one browser context loses the portal session
+  // to the sign-in page, which has nothing to do with the homescreen
   test('a save from a second window that loaded the old layout is refused instead of overwriting', async ({browser}) => {
-    const context = await browser.newContext();
+    const contexts = [await browser.newContext(), await browser.newContext()];
     try {
-      const first = await context.newPage();
-      await openPortalAs(first, USER.username, USER.password);
-      const second = await context.newPage();
-      await second.goto('home');
-      await waitForHomescreen(first);
-      await waitForHomescreen(second);
-      await startCustomising(first);
-      await startCustomising(second);
+      const [first, second] = await Promise.all(contexts.map(context => context.newPage()));
+      for (const page of [first, second]) {
+        await openPortalAs(page, USER.username, USER.password);
+        await waitForHomescreen(page);
+        await startCustomising(page);
+      }
 
       await addWidget(first, 'Recently used');
       expect((await saveHomescreen(first)).status()).toBe(200);
       await addWidget(second, 'Favourites');
       expect((await saveHomescreen(second)).status()).toBe(409);
 
-      const conflict = second.getByTestId('homescreen-conflict');
+      const conflict = second.getByRole('dialog', {name: 'Homescreen changed elsewhere'});
       await expect(conflict).toBeVisible();
       await conflict.getByRole('button', {name: 'Reload'}).click();
       await expect(conflict).toBeHidden();
       await expect(homescreenWidget(second, 'RECENT')).toBeVisible();
       await expect(homescreenWidget(second, 'FAVOURITES')).toHaveCount(0);
     } finally {
-      await context.close();
+      await Promise.all(contexts.map(context => context.close()));
     }
   });
 });

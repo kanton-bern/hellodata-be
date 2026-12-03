@@ -171,13 +171,14 @@ class HomescreenServiceTest {
     }
 
     @Test
-    void saveLayout_firstSave_createsTheRowForTheCurrentUser() {
-        service.saveLayout(new SaveLayoutRequest(null, layout(widget(WidgetType.DASHBOARDS, 0, 0))));
+    void saveLayout_firstSave_createsTheRowForTheCurrentUser_andUndoGoesBackToTheDefault() {
+        HomescreenDto dto = service.saveLayout(new SaveLayoutRequest(null, layout(widget(WidgetType.DASHBOARDS, 0, 0))));
 
         ArgumentCaptor<HomescreenLayoutEntity> saved = ArgumentCaptor.forClass(HomescreenLayoutEntity.class);
         verify(layoutRepository).saveAndFlush(saved.capture());
         assertThat(saved.getValue().getUserId()).isEqualTo(USER_ID);
-        assertThat(saved.getValue().getPreviousLayout()).isNull();
+        assertThat(saved.getValue().getPreviousLayout()).contains("EXTERNAL_DASHBOARDS", "FAQ");
+        assertThat(dto.undoAvailable()).isTrue();
     }
 
     @Test
