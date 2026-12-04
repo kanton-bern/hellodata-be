@@ -66,8 +66,9 @@ gridster-item {
 }
 
 .editing gridster-item {
+  // inside the item: gridster clips what is outside it, which hid the outline on the outer edges of the grid
   outline: 2px dashed var(--p-primary-color);
-  outline-offset: 2px;
+  outline-offset: -2px;
   border-radius: var(--p-card-border-radius, 6px);
 }
 
