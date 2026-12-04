@@ -22,7 +22,8 @@
     }
   </div>
   <ng-template #footer>
-    <p-button [label]="'@Cancel' | transloco" severity="secondary" (onClick)="visible.set(false)"/>
+    <p-button [label]="'@Cancel' | transloco" severity="secondary" (onClick)="visible.set(false)"
+              data-testid="pin-chart-cancel"/>
     <p-button [label]="'@Pin' | transloco" [icon]="icons.ACTION_ADD.class" [disabled]="!canPin()" [loading]="saving()"
               (onClick)="pin()" data-testid="pin-chart-confirm"/>
   </ng-template>
