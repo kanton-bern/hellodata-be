@@ -353,3 +353,15 @@ def _register_hd_impersonation(app):
 
 FLASK_APP_MUTATOR = _register_hd_impersonation
 # -----------------------------------------------------------------------------------------------
+
+# HELLODATA-4227: keep the chart screenshots (pinned charts, PDF export) in Redis, as hd_superset_config.py does. The
+# Superset default is a NullCache: the worker renders a screenshot and it is gone at once, so the app never serves it.
+# The database name keeps the screenshots of the data domains apart, they share one Redis.
+THUMBNAIL_CACHE_CONFIG = {
+    'CACHE_TYPE': 'redis',
+    'CACHE_DEFAULT_TIMEOUT': 60 * 60,
+    'CACHE_KEY_PREFIX': f"thumbnail_{os.getenv('DATABASE_DB', 'superset')}_",
+    'CACHE_REDIS_URL': f"redis://{os.getenv('REDIS_HOST', 'redis')}:{os.getenv('REDIS_PORT', '6379')}/1",
+}
+# a failed render is cached as an error for a day by default; retry it after a few seconds instead
+THUMBNAIL_ERROR_CACHE_TTL = 10
