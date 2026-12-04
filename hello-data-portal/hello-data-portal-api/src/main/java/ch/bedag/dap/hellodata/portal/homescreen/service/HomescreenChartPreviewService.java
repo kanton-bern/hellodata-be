@@ -32,6 +32,7 @@ import ch.bedag.dap.hellodata.commons.sidecars.resources.v1.dashboard.screenshot
 import ch.bedag.dap.hellodata.portal.homescreen.data.ChartPreviewDto;
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenWidget;
 import ch.bedag.dap.hellodata.portal.homescreen.data.PinnedChart;
+import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetSize;
 import ch.bedag.dap.hellodata.portal.superset.pdfexport.ChartAccessGuard;
 import ch.bedag.dap.hellodata.portal.superset.pdfexport.ScreenshotClient;
 import ch.bedag.dap.hellodata.portal.superset.pdfexport.ScreenshotsUnavailableException;
@@ -93,7 +94,17 @@ public class HomescreenChartPreviewService {
      *                so a client cannot force re-renders of any chart
      */
     public ChartPreviewDto preview(String widgetId, boolean refresh) {
-        HomescreenWidget widget = homescreenService.findPinnedChart(widgetId);
+        return preview(widgetId, refresh, null);
+    }
+
+    /**
+     * @param size render for this size instead of the stored one (a resize in the edit mode, not saved yet); null: the
+     *             stored size.
+     */
+    public ChartPreviewDto preview(String widgetId, boolean refresh, WidgetSize size) {
+        HomescreenWidget stored = homescreenService.findPinnedChart(widgetId);
+        HomescreenWidget widget = size == null ? stored
+                : new HomescreenWidget(stored.id(), stored.type(), stored.x(), stored.y(), size.cols(), size.rows(), stored.hidden(), stored.chart());
         String instanceName = widget.chart().instanceName();
         if (availability.isUnavailable(instanceName)) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, UNAVAILABLE);

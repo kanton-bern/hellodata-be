@@ -30,6 +30,23 @@
         }
       </div>
     </p-popover>
+    @if (widget().chart; as chart) {
+      <p-button icon="fa-regular fa-clock" [text]="true" [rounded]="true" size="small" severity="secondary"
+                [ariaLabel]="'@Chart refresh' | transloco" [pTooltip]="'@Chart refresh' | transloco" tooltipPosition="top"
+                (onClick)="refreshPad.toggle($event)" [attr.data-testid]="'widget-refresh-' + widget().type"/>
+      <p-popover #refreshPad appendTo="body">
+        <div class="refresh-options" role="radiogroup" [attr.aria-label]="'@Chart refresh' | transloco">
+          @for (minutes of refreshOptions; track minutes) {
+            <button type="button" role="radio" class="refresh-option" [class.selected]="minutes === (chart.refreshMinutes ?? null)"
+                    [attr.aria-checked]="minutes === (chart.refreshMinutes ?? null)"
+                    (click)="refreshChange.emit(minutes); refreshPad.hide()"
+                    [attr.data-testid]="'widget-refresh-' + widget().type + '-' + (minutes ?? 'never')">
+              {{ '@Chart refresh ' + (minutes ?? 'never') | transloco }}
+            </button>
+          }
+        </div>
+      </p-popover>
+    }
     @if (removable()) {
       <p-button [icon]="icons.ACTION_CLOSE.class" [text]="true" [rounded]="true" size="small" severity="secondary"
                 [ariaLabel]="'@Remove widget' | transloco" [pTooltip]="'@Remove widget' | transloco"
@@ -76,7 +93,7 @@
       } @else {
         <!-- each chart is a Superset render, so only tiles that are scrolled into view ask for one -->
         @defer (on viewport) {
-          <app-pinned-chart-widget [widget]="widget()" [editing]="editing()"/>
+          <app-pinned-chart-widget [widget]="widget()"/>
         } @placeholder {
           <div class="widget"></div>
         }

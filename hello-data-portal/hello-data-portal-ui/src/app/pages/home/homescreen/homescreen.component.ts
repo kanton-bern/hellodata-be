@@ -216,6 +216,12 @@ export class HomescreenComponent implements OnInit {
     }
   }
 
+  /** A new refresh interval for a pinned chart; saved with the layout. */
+  setRefresh(widget: HomescreenWidget, refreshMinutes: number | null): void {
+    this.cells.set(toCells(this.draftWidgets().map(candidate => candidate.id === widget.id && candidate.chart
+      ? {...candidate, chart: {...candidate.chart, refreshMinutes}} : candidate)));
+  }
+
   /** The directions the widget can still move in, for the move pad. */
   movesOf(widget: HomescreenWidget): Record<Direction, boolean> {
     this.cellsMoved();

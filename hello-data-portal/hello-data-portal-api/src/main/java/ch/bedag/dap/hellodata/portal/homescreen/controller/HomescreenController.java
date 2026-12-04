@@ -76,11 +76,15 @@ public class HomescreenController {
         return homescreenService.pinChart(request);
     }
 
-    /** Image of one pinned chart. Never cached by the browser: data, permissions and RLS can change. */
+    /**
+     * Image of one pinned chart. Never cached by the browser: data, permissions and RLS can change. With a size, the
+     * chart is rendered for that size instead of the stored one, so the edit mode can show a resized chart before the save.
+     */
     @GetMapping("/charts/{widgetId}/preview")
     public ResponseEntity<ChartPreviewDto> chartPreview(@PathVariable @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String widgetId,
-                                                         @RequestParam(defaultValue = "false") boolean refresh) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(chartPreviewService.preview(widgetId, refresh));
+                                                         @RequestParam(defaultValue = "false") boolean refresh,
+                                                         @RequestParam(required = false) WidgetSize size) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(chartPreviewService.preview(widgetId, refresh, size));
     }
 
     @PostMapping("/favourites")

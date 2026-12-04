@@ -29,7 +29,7 @@ import {inject, Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {environment} from "../../../environments/environment";
-import {ChartPreview, Favourite, FavouriteRequest, Homescreen, HomescreenLayout, HomescreenSettings} from "./homescreen.model";
+import {ChartPreview, Favourite, FavouriteRequest, Homescreen, HomescreenLayout, HomescreenSettings, WidgetSize} from "./homescreen.model";
 
 /** The current user's own homescreen; the API never takes a user id. */
 @Injectable({
@@ -57,9 +57,16 @@ export class HomescreenService {
   }
 
   /** The chart image; with refresh, Superset renders it again instead of returning its cached one (charts with an interval only). */
-  chartPreview(widgetId: string, refresh = false): Observable<ChartPreview> {
-    return this.httpClient.get<ChartPreview>(`${this.baseUrl}/charts/${encodeURIComponent(widgetId)}/preview`,
-      refresh ? {params: {refresh: true}} : {});
+  /** @param size render for this size instead of the stored one, for a widget resized in the edit mode */
+  chartPreview(widgetId: string, refresh = false, size?: WidgetSize): Observable<ChartPreview> {
+    const params: Record<string, string | boolean> = {};
+    if (refresh) {
+      params['refresh'] = true;
+    }
+    if (size) {
+      params['size'] = size;
+    }
+    return this.httpClient.get<ChartPreview>(`${this.baseUrl}/charts/${encodeURIComponent(widgetId)}/preview`, {params});
   }
 
   addFavourite(request: FavouriteRequest): Observable<Favourite> {

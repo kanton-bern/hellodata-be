@@ -30,6 +30,7 @@ import ch.bedag.dap.hellodata.commons.security.HellodataAuthenticationToken;
 import ch.bedag.dap.hellodata.commons.sidecars.resources.v1.dashboard.screenshot.ChartScreenshotRequest.ChartSpec;
 import ch.bedag.dap.hellodata.commons.sidecars.resources.v1.dashboard.screenshot.DashboardPaletteResponse.ChartRef;
 import ch.bedag.dap.hellodata.portal.homescreen.data.ChartPreviewDto;
+import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetSize;
 import ch.bedag.dap.hellodata.portal.superset.pdfexport.ChartAccessGuard;
 import ch.bedag.dap.hellodata.portal.superset.pdfexport.ScreenshotClient;
 import ch.bedag.dap.hellodata.portal.superset.pdfexport.ScreenshotsUnavailableException;
@@ -131,6 +132,22 @@ class HomescreenChartPreviewServiceTest {
         assertThat(specs.getValue()).singleElement().satisfies(spec -> {
             assertThat(spec.getChartId()).isEqualTo(10);
             assertThat(spec.getWidth()).isEqualTo(600);
+            assertThat(spec.getHeight()).isEqualTo(320);
+        });
+    }
+
+    @Test
+    void preview_withASize_rendersForThatSize_insteadOfTheStoredOne() {
+        given(screenshotClient.fetchScreenshots(eq(INSTANCE), anyString(), anyList(), any(), anyBoolean())).willReturn(Map.of("home-10-12x4", PNG));
+
+        ChartPreviewDto preview = service.preview("c1", false, WidgetSize.WIDE);
+
+        assertThat(Base64.getDecoder().decode(preview.image())).isEqualTo(PNG);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<ChartSpec>> specs = ArgumentCaptor.forClass(List.class);
+        verify(screenshotClient).fetchScreenshots(eq(INSTANCE), anyString(), specs.capture(), any(), eq(false));
+        assertThat(specs.getValue()).singleElement().satisfies(spec -> {
+            assertThat(spec.getWidth()).isEqualTo(1200);
             assertThat(spec.getHeight()).isEqualTo(320);
         });
     }

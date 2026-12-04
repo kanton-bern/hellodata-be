@@ -41,7 +41,8 @@
           <gridster-item [item]="cell" [attr.data-testid]="'homescreen-widget-' + cell.widget.type">
             <app-widget-host [widget]="cell.widget" [entry]="entryFor(cell.widget)" [editing]="editing()" [stored]="isStored(cell.widget)"
                              [moves]="movesOf(cell.widget)" (move)="move(cell.widget, $event)"
-                             (remove)="removeWidget(cell.widget)" (sizeChange)="resize(cell.widget, $event)"/>
+                             (remove)="removeWidget(cell.widget)" (sizeChange)="resize(cell.widget, $event)"
+                             (refreshChange)="setRefresh(cell.widget, $event)"/>
           </gridster-item>
         }
       </gridster>

@@ -25,9 +25,9 @@
 /// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ///
 
-import {Component, computed, DestroyRef, effect, inject, input, OnInit, signal, untracked} from "@angular/core";
-import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
-import {interval} from "rxjs";
+import {Component, computed, DestroyRef, effect, inject, input, signal, untracked} from "@angular/core";
+import {takeUntilDestroyed, toObservable, toSignal} from "@angular/core/rxjs-interop";
+import {EMPTY, interval, Subscription, switchMap} from "rxjs";
 import {HttpErrorResponse} from "@angular/common/http";
 import {DatePipe} from "@angular/common";
 import {Store} from "@ngrx/store";
@@ -40,6 +40,7 @@ import {HomescreenService} from "../../../../store/homescreen/homescreen.service
 import {selectAllMyDashboards} from "../../../../store/homescreen/homescreen.selector";
 import {ChartPreview, HomescreenWidget} from "../../../../store/homescreen/homescreen.model";
 import {ICON_REGISTRY} from "../../../../shared/icons";
+import {sizeOf} from "../homescreen-grid";
 
 /** Why a chart image is missing: busy and failed can be retried, the others cannot. */
 export type ChartProblem = "busy" | "unavailable" | "forbidden" | "failed";
@@ -72,7 +73,7 @@ function isUnavailableMessage(error: unknown): boolean {
   styleUrls: ["./homescreen-widget.scss", "./pinned-chart-widget.component.scss"],
   imports: [Button, DatePipe, TranslocoPipe]
 })
-export class PinnedChartWidgetComponent implements OnInit {
+export class PinnedChartWidgetComponent {
   protected readonly icons = ICON_REGISTRY;
   private readonly store = inject<Store<AppState>>(Store);
   private readonly homescreenService = inject(HomescreenService);
@@ -80,8 +81,6 @@ export class PinnedChartWidgetComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly widget = input.required<HomescreenWidget>();
-  /** While editing, a new size is only a draft: the server renders the stored size until the save. */
-  readonly editing = input(false);
 
   readonly preview = signal<ChartPreview | null>(null);
   readonly loading = signal(false);
@@ -100,33 +99,28 @@ export class PinnedChartWidgetComponent implements OnInit {
 
   readonly refreshMinutes = computed(() => this.widget().chart?.refreshMinutes ?? null);
 
-  /** The image is rendered for the size of the tile, so a new size needs a new render. */
-  private readonly size = computed(() => `${this.widget().w}x${this.widget().h}`);
-  private renderedSize?: string;
+  /** The image is rendered for the size of the tile, so a new size needs a new render, also a draft one in the edit mode. */
+  private readonly size = computed(() => sizeOf(this.widget()));
+  private loading$?: Subscription;
 
   constructor() {
-    // the first render, and a new one once a changed size is saved
     effect(() => {
-      const size = this.size();
-      if (!this.editing() && size !== this.renderedSize) {
-        this.renderedSize = size;
-        untracked(() => this.load());
-      }
+      this.size();
+      untracked(() => this.load());
     });
-  }
-
-  ngOnInit(): void {
-    const minutes = this.refreshMinutes();
-    if (minutes) {
-      // Superset renders the chart again, with fresh data; the old image stays until the new one is there
-      interval(minutes * 60_000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load(true));
-    }
+    // Superset renders the chart again, with fresh data; the old image stays until the new one is there
+    toObservable(this.refreshMinutes).pipe(
+      switchMap(minutes => minutes ? interval(minutes * 60_000) : EMPTY),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.load(true));
   }
 
   load(refresh = false): void {
+    // a newer size wins over a render still running for the old one
+    this.loading$?.unsubscribe();
     this.loading.set(true);
     this.problem.set(null);
-    this.homescreenService.chartPreview(this.widget().id, refresh).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.loading$ = this.homescreenService.chartPreview(this.widget().id, refresh, this.size()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: preview => {
         this.preview.set(preview);
         this.loading.set(false);

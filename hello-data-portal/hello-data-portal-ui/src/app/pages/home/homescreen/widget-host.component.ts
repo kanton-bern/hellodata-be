@@ -31,7 +31,7 @@ import {Button} from "primeng/button";
 import {Tooltip} from "primeng/tooltip";
 import {Popover} from "primeng/popover";
 import {TranslocoPipe} from "@jsverse/transloco";
-import {GRID_COLUMNS, HomescreenWidget, WIDGET_SIZES, WidgetCatalogueEntry, WidgetSize} from "../../../store/homescreen/homescreen.model";
+import {CHART_REFRESH_MINUTES, GRID_COLUMNS, HomescreenWidget, WIDGET_SIZES, WidgetCatalogueEntry, WidgetSize} from "../../../store/homescreen/homescreen.model";
 import {Direction, sizeOf} from "./homescreen-grid";
 import {DashboardsComponent} from "../dashboards/dashboards.component";
 import {ExternalComponent} from "../external/external.component";
@@ -73,6 +73,9 @@ export class WidgetHostComponent {
   readonly move = output<Direction>();
   readonly remove = output<void>();
   readonly sizeChange = output<WidgetSize>();
+  /** A pinned chart's refresh interval in minutes; null: only when the page loads. */
+  readonly refreshChange = output<number | null>();
+  protected readonly refreshOptions: (number | null)[] = [...CHART_REFRESH_MINUTES, null];
 
   readonly size = computed(() => sizeOf(this.widget()));
   readonly sizes = computed(() => this.entry()?.sizes ?? []);

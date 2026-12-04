@@ -24,6 +24,9 @@
     @if (preview(); as preview) {
       <span class="widget-meta">{{ '@Chart rendered at' | transloco }} {{ preview.renderedAt | date: 'dd.MM.yyyy HH:mm' }}</span>
     }
+    @if (loading() && imageUrl()) {
+      <i class="fa-solid fa-spinner fa-spin widget-meta" [attr.aria-label]="'@Chart rendering' | transloco" data-testid="pinned-chart-rerendering"></i>
+    }
     @if (refreshMinutes(); as minutes) {
       <span class="widget-meta" data-testid="pinned-chart-refresh">{{ '@Chart refresh ' + minutes | transloco }}</span>
     }

@@ -54,7 +54,7 @@ describe('problemOf', () => {
 });
 
 describe('PinnedChartWidgetComponent', () => {
-  let chartPreview: jest.Mock<(widgetId: string, refresh?: boolean) => Observable<ChartPreview>>;
+  let chartPreview: jest.Mock<(widgetId: string, refresh?: boolean, size?: string) => Observable<ChartPreview>>;
 
   beforeEach(() => {
     chartPreview = jest.fn();
@@ -83,7 +83,7 @@ describe('PinnedChartWidgetComponent', () => {
 
     const element = render();
 
-    expect(chartPreview).toHaveBeenCalledWith('chart-1', false);
+    expect(chartPreview).toHaveBeenCalledWith('chart-1', false, 'MEDIUM');
     expect(element.querySelector('[data-testid="pinned-chart-title"]')?.textContent).toContain('Revenue');
     expect(element.querySelector('[data-testid="pinned-chart-image"]')?.getAttribute('src')).toBe('data:image/png;base64,AQID');
     expect(element.querySelector('[data-testid="pinned-chart-dashboard"]')?.textContent).toContain('Sales');
@@ -121,8 +121,8 @@ describe('PinnedChartWidgetComponent', () => {
 
       jest.advanceTimersByTime(15 * 60_000);
 
-      expect(chartPreview).toHaveBeenNthCalledWith(1, 'chart-1', false);
-      expect(chartPreview).toHaveBeenNthCalledWith(2, 'chart-1', true);
+      expect(chartPreview).toHaveBeenNthCalledWith(1, 'chart-1', false, 'MEDIUM');
+      expect(chartPreview).toHaveBeenNthCalledWith(2, 'chart-1', true, 'MEDIUM');
       expect(element.querySelector('[data-testid="pinned-chart-refresh"]')).not.toBeNull();
     } finally {
       jest.useRealTimers();
@@ -143,33 +143,47 @@ describe('PinnedChartWidgetComponent', () => {
     }
   });
 
-  it('renders the chart again for a new size once the edit mode ends, not while the size is only a draft', () => {
+  it('renders the chart again right away for a new size, also a draft one, at that size', () => {
     chartPreview.mockReturnValue(of(preview));
     const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
     fixture.componentRef.setInput('widget', widget);
     fixture.detectChanges();
 
-    fixture.componentRef.setInput('editing', true);
     fixture.componentRef.setInput('widget', {...widget, w: 12});
     fixture.detectChanges();
-    expect(chartPreview).toHaveBeenCalledTimes(1);
 
-    fixture.componentRef.setInput('editing', false);
-    fixture.detectChanges();
     expect(chartPreview).toHaveBeenCalledTimes(2);
+    expect(chartPreview).toHaveBeenLastCalledWith('chart-1', false, 'WIDE');
   });
 
-  it('does not render again when the edit mode ends without a new size', () => {
+  it('does not render again when only the position or the interval changes', () => {
     chartPreview.mockReturnValue(of(preview));
     const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
     fixture.componentRef.setInput('widget', widget);
     fixture.detectChanges();
 
-    fixture.componentRef.setInput('editing', true);
-    fixture.detectChanges();
-    fixture.componentRef.setInput('editing', false);
+    fixture.componentRef.setInput('widget', {...widget, x: 6, y: 4, chart: {...widget.chart!, refreshMinutes: 60}});
     fixture.detectChanges();
 
     expect(chartPreview).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows a new interval', () => {
+    jest.useFakeTimers();
+    try {
+      chartPreview.mockReturnValue(of(preview));
+      const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
+      fixture.componentRef.setInput('widget', {...widget, chart: {...widget.chart!, refreshMinutes: 1440}});
+      fixture.detectChanges();
+
+      fixture.componentRef.setInput('widget', {...widget, chart: {...widget.chart!, refreshMinutes: 15}});
+      fixture.detectChanges();
+      jest.advanceTimersByTime(15 * 60_000);
+
+      expect(chartPreview).toHaveBeenCalledTimes(2);
+      expect(chartPreview).toHaveBeenLastCalledWith('chart-1', true, 'MEDIUM');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
