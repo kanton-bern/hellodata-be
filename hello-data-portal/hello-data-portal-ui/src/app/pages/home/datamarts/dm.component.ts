@@ -38,12 +38,13 @@ import {TranslocoPipe} from '@jsverse/transloco';
 import {Tooltip} from 'primeng/tooltip';
 import {navigate} from "../../../store/app/app.action";
 import {ICON_REGISTRY} from '../../../shared/icons';
+import {FavouriteStarComponent} from "../../../shared/components/favourite-star/favourite-star.component";
 
 @Component({
   selector: 'app-dm',
   templateUrl: './dm.component.html',
   styleUrls: ['./dm.component.scss'],
-  imports: [TableModule, PrimeTemplate, AsyncPipe, TranslocoPipe, Tooltip, NgClass]
+  imports: [TableModule, PrimeTemplate, AsyncPipe, TranslocoPipe, Tooltip, NgClass, FavouriteStarComponent]
 })
 export class DmComponent {
   protected readonly icons = ICON_REGISTRY;

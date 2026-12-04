@@ -27,18 +27,21 @@
 
 import {Component, computed, inject, input} from '@angular/core';
 import {toSignal} from "@angular/core/rxjs-interop";
+import {take} from "rxjs";
 import {Store} from "@ngrx/store";
 import {Button} from "primeng/button";
 import {Tooltip} from "primeng/tooltip";
 import {TranslocoPipe} from "@jsverse/transloco";
 import {AppState} from "../../../store/app/app.state";
-import {selectHomescreen} from "../../../store/homescreen/homescreen.selector";
-import {addFavourite, removeFavourite} from "../../../store/homescreen/homescreen.action";
+import {selectHomescreen, selectHomescreenLoadState} from "../../../store/homescreen/homescreen.selector";
+import {addFavourite, loadHomescreen, removeFavourite} from "../../../store/homescreen/homescreen.action";
+import {environment} from "../../../../environments/environment";
 import {FavouriteRequest, isSameFavourite} from "../../../store/homescreen/homescreen.model";
 
 /**
  * Star toggle that adds an item to, or removes it from, the user's homescreen favourites.
- * Shown only once the homescreen is loaded (not on the legacy home).
+ * Shown only once the homescreen is loaded (not on the legacy home); on a list page opened directly, the first star
+ * loads it.
  */
 @Component({
   selector: 'app-favourite-star',
@@ -59,6 +62,17 @@ export class FavouriteStarComponent {
   readonly item = input.required<FavouriteRequest>();
   readonly homescreen = toSignal(this.store.select(selectHomescreen), {initialValue: null});
   readonly favourite = computed(() => this.homescreen()?.favourites.find(favourite => isSameFavourite(favourite, this.item())));
+
+  constructor() {
+    if (environment.homescreenEnabled !== false) {
+      // the reducer marks the load at once, so the other stars of the same table do not load it again
+      this.store.select(selectHomescreenLoadState).pipe(take(1)).subscribe(({loaded, loading}) => {
+        if (!loaded && !loading) {
+          this.store.dispatch(loadHomescreen());
+        }
+      });
+    }
+  }
 
   toggle(event: Event): void {
     // the star sits in clickable table rows

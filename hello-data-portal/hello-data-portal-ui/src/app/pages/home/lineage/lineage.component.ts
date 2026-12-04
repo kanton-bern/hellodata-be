@@ -33,6 +33,7 @@ import {naviElements} from "../../../app-navi-elements";
 import {LineageDoc} from "../../../store/lineage-docs/lineage-docs.model";
 import {Observable} from "rxjs";
 import {selectMyLineageDocs} from "../../../store/lineage-docs/lineage-docs.selector";
+import {FavouriteStarComponent} from "../../../shared/components/favourite-star/favourite-star.component";
 import {AsyncPipe, NgClass} from '@angular/common';
 import {TableModule} from 'primeng/table';
 import {PrimeTemplate} from 'primeng/api';
@@ -45,7 +46,7 @@ import {ICON_REGISTRY} from '../../../shared/icons';
   selector: 'app-lineage',
   templateUrl: './lineage.component.html',
   styleUrls: ['./lineage.component.scss'],
-  imports: [TableModule, PrimeTemplate, AsyncPipe, TranslocoPipe, Tooltip, NgClass]
+  imports: [TableModule, PrimeTemplate, AsyncPipe, TranslocoPipe, Tooltip, NgClass, FavouriteStarComponent]
 })
 export class LineageComponent implements OnInit {
   protected readonly icons = ICON_REGISTRY;

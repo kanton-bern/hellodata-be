@@ -643,7 +643,7 @@
   "@Chart shown after save": "The chart is shown after you save.",
   "@Pin": "Pin",
   "@Favourites": "Favourites",
-  "@Favourites empty": "No favourites yet. Use the star next to a dashboard to add one.",
+  "@Favourites empty": "No favourites yet. Use the star next to a dashboard, data mart or lineage project, here on the home page or in the Dashboards and Lineage lists.",
   "@Favourite not loaded": "Not available right now",
   "@Favourite type DASHBOARD": "Dashboard",
   "@Favourite type EXTERNAL_DASHBOARD": "External dashboard",

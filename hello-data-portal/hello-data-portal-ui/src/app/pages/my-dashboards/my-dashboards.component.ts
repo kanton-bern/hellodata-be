@@ -30,6 +30,7 @@ import {Store} from "@ngrx/store";
 import {AppState} from "../../store/app/app.state";
 import {combineLatest, distinctUntilChanged, map, Observable, tap} from "rxjs";
 import {SupersetDashboard} from "../../store/my-dashboards/my-dashboards.model";
+import {FavouriteStarComponent} from "../../shared/components/favourite-star/favourite-star.component";
 import {SupersetDashboardWithMetadata} from "../../store/start-page/start-page.model";
 import {MenuService} from "../../store/menu/menu.service";
 import {Table, TableModule, TablePageEvent} from "primeng/table";
@@ -62,7 +63,7 @@ import {ICON_REGISTRY} from '../../shared/icons';
 @Component({
   templateUrl: 'my-dashboards.component.html',
   styleUrls: ['./my-dashboards.component.scss'],
-  imports: [TableModule, PrimeTemplate, IconField, InputIcon, InputText, Button, Ripple, Tooltip, Dialog, FormsModule, Tag, AsyncPipe, DatePipe, TranslocoPipe, Card, NgClass]
+  imports: [TableModule, PrimeTemplate, IconField, InputIcon, InputText, Button, Ripple, Tooltip, Dialog, FormsModule, Tag, AsyncPipe, DatePipe, TranslocoPipe, Card, NgClass, FavouriteStarComponent]
 })
 export class MyDashboardsComponent extends BaseComponent implements OnInit {
   protected readonly icons = ICON_REGISTRY;

@@ -643,7 +643,7 @@
   "@Chart shown after save": "Le graphique s'affiche après l'enregistrement.",
   "@Pin": "Épingler",
   "@Favourites": "Favoris",
-  "@Favourites empty": "Pas encore de favoris. Utilisez l'étoile à côté d'un tableau de bord pour en ajouter un.",
+  "@Favourites empty": "Pas encore de favoris. Utilisez l'étoile à côté d'un tableau de bord, d'un data mart ou d'un projet de lignage, ici sur la page d'accueil ou dans les listes Tableaux de bord et Lignage.",
   "@Favourite not loaded": "Indisponible pour le moment",
   "@Favourite type DASHBOARD": "Tableau de bord",
   "@Favourite type EXTERNAL_DASHBOARD": "Tableau de bord externe",

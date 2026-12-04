@@ -33,6 +33,7 @@ import {FavouriteRequest, isSameFavourite} from "./homescreen.model";
 const homescreenState = (state: AppState) => state.homescreen;
 
 export const selectHomescreen = createSelector(homescreenState, (state: HomescreenState) => state.homescreen);
+export const selectHomescreenLoadState = createSelector(homescreenState, (state: HomescreenState) => ({loaded: !!state.homescreen, loading: state.loading}));
 export const selectHomescreenSaving = createSelector(homescreenState, (state: HomescreenState) => state.saving);
 export const selectHomescreenConflict = createSelector(homescreenState, (state: HomescreenState) => state.conflict);
 export const selectHomescreenFavourites = createSelector(selectHomescreen, homescreen => homescreen?.favourites ?? []);

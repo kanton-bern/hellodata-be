@@ -62,7 +62,11 @@
     <ng-template let-dashboard pTemplate="body">
       <tr [pSelectableRow]="dashboard">
         <td>
-          {{ dashboard.dashboardTitle }}
+          <div class="flex items-center gap-1">
+            <app-favourite-star
+              [item]="{type: 'DASHBOARD', contextKey: dashboard.contextKey, instanceName: dashboard.instanceName, refId: '' + dashboard.id}"/>
+            {{ dashboard.dashboardTitle }}
+          </div>
         </td>
         <td>
           {{ dashboard.contextName }}

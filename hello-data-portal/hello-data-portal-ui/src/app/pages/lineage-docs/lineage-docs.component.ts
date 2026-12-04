@@ -40,6 +40,7 @@ import {AppState} from "../../store/app/app.state";
 import {naviElements} from "../../app-navi-elements";
 import {combineLatest, map, Observable, tap} from "rxjs";
 import {selectFilteredBy, selectMyLineageDocsFiltered} from "../../store/lineage-docs/lineage-docs.selector";
+import {FavouriteStarComponent} from "../../shared/components/favourite-star/favourite-star.component";
 import {TableModule} from "primeng/table";
 import {BaseComponent} from "../../shared/components/base/base.component";
 import {navigate} from "../../store/app/app.action";
@@ -52,7 +53,7 @@ import {ICON_REGISTRY} from '../../shared/icons';
   selector: 'app-docs',
   templateUrl: './lineage-docs.component.html',
   styleUrls: ['./lineage-docs.component.scss'],
-  imports: [TableModule, PrimeTemplate, Button, Ripple, Tooltip, AsyncPipe, DatePipe, TranslocoPipe, Card, NgClass]
+  imports: [TableModule, PrimeTemplate, Button, Ripple, Tooltip, AsyncPipe, DatePipe, TranslocoPipe, Card, NgClass, FavouriteStarComponent]
 })
 export class LineageDocsComponent extends BaseComponent implements OnInit {
   protected readonly icons = ICON_REGISTRY;

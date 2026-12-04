@@ -23,7 +23,10 @@
       <ng-template let-projectDoc pTemplate="body">
         <tr>
           <td>
-            <i [ngClass]="icons.CONTENT_LINEAGE.class"></i>
+            <div class="flex items-center gap-1">
+              <i [ngClass]="icons.CONTENT_LINEAGE.class"></i>
+              <app-favourite-star [item]="{type: 'LINEAGE', contextKey: projectDoc.contextKey, refId: projectDoc.name}"/>
+            </div>
           </td>
           <td>
             {{ projectDoc.contextName }}

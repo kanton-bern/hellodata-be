@@ -28,7 +28,10 @@
       <ng-template let-projectDoc pTemplate="body">
         <tr class="cursor-pointer" (click)="onRowNavigate(projectDoc)" (keydown.enter)="onRowNavigate(projectDoc)">
           <td>
-            <i [ngClass]="icons.CONTENT_LINEAGE.class"></i>
+            <div class="flex items-center gap-1">
+              <i [ngClass]="icons.CONTENT_LINEAGE.class"></i>
+              <app-favourite-star [item]="{type: 'LINEAGE', contextKey: projectDoc.contextKey, refId: projectDoc.name}"/>
+            </div>
           </td>
           <td [pTooltip]="projectDoc.contextName" tooltipPosition="top">
             {{ projectDoc.contextName }}

@@ -26,7 +26,12 @@
   <ng-template let-datamart pTemplate="body">
     <tr class="cursor-pointer" (click)="onRowNavigate()" (keydown.enter)="onRowNavigate()">
       <td>
-        <i [ngClass]="icons.CONTENT_DATAMART.class"></i>
+        <div class="flex items-center gap-1">
+          <i [ngClass]="icons.CONTENT_DATAMART.class"></i>
+          @if (datamart.data?.key) {
+            <app-favourite-star [item]="{type: 'DATA_MART', contextKey: datamart.data.key, refId: datamart.data.key}"/>
+          }
+        </div>
       </td>
       <td [pTooltip]="datamart.label" tooltipPosition="top">
         {{ datamart.label }}

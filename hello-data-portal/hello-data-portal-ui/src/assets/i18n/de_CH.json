@@ -640,7 +640,7 @@
   "@Chart shown after save": "Das Diagramm wird nach dem Speichern angezeigt.",
   "@Pin": "Anheften",
   "@Favourites": "Favoriten",
-  "@Favourites empty": "Noch keine Favoriten. Mit dem Stern neben einem Dashboard fügen Sie einen hinzu.",
+  "@Favourites empty": "Noch keine Favoriten. Mit dem Stern neben einem Dashboard, einem Data Mart oder einem Lineage-Projekt fügen Sie einen hinzu, hier auf der Startseite oder in den Listen Dashboards und Lineage.",
   "@Favourite not loaded": "Zurzeit nicht verfügbar",
   "@Favourite type DASHBOARD": "Dashboard",
   "@Favourite type EXTERNAL_DASHBOARD": "Externes Dashboard",
