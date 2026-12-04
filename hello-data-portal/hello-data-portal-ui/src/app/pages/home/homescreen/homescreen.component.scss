@@ -29,6 +29,11 @@
   display: block;
 }
 
+// the same inset as the cards of the other pages (.content-section p-card); the cards inside the grid have none
+.homescreen {
+  margin: 20px 40px;
+}
+
 .homescreen-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -44,11 +49,14 @@
   }
 }
 
+.homescreen-grid {
+  min-height: 20rem;
+}
+
 gridster {
   background: transparent;
-  // VerticalFixed grows with its rows; the page scrolls, not the grid
-  height: auto;
-  min-height: 20rem;
+  // as high as its wrapper, which is as high as the rows: the page scrolls, not the grid
+  height: 100%;
   overflow: visible;
 }
 

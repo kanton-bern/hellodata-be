@@ -48,7 +48,7 @@
           <ng-template let-dashboard pTemplate="body">
             <tr (click)="onRowNavigate(dashboard)" class="cursor-pointer" (keydown.enter)="onRowNavigate(dashboard)">
               <td>
-                <div class="flex items-center justify-center gap-2">
+                <div class="flex items-center gap-1">
                   <i [ngClass]="icons.ACTION_EXTERNAL_LINK.class"></i>
                   <app-favourite-star [item]="{type: 'EXTERNAL_DASHBOARD', contextKey: dashboard.contextKey, refId: dashboard.id}"/>
                 </div>

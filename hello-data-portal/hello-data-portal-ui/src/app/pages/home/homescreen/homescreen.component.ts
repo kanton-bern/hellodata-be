@@ -62,6 +62,9 @@ import {ICON_REGISTRY} from "../../../shared/icons";
 type Cell = GridsterItemConfig & { widget: HomescreenWidget };
 
 const ROW_HEIGHT_PX = 80;
+const MARGIN_PX = 12;
+/** Free rows below the last widget while editing, so a widget can be dragged there; the grid grows after a drop. */
+const EDIT_ROOM_ROWS = 3;
 
 @Component({
   selector: 'app-homescreen',
@@ -83,6 +86,16 @@ export class HomescreenComponent implements OnInit {
   /** What the grid shows: the stored layout, or the draft while editing. */
   readonly cells = signal<Cell[]>([]);
   readonly widgetToAdd = signal<WidgetCatalogueEntry | null>(null);
+  private readonly cellsMoved = signal(0);
+  /**
+   * The grid is as high as its rows, so the page scrolls and not the grid (gridster would otherwise be a box of its
+   * min-height that scrolls on its own; its setGridSize also sets a width, wider than the page).
+   */
+  readonly gridHeight = computed(() => {
+    this.cellsMoved();
+    const rows = Math.max(0, ...this.cells().map(cell => cell.y + cell.rows)) + (this.editing() ? EDIT_ROOM_ROWS : 0);
+    return Math.max(0, rows * ROW_HEIGHT_PX + (rows - 1) * MARGIN_PX);
+  });
   readonly pinDialogOpen = signal(false);
 
   readonly catalogue = computed(() => this.homescreen()?.catalogue ?? []);
@@ -96,8 +109,10 @@ export class HomescreenComponent implements OnInit {
     maxCols: GRID_COLUMNS,
     minRows: 1,
     maxRows: 500,
-    margin: 12,
+    margin: MARGIN_PX,
     outerMargin: false,
+    // gridster moves the cells in place; recount the rows so the grid height follows a drag
+    itemChangeCallback: () => this.cellsMoved.update(count => count + 1),
     // the mobile view is the legacy home; the grid itself never stacks
     mobileBreakpoint: 0,
     compactType: CompactType.None,

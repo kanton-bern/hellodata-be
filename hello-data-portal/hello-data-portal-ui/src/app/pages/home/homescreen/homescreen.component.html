@@ -31,14 +31,17 @@
   </div>
 
   @if (homescreen()) {
-    <gridster [options]="options()" data-testid="homescreen-grid">
-      @for (cell of cells(); track cell.widget.id) {
-        <gridster-item [item]="cell" [attr.data-testid]="'homescreen-widget-' + cell.widget.type">
-          <app-widget-host [widget]="cell.widget" [entry]="entryFor(cell.widget)" [editing]="editing()"
-                           (remove)="removeWidget(cell.widget)" (sizeChange)="resize(cell.widget, $event)"/>
-        </gridster-item>
-      }
-    </gridster>
+    <!-- gridster resets its own style attribute and fills its parent, so the height goes on a wrapper -->
+    <div class="homescreen-grid" [style.height.px]="gridHeight()">
+      <gridster [options]="options()" data-testid="homescreen-grid">
+        @for (cell of cells(); track cell.widget.id) {
+          <gridster-item [item]="cell" [attr.data-testid]="'homescreen-widget-' + cell.widget.type">
+            <app-widget-host [widget]="cell.widget" [entry]="entryFor(cell.widget)" [editing]="editing()"
+                             (remove)="removeWidget(cell.widget)" (sizeChange)="resize(cell.widget, $event)"/>
+          </gridster-item>
+        }
+      </gridster>
+    </div>
   } @else {
     <div class="spinner" aria-hidden="true"></div>
   }

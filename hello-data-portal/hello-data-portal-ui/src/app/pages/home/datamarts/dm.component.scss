@@ -50,8 +50,9 @@
 
     // Icon column
     th#iconHeader, td:first-child {
-      width: 40px;
-      max-width: 40px;
+      // the type icon and the favourite star
+      width: 5rem;
+      max-width: 5rem;
     }
 
     // Data domain column
