@@ -1,0 +1,177 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: portal/homescreen.spec.ts >> Homescreen >> a chart pinned from the dialog shows on the homescreen with its dashboard, and can be removed while customising
+- Location: tests/portal/homescreen.spec.ts:68:7
+
+# Error details
+
+```
+Test timeout of 60000ms exceeded.
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=f5e3]:
+  - generic [ref=f5e4]:
+    - generic [ref=f5e5]:
+      - img "logo" [ref=f5e6] [cursor=pointer]
+      - generic: HelloDATA BE
+    - list "Main navigation" [ref=f5e7]:
+      - listitem [ref=f5e8]:
+        - button "Dashboards" [ref=f5e9] [cursor=pointer]
+      - listitem [ref=f5e12]:
+        - button "Lineage" [ref=f5e13] [cursor=pointer]
+      - listitem [ref=f5e16]:
+        - button "Data Marts" [ref=f5e17] [cursor=pointer]
+      - listitem [ref=f5e20]:
+        - button "Data Eng." [ref=f5e21] [cursor=pointer]
+      - listitem [ref=f5e24]:
+        - button "Administration" [ref=f5e25] [cursor=pointer]
+    - button [ref=f5e28] [cursor=pointer]
+  - navigation "Sub navigation"
+  - generic [ref=f5e30]:
+    - generic [ref=f5e31]:
+      - generic [ref=f5e32]:
+        - generic [ref=f5e33]:
+          - generic [ref=f5e34]:
+            - generic [ref=f5e35]:
+              - text: HelloDATA BE Portal
+              - subscript: PREVIEW
+            - generic: HelloDATA Product Development
+          - generic [ref=f5e36]: Default Data Domain
+        - generic [ref=f5e40]:
+          - generic [ref=f5e41]:
+            - generic [ref=f5e42] [cursor=pointer]: DE
+            - generic [ref=f5e43]: "|"
+            - generic [ref=f5e44] [cursor=pointer]: EN
+            - generic [ref=f5e45]: "|"
+            - generic [ref=f5e46] [cursor=pointer]: FR
+          - generic [ref=f5e47] [cursor=pointer]: default-data-domain-admin@hellodata.ch
+      - navigation [ref=f5e53]:
+        - list [ref=f5e54]:
+          - listitem [ref=f5e55]:
+            - link [ref=f5e56] [cursor=pointer]:
+              - /url: /app/home
+    - generic [ref=f5e61]:
+      - generic [ref=f5e62]:
+        - generic [ref=f5e63]:
+          - button "Undo last change" [ref=f5e65] [cursor=pointer]
+          - button "Pin a chart" [ref=f5e69] [cursor=pointer]
+          - button "Customise" [ref=f5e73] [cursor=pointer]
+        - generic [ref=f5e76]:
+          - generic [ref=f5e84]:
+            - generic [ref=f5e86]:
+              - heading "Dashboards" [level=5] [ref=f5e87]
+              - generic [ref=f5e88]:
+                - button "Clear" [ref=f5e90] [cursor=pointer]
+                - textbox "Search" [ref=f5e95]
+            - table [ref=f5e97]:
+              - rowgroup [ref=f5e98]:
+                - row [ref=f5e99]:
+                  - columnheader [ref=f5e100]
+                  - columnheader [ref=f5e101] [cursor=pointer]
+                  - columnheader [ref=f5e109] [cursor=pointer]
+              - rowgroup [ref=f5e117]:
+                - row [ref=f5e118] [cursor=pointer]:
+                  - cell [ref=f5e119]:
+                    - button "Add to favourites" [ref=f5e124]
+                  - cell "Default Data Domain" [ref=f5e126]
+                  - cell "HD-Showcase Tierstatistik" [ref=f5e127]
+            - generic [ref=f5e128]:
+              - generic [ref=f5e129]: 1 of 1
+              - button "First Page"
+              - button "Previous Page" [disabled]
+              - button "1" [ref=f5e131] [cursor=pointer]
+              - button "Next Page" [disabled]
+              - button "Last Page" [disabled]
+              - generic [ref=f5e132] [cursor=pointer]:
+                - combobox "Rows per page" [ref=f5e133]: "5"
+                - button "dropdown trigger" [ref=f5e134]
+          - generic [ref=f5e145]:
+            - generic [ref=f5e147]:
+              - heading "External dashboards" [level=5] [ref=f5e148]
+              - generic [ref=f5e149]:
+                - button "Clear" [ref=f5e151] [cursor=pointer]
+                - textbox "Search" [ref=f5e156]
+            - table [ref=f5e158]:
+              - rowgroup [ref=f5e159]:
+                - row [ref=f5e160]:
+                  - columnheader [ref=f5e161]
+                  - columnheader [ref=f5e162] [cursor=pointer]
+                  - columnheader [ref=f5e170] [cursor=pointer]
+              - rowgroup
+            - generic [ref=f5e178]:
+              - generic [ref=f5e179]: 0 of 0
+              - button "First Page"
+              - button "Previous Page" [disabled]
+              - button "Next Page" [disabled]
+              - button "Last Page" [disabled]
+              - generic:
+                - combobox "Rows per page" [disabled]: "10"
+                - button "dropdown trigger"
+          - generic [ref=f5e186]:
+            - heading "Data Marts" [level=5] [ref=f5e189]
+            - table [ref=f5e191]:
+              - rowgroup [ref=f5e192]:
+                - row [ref=f5e193]:
+                  - columnheader [ref=f5e194]
+                  - columnheader [ref=f5e195] [cursor=pointer]
+                  - columnheader [ref=f5e203] [cursor=pointer]
+              - rowgroup [ref=f5e211]:
+                - row [ref=f5e212] [cursor=pointer]:
+                  - cell [ref=f5e213]
+                  - cell "Default Data Domain" [ref=f5e215]
+                  - cell "DataMarts Viewer" [ref=f5e216]
+            - generic [ref=f5e217]:
+              - generic [ref=f5e218]: 1 of 1
+              - button "First Page"
+              - button "Previous Page" [disabled]
+              - button "1" [ref=f5e220] [cursor=pointer]
+              - button "Next Page" [disabled]
+              - button "Last Page" [disabled]
+          - generic [ref=f5e228]:
+            - heading "Lineage" [level=5] [ref=f5e231]
+            - table [ref=f5e233]:
+              - rowgroup [ref=f5e234]:
+                - row [ref=f5e235]:
+                  - columnheader [ref=f5e236]
+                  - columnheader [ref=f5e237] [cursor=pointer]
+                  - columnheader [ref=f5e245] [cursor=pointer]
+              - rowgroup
+            - generic [ref=f5e253]:
+              - generic [ref=f5e254]: 0 of 0
+              - button "First Page"
+              - button "Previous Page" [disabled]
+              - button "Next Page" [disabled]
+              - button "Last Page" [disabled]
+          - heading "FAQ" [level=5] [ref=f5e261]
+          - heading "Documentation" [level=5] [ref=f5e269]
+      - dialog "Pin a chart" [ref=f5e274]:
+        - generic [ref=f5e277]:
+          - generic [ref=f5e278]: Pin a chart
+          - button [ref=f5e281] [cursor=pointer]
+        - generic [ref=f5e285]:
+          - paragraph [ref=f5e286]: Choose a dashboard and one of its charts. The chart appears on your homescreen as an image, with your own data permissions.
+          - generic [ref=f5e287] [cursor=pointer]:
+            - combobox "HD-Showcase Tierstatistik" [ref=f5e288]
+            - button "dropdown trigger" [ref=f5e289]
+          - generic [ref=f5e292] [cursor=pointer]:
+            - combobox "Aktueller Bestand Tierart & Rasse" [active] [ref=f5e293]
+            - button "dropdown trigger" [ref=f5e294]
+          - paragraph [ref=f5e297]: This chart is already on your homescreen.
+        - generic [ref=f5e298]:
+          - button "Cancel" [ref=f5e300] [cursor=pointer]
+          - button "Pin" [disabled] [ref=f5e303]
+      - generic:
+        - alertdialog
+  - generic:
+    - generic:
+      - alertdialog
+```
