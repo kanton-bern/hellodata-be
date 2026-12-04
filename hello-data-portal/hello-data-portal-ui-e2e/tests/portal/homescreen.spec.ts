@@ -63,10 +63,10 @@ test.describe('Homescreen', () => {
     await expect(page.getByTestId('homescreen-customise')).toBeVisible();
   });
 
-  // a pinned chart is an image rendered as the user; whether the e2e Superset can render images is not this test's
-  // concern, so the tile may show either the image or why it has none
-  test('a chart pinned from the dialog shows on the homescreen with its dashboard, and can be removed while customising',
+  // a pinned chart is an image the Superset worker renders as the user
+  test('a chart pinned from the dialog shows its image on the homescreen with its dashboard, and can be removed while customising',
     async ({page, request}) => {
+      test.setTimeout(180_000);
       await openPortalAs(page, USER.username, USER.password);
       await waitForHomescreen(page);
       const api = await portalApiOf(page);
@@ -82,7 +82,14 @@ test.describe('Homescreen', () => {
       // a new chart lands at the first free spot, often below the fold, and its tile only loads once in view
       await tile.scrollIntoViewIfNeeded();
       await expect(tile.getByTestId('pinned-chart-dashboard')).toHaveText(SHOWCASE_DASHBOARD);
-      await expect(tile.locator('[data-testid="pinned-chart-image"], [data-testid^="pinned-chart-problem-"]')).toBeVisible({timeout: 40_000});
+      // the Superset worker's first screenshot can take longer than the portal waits: the tile then offers a retry
+      await expect(async () => {
+        const retry = tile.getByTestId('pinned-chart-retry');
+        if (await retry.isVisible()) {
+          await retry.click();
+        }
+        await expect(tile.getByTestId('pinned-chart-image')).toBeVisible({timeout: 20_000});
+      }).toPass({timeout: 90_000});
 
       await page.reload();
       await waitForHomescreen(page);

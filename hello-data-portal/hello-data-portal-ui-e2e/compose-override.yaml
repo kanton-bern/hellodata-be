@@ -10,3 +10,16 @@ services:
   hello-data-portal-sidecar:
     environment:
       - HELLO_DATA_SYNCHRONIZE_DASHBOARD_ACCESS_IN_MINUTES=1
+  # renders the chart screenshots (pinned charts, PDF export); it has no web server, so the Superset image's health
+  # check (an http call) never passes and "docker compose up --wait" gives up: ask Celery instead
+  superset-worker-default-data-domain:
+    # the compose file runs it as root (its start script installs into the root-owned venv), and Firefox (the
+    # screenshot browser) refuses to start as root with the HOME of the superset user; Superset uses SUPERSET_HOME
+    environment:
+      - HOME=/root
+    healthcheck:
+      test: [ "CMD-SHELL", "celery -A superset.tasks.celery_app:app inspect ping -d celery@$$HOSTNAME" ]
+      interval: 15s
+      timeout: 15s
+      start_period: 30s
+      retries: 10
