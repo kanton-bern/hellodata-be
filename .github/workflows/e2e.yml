@@ -85,8 +85,10 @@ jobs:
       E2E_AIRFLOW_VERSIONS: ${{ inputs.airflow || '2,3' }}
       # the services the tests use, the others they depend on are started with them; the step "Add e2e compose
       # override" adds the Airflow services and writes the list to E2E_SERVICES
+      # (the Superset worker renders the chart screenshots of pinned charts and the PDF export)
       E2E_BASE_SERVICES: >-
-        hello-data-portal-ui hello-data-superset-sidecar-default-data-domain hello-data-sftpgo-sidecar
+        hello-data-portal-ui hello-data-superset-sidecar-default-data-domain superset-worker-default-data-domain
+        hello-data-sftpgo-sidecar
       # msedge for Microsoft Edge (the default, also for the nightly schedule without inputs), empty for the Chromium bundled with Playwright
       E2E_BROWSER_CHANNEL: ${{ inputs.browser != 'chromium' && 'msedge' || '' }}
       COMPOSE_PROJECT_NAME: hellodata-e2e
