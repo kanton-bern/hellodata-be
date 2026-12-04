@@ -66,6 +66,9 @@
     </changeSet>
 
     <changeSet id="73-2" author="slawomir.wieczorek">
+        <!-- the first version used UNIQUE NULLS NOT DISTINCT (PostgreSQL 15+); databases that already ran it keep that
+             equivalent constraint -->
+        <validCheckSum>9:9a7e0e4e3a6774b2f518f2a172ed6d45</validCheckSum>
         <comment>Homescreen favourites; only identifiers are stored, titles are resolved at read time from what the user may currently see</comment>
         <createTable tableName="homescreen_favourite">
             <column name="id" type="${uuid_type}" defaultValueComputed="${uuid_function}">
@@ -94,8 +97,9 @@
         </createTable>
         <addForeignKeyConstraint baseTableName="homescreen_favourite" baseColumnNames="user_id" constraintName="fk_homescreen_favourite_user"
                                  referencedTableName="user_" referencedColumnNames="id" onDelete="CASCADE"/>
-        <sql>ALTER TABLE homescreen_favourite ADD CONSTRAINT uq_homescreen_favourite_item
-            UNIQUE NULLS NOT DISTINCT (user_id, item_type, context_key, instance_name, ref_id)</sql>
+        <!-- instance_name is the only nullable column: COALESCE makes two NULLs equal, also on PostgreSQL 14 -->
+        <sql>CREATE UNIQUE INDEX uq_homescreen_favourite_item
+            ON homescreen_favourite (user_id, item_type, context_key, COALESCE(instance_name, ''), ref_id)</sql>
         <sql>ALTER TABLE homescreen_favourite ADD CONSTRAINT ck_homescreen_favourite_type
             CHECK (item_type IN ('DASHBOARD', 'EXTERNAL_DASHBOARD', 'DATA_MART', 'LINEAGE', 'DOCUMENTATION'))</sql>
     </changeSet>
