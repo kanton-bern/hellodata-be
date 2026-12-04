@@ -78,8 +78,9 @@ public class HomescreenController {
 
     /** Image of one pinned chart. Never cached by the browser: data, permissions and RLS can change. */
     @GetMapping("/charts/{widgetId}/preview")
-    public ResponseEntity<ChartPreviewDto> chartPreview(@PathVariable @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String widgetId) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(chartPreviewService.preview(widgetId));
+    public ResponseEntity<ChartPreviewDto> chartPreview(@PathVariable @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String widgetId,
+                                                         @RequestParam(defaultValue = "false") boolean refresh) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(chartPreviewService.preview(widgetId, refresh));
     }
 
     @PostMapping("/favourites")

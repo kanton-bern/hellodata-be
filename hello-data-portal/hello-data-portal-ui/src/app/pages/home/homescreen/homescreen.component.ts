@@ -50,10 +50,12 @@ import {
   GRID_COLUMNS,
   HomescreenLayout,
   HomescreenWidget,
+  PinnedChart,
+  WIDGET_SIZES,
   WidgetCatalogueEntry,
   WidgetSize
 } from "../../../store/homescreen/homescreen.model";
-import {addableEntries, newWidget, resizeWidget} from "./homescreen-grid";
+import {addableEntries, Direction, findFreeSpot, moveWidget, newWidget, placeWidgets, resizeWidget, stepTowards} from "./homescreen-grid";
 import {PinChartDialogComponent} from "./pin-chart-dialog.component";
 import {WidgetHostComponent} from "./widget-host.component";
 import {ICON_REGISTRY} from "../../../shared/icons";
@@ -87,6 +89,10 @@ export class HomescreenComponent implements OnInit {
   readonly cells = signal<Cell[]>([]);
   readonly widgetToAdd = signal<WidgetCatalogueEntry | null>(null);
   private readonly cellsMoved = signal(0);
+  /** What changed the stored layout last: a save or reset ends the edit mode, an undo does not. */
+  private lastLayoutRequest?: string;
+  /** The draft as it was when the current drag started. */
+  private dragStart?: { id: string, widgets: HomescreenWidget[] };
   /**
    * The grid is as high as its rows, so the page scrolls and not the grid (gridster would otherwise be a box of its
    * min-height that scrolls on its own; its setGridSize also sets a width, wider than the page).
@@ -97,6 +103,10 @@ export class HomescreenComponent implements OnInit {
     return Math.max(0, rows * ROW_HEIGHT_PX + (rows - 1) * MARGIN_PX);
   });
   readonly pinDialogOpen = signal(false);
+  /** The charts on the draft, saved or not, so the pin dialog does not offer one twice. */
+  readonly draftCharts = computed(() => this.cells().map(cell => cell.widget.chart).filter((chart): chart is PinnedChart => !!chart));
+  /** The widgets of the stored layout; the others on the draft are new and only work after a save. */
+  private readonly storedIds = computed(() => new Set((this.homescreen()?.layout.widgets ?? []).map(widget => widget.id)));
 
   readonly catalogue = computed(() => this.homescreen()?.catalogue ?? []);
   readonly canPinCharts = computed(() => this.catalogue().some(entry => entry.type === 'CHART'));
@@ -111,17 +121,25 @@ export class HomescreenComponent implements OnInit {
     maxRows: 500,
     margin: MARGIN_PX,
     outerMargin: false,
-    // gridster moves the cells in place; recount the rows so the grid height follows a drag
-    itemChangeCallback: () => this.cellsMoved.update(count => count + 1),
+    itemChangeCallback: (item: GridsterItemConfig) => this.cellChanged(item as Cell),
     // the mobile view is the legacy home; the grid itself never stacks
     mobileBreakpoint: 0,
     compactType: CompactType.None,
     displayGrid: this.editing() ? DisplayGrid.OnDragAndResize : DisplayGrid.None,
-    pushItems: true,
-    swap: true,
+    // a dragged widget floats over the others; on drop, the widgets in its way make room (see cellChanged)
+    pushItems: false,
+    swap: false,
+    allowMultiLayer: true,
     // widgets only come in preset sizes (see the size picker), so free resizing is off
     resizable: {enabled: false},
-    draggable: {enabled: this.editing(), dragHandleClass: 'widget-drag-handle', ignoreContent: true},
+    draggable: {
+      enabled: this.editing(), dragHandleClass: 'widget-drag-handle', ignoreContent: true,
+      start: (item: GridsterItemConfig, itemComponent: GridsterItem) => {
+        this.dragStart = {id: (item as Cell).widget.id, widgets: this.draftWidgets()};
+        // on a layer above the others, so gridster neither pushes nor swaps while dragging
+        itemComponent.bringToFront(1);
+      },
+    },
     disableWarnings: true,
   }));
 
@@ -133,8 +151,12 @@ export class HomescreenComponent implements OnInit {
         this.cells.set(toCells(homescreen.layout.widgets));
       }
     });
-    inject(Actions).pipe(ofType(homescreenLayoutChanged), takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe(() => this.editing.set(false));
+    const actions = inject(Actions);
+    const destroyRef = inject(DestroyRef);
+    actions.pipe(ofType(saveHomescreenLayout, resetHomescreenLayout, undoHomescreenLayout), takeUntilDestroyed(destroyRef))
+      .subscribe(action => this.lastLayoutRequest = action.type);
+    actions.pipe(ofType(homescreenLayoutChanged), takeUntilDestroyed(destroyRef))
+      .subscribe(({homescreen}) => this.layoutChanged(homescreen.layout.widgets));
   }
 
   ngOnInit(): void {
@@ -167,6 +189,19 @@ export class HomescreenComponent implements OnInit {
     }
   }
 
+  isStored(widget: HomescreenWidget): boolean {
+    return this.storedIds().has(widget.id);
+  }
+
+  /** A chart from the pin dialog joins the draft at the first free spot; the save stores it. */
+  addPinnedChart(chart: PinnedChart): void {
+    const {cols, rows} = WIDGET_SIZES[this.catalogue().find(entry => entry.type === 'CHART')?.defaultSize ?? 'MEDIUM'];
+    const widgets = this.draftWidgets();
+    const id = 'chart-' + crypto.randomUUID().substring(0, 8);
+    const widget: HomescreenWidget = {id, type: 'CHART', ...findFreeSpot(widgets, cols, rows), w: cols, h: rows, hidden: false, chart};
+    this.cells.update(cells => [...cells, toCell(widget)]);
+  }
+
   removeWidget(widget: HomescreenWidget): void {
     if (!this.entryFor(widget)?.mandatory) {
       this.cells.update(cells => cells.filter(cell => cell.widget.id !== widget.id));
@@ -177,8 +212,23 @@ export class HomescreenComponent implements OnInit {
     const widgets = this.draftWidgets();
     const current = widgets.find(candidate => candidate.id === widget.id);
     if (current) {
-      const resized = resizeWidget(current, size, widgets);
-      this.cells.update(cells => cells.map(cell => cell.widget.id === widget.id ? toCell(resized) : cell));
+      this.cells.set(toCells(resizeWidget(current, size, widgets)));
+    }
+  }
+
+  /** The directions the widget can still move in, for the move pad. */
+  movesOf(widget: HomescreenWidget): Record<Direction, boolean> {
+    this.cellsMoved();
+    const current = this.draftWidgets().find(candidate => candidate.id === widget.id);
+    const can = (direction: Direction) => !!current && !!stepTowards(current, direction);
+    return {UP: can('UP'), DOWN: can('DOWN'), LEFT: can('LEFT'), RIGHT: can('RIGHT')};
+  }
+
+  move(widget: HomescreenWidget, direction: Direction): void {
+    const widgets = this.draftWidgets();
+    const current = widgets.find(candidate => candidate.id === widget.id);
+    if (current) {
+      this.cells.set(toCells(moveWidget(current, direction, widgets)));
     }
   }
 
@@ -199,6 +249,30 @@ export class HomescreenComponent implements OnInit {
   reloadAfterConflict(): void {
     this.editing.set(false);
     this.store.dispatch(loadHomescreen());
+  }
+
+  /** The stored layout changed. A save or reset ends the edit mode; while editing, an undo shows the restored layout. */
+  private layoutChanged(stored: HomescreenWidget[]): void {
+    if (this.editing() && this.lastLayoutRequest === undoHomescreenLayout.type) {
+      this.cells.set(toCells(stored));
+    } else {
+      this.editing.set(false);
+    }
+  }
+
+  /**
+   * Gridster moved a cell. After a drop, the dropped widget stays where it landed and the widgets in its way move to
+   * the spot it came from if they fit there, otherwise to free space.
+   */
+  private cellChanged(cell: Cell): void {
+    const start = this.dragStart;
+    const before = start?.widgets.find(widget => widget.id === cell.widget.id);
+    if (start && before) {
+      this.dragStart = undefined;
+      this.cells.set(toCells(placeWidgets([{...before, x: cell.x, y: cell.y}], start.widgets, before)));
+    }
+    // recount the rows so the grid height follows
+    this.cellsMoved.update(count => count + 1);
   }
 
   /** The draft as widgets, with the positions gridster moved the cells to. */

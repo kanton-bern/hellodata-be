@@ -24,5 +24,8 @@
     @if (preview(); as preview) {
       <span class="widget-meta">{{ '@Chart rendered at' | transloco }} {{ preview.renderedAt | date: 'dd.MM.yyyy HH:mm' }}</span>
     }
+    @if (refreshMinutes(); as minutes) {
+      <span class="widget-meta" data-testid="pinned-chart-refresh">{{ '@Chart refresh ' + minutes | transloco }}</span>
+    }
   </div>
 </div>

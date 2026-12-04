@@ -54,7 +54,7 @@ describe('problemOf', () => {
 });
 
 describe('PinnedChartWidgetComponent', () => {
-  let chartPreview: jest.Mock<(widgetId: string) => Observable<ChartPreview>>;
+  let chartPreview: jest.Mock<(widgetId: string, refresh?: boolean) => Observable<ChartPreview>>;
 
   beforeEach(() => {
     chartPreview = jest.fn();
@@ -71,9 +71,9 @@ describe('PinnedChartWidgetComponent', () => {
     });
   });
 
-  function render() {
+  function render(shown = widget) {
     const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
-    fixture.componentRef.setInput('widget', widget);
+    fixture.componentRef.setInput('widget', shown);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -83,7 +83,7 @@ describe('PinnedChartWidgetComponent', () => {
 
     const element = render();
 
-    expect(chartPreview).toHaveBeenCalledWith('chart-1');
+    expect(chartPreview).toHaveBeenCalledWith('chart-1', false);
     expect(element.querySelector('[data-testid="pinned-chart-title"]')?.textContent).toContain('Revenue');
     expect(element.querySelector('[data-testid="pinned-chart-image"]')?.getAttribute('src')).toBe('data:image/png;base64,AQID');
     expect(element.querySelector('[data-testid="pinned-chart-dashboard"]')?.textContent).toContain('Sales');
@@ -111,5 +111,35 @@ describe('PinnedChartWidgetComponent', () => {
 
     expect(element.querySelector('[data-testid="pinned-chart-problem-unavailable"]')).not.toBeNull();
     expect(element.querySelector('[data-testid="pinned-chart-retry"]')).toBeNull();
+  });
+
+  it('renders a chart with an interval again, with fresh data, each time the interval is over', () => {
+    jest.useFakeTimers();
+    try {
+      chartPreview.mockReturnValue(of(preview));
+      const element = render({...widget, chart: {...widget.chart!, refreshMinutes: 15}});
+
+      jest.advanceTimersByTime(15 * 60_000);
+
+      expect(chartPreview).toHaveBeenNthCalledWith(1, 'chart-1', false);
+      expect(chartPreview).toHaveBeenNthCalledWith(2, 'chart-1', true);
+      expect(element.querySelector('[data-testid="pinned-chart-refresh"]')).not.toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('renders a chart without an interval only once', () => {
+    jest.useFakeTimers();
+    try {
+      chartPreview.mockReturnValue(of(preview));
+      render();
+
+      jest.advanceTimersByTime(24 * 60 * 60_000);
+
+      expect(chartPreview).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

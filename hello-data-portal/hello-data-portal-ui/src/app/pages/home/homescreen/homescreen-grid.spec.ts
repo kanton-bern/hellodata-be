@@ -26,7 +26,7 @@
 ///
 
 import {describe, expect, it} from '@jest/globals';
-import {addableEntries, findFreeSpot, newWidget, overlaps, resizeWidget, sizeOf} from './homescreen-grid';
+import {addableEntries, findFreeSpot, moveWidget, newWidget, overlaps, placeWidgets, resizeWidget, sizeOf, stepTowards} from './homescreen-grid';
 import {HomescreenWidget, WidgetCatalogueEntry} from '../../../store/homescreen/homescreen.model';
 
 const widget = (type: HomescreenWidget['type'], x: number, y: number, w = 6, h = 4, hidden = false): HomescreenWidget =>
@@ -65,13 +65,83 @@ describe('homescreen grid rules', () => {
   it('resizes in place when there is room, keeping the widget inside the grid', () => {
     const resized = resizeWidget(widget('DASHBOARDS', 6, 0), 'WIDE', [widget('DASHBOARDS', 6, 0)]);
 
-    expect(resized).toMatchObject({x: 0, y: 0, w: 12, h: 4});
+    expect(resized).toEqual([expect.objectContaining({x: 0, y: 0, w: 12, h: 4})]);
   });
 
-  it('moves a resized widget to free space instead of overlapping a neighbour', () => {
-    const widgets = [widget('DASHBOARDS', 0, 0), widget('FAQ', 6, 0)];
+  it('keeps a resized widget in place and moves the widgets in its way to the first free spot', () => {
+    const widgets = [widget('DASHBOARDS', 0, 0), widget('FAQ', 6, 0), widget('LINEAGE', 0, 4), widget('FAVOURITES', 0, 12, 4, 3)];
 
-    expect(resizeWidget(widgets[0], 'WIDE', widgets)).toMatchObject({x: 0, y: 4, w: 12, h: 4});
+    expect(resizeWidget(widgets[0], 'WIDE', widgets).map(w => [w.type, w.x, w.y, w.w])).toEqual([
+      ['DASHBOARDS', 0, 0, 12], ['FAQ', 6, 4, 6], ['LINEAGE', 0, 4, 6], ['FAVOURITES', 0, 12, 4]
+    ]);
+  });
+
+  it('leaves widgets that are not in the way of a resized widget where they are', () => {
+    const widgets = [widget('DASHBOARDS', 0, 0), widget('FAQ', 6, 0), widget('LINEAGE', 0, 4)];
+
+    expect(resizeWidget(widgets[0], 'TALL', widgets).map(w => [w.type, w.x, w.y])).toEqual([
+      ['DASHBOARDS', 0, 0], ['FAQ', 6, 0], ['LINEAGE', 6, 4]
+    ]);
+  });
+
+  it('swaps a widget with its right-hand neighbour when it moves right', () => {
+    const widgets = [widget('DASHBOARDS', 0, 0), widget('FAQ', 6, 0), widget('LINEAGE', 0, 4)];
+
+    expect(moveWidget(widgets[0], 'RIGHT', widgets).map(w => [w.type, w.x, w.y])).toEqual([
+      ['DASHBOARDS', 6, 0], ['FAQ', 0, 0], ['LINEAGE', 0, 4]
+    ]);
+  });
+
+  it('swaps a widget with the one below when it moves down', () => {
+    const widgets = [widget('DASHBOARDS', 0, 0), widget('FAQ', 6, 0), widget('LINEAGE', 0, 4)];
+
+    expect(moveWidget(widgets[0], 'DOWN', widgets).map(w => [w.type, w.x, w.y])).toEqual([
+      ['DASHBOARDS', 0, 4], ['FAQ', 6, 0], ['LINEAGE', 0, 0]
+    ]);
+  });
+
+  it('swaps with a neighbour of another size instead of pushing it down', () => {
+    const widgets = [widget('FAVOURITES', 0, 0, 4, 3), widget('DASHBOARDS', 6, 0), widget('LINEAGE', 0, 4)];
+
+    expect(moveWidget(widgets[0], 'RIGHT', widgets).map(w => [w.type, w.x, w.y])).toEqual([
+      ['FAVOURITES', 6, 0], ['DASHBOARDS', 0, 0], ['LINEAGE', 0, 4]
+    ]);
+  });
+
+  it('sends a widget in the way of a dropped widget to the spot the dropped one came from', () => {
+    const widgets = [widget('FAVOURITES', 0, 0, 4, 3), widget('DASHBOARDS', 6, 0), widget('LINEAGE', 0, 4)];
+
+    const dropped = placeWidgets([{...widgets[1], x: 0, y: 4}], widgets, widgets[1]);
+
+    expect(dropped.map(w => [w.type, w.x, w.y])).toEqual([['FAVOURITES', 0, 0], ['DASHBOARDS', 0, 4], ['LINEAGE', 6, 0]]);
+  });
+
+  it('moves into free space without touching the other widgets', () => {
+    const widgets = [widget('DASHBOARDS', 0, 0), widget('FAVOURITES', 0, 8)];
+
+    expect(moveWidget(widgets[1], 'UP', widgets).map(w => [w.type, w.x, w.y])).toEqual([
+      ['DASHBOARDS', 0, 0], ['FAVOURITES', 0, 4]
+    ]);
+  });
+
+  it('steps by the widget size and stops at the edges of the grid', () => {
+    expect(stepTowards(widget('FAVOURITES', 0, 0, 4, 3), 'RIGHT')).toEqual({x: 4, y: 0});
+    expect(stepTowards(widget('FAVOURITES', 0, 2, 4, 3), 'UP')).toEqual({x: 0, y: 0});
+    expect(stepTowards(widget('FAVOURITES', 0, 0, 4, 3), 'UP')).toBeUndefined();
+    expect(stepTowards(widget('FAVOURITES', 0, 0, 4, 3), 'LEFT')).toBeUndefined();
+    expect(stepTowards(widget('FAQ', 0, 0, 12, 4), 'RIGHT')).toBeUndefined();
+  });
+
+  it('leaves the layout as it is when the widget cannot move', () => {
+    const widgets = [widget('DASHBOARDS', 0, 0)];
+
+    expect(moveWidget(widgets[0], 'LEFT', widgets)).toBe(widgets);
+  });
+
+  it('leaves hidden widgets where they are when moving', () => {
+    const widgets = [widget('DASHBOARDS', 0, 0), widget('RECENT', 6, 0, 6, 4, true)];
+
+    expect(moveWidget(widgets[0], 'RIGHT', widgets)[1]).toEqual(widgets[1]);
   });
 
   it('offers only the catalogue entries that are not on the homescreen yet', () => {

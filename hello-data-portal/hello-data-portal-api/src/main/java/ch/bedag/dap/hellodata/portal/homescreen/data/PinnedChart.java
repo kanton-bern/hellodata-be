@@ -26,11 +26,21 @@
  */
 package ch.bedag.dap.hellodata.portal.homescreen.data;
 
+import java.util.List;
+
 /**
  * Identifies a chart pinned to the homescreen (US-02). Only identifiers are stored; the chart name
  * and image are fetched as the viewing user, so permissions and row level security always apply.
  */
-public record PinnedChart(String instanceName, long dashboardId, long chartId) {
+public record PinnedChart(String instanceName, long dashboardId, long chartId, Integer refreshMinutes) {
+
+    /** Refresh intervals in minutes a user can choose: 15 minutes, 1 hour, 4 hours and 1 day. Null means no automatic refresh. */
+    public static final List<Integer> REFRESH_MINUTES = List.of(15, 60, 240, 1440);
+
+    /** A chart without an automatic refresh. */
+    public PinnedChart(String instanceName, long dashboardId, long chartId) {
+        this(instanceName, dashboardId, chartId, null);
+    }
 
     /** Same chart, ignoring the case of the instance name. */
     public boolean sameAs(PinnedChart other) {

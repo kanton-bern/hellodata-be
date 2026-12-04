@@ -29,7 +29,7 @@ import {inject, Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {environment} from "../../../environments/environment";
-import {ChartPreview, Favourite, FavouriteRequest, Homescreen, HomescreenLayout, HomescreenSettings, PinnedChart} from "./homescreen.model";
+import {ChartPreview, Favourite, FavouriteRequest, Homescreen, HomescreenLayout, HomescreenSettings} from "./homescreen.model";
 
 /** The current user's own homescreen; the API never takes a user id. */
 @Injectable({
@@ -56,12 +56,10 @@ export class HomescreenService {
     return this.httpClient.post<Homescreen>(`${this.baseUrl}/layout/undo`, {});
   }
 
-  pinChart(chart: PinnedChart): Observable<Homescreen> {
-    return this.httpClient.post<Homescreen>(`${this.baseUrl}/charts`, chart);
-  }
-
-  chartPreview(widgetId: string): Observable<ChartPreview> {
-    return this.httpClient.get<ChartPreview>(`${this.baseUrl}/charts/${encodeURIComponent(widgetId)}/preview`);
+  /** The chart image; with refresh, Superset renders it again instead of returning its cached one (charts with an interval only). */
+  chartPreview(widgetId: string, refresh = false): Observable<ChartPreview> {
+    return this.httpClient.get<ChartPreview>(`${this.baseUrl}/charts/${encodeURIComponent(widgetId)}/preview`,
+      refresh ? {params: {refresh: true}} : {});
   }
 
   addFavourite(request: FavouriteRequest): Observable<Favourite> {

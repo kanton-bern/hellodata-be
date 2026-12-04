@@ -89,6 +89,7 @@ public final class HomescreenLayoutValidator {
         PinnedChart chart = widget.chart();
         require(chart != null && chart.instanceName() != null && !chart.instanceName().isBlank() && chart.instanceName().length() <= 255
                 && chart.dashboardId() > 0 && chart.chartId() > 0, "Chart widget has no valid chart: " + widget.id());
+        require(chart.refreshMinutes() == null || PinnedChart.REFRESH_MINUTES.contains(chart.refreshMinutes()), "Chart refresh interval is not allowed: " + widget.id());
     }
 
     private static void requireNoOverlap(List<HomescreenWidget> widgets) {

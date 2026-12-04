@@ -88,7 +88,11 @@ public class HomescreenChartPreviewService {
         this.clock = clock.orElse(Clock.systemUTC());
     }
 
-    public ChartPreviewDto preview(String widgetId) {
+    /**
+     * @param refresh ask Superset for a fresh render instead of a cached one; only honoured for charts that have a refresh interval,
+     *                so a client cannot force re-renders of any chart
+     */
+    public ChartPreviewDto preview(String widgetId, boolean refresh) {
         HomescreenWidget widget = homescreenService.findPinnedChart(widgetId);
         String instanceName = widget.chart().instanceName();
         if (availability.isUnavailable(instanceName)) {
@@ -96,7 +100,7 @@ public class HomescreenChartPreviewService {
         }
         Future<ChartPreviewDto> render;
         try {
-            render = executor.submit(() -> render(widget));
+            render = executor.submit(() -> render(widget, refresh));
         } catch (RejectedExecutionException e) {
             log.warn("Pinned chart render queue is full, refusing widget {}", widgetId);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Too many charts are being rendered. Try again in a moment.");
@@ -116,12 +120,12 @@ public class HomescreenChartPreviewService {
         }
     }
 
-    private ChartPreviewDto render(HomescreenWidget widget) {
+    private ChartPreviewDto render(HomescreenWidget widget, boolean refresh) {
         PinnedChart chart = widget.chart();
         DashboardPaletteResponse.ChartRef ref = chartAccessGuard.assertMayRenderChart(chart.instanceName(), chart.dashboardId(), chart.chartId());
         String specId = "home-" + chart.chartId() + "-" + widget.w() + "x" + widget.h();
         ChartSpec spec = new ChartSpec(specId, chart.chartId(), widget.w() * PX_PER_COLUMN, widget.h() * PX_PER_ROW);
-        Map<String, byte[]> pngs = screenshotClient.fetchScreenshots(chart.instanceName(), SecurityUtils.getCurrentUserEmail(), List.of(spec), RENDER_TIMEOUT, false);
+        Map<String, byte[]> pngs = screenshotClient.fetchScreenshots(chart.instanceName(), SecurityUtils.getCurrentUserEmail(), List.of(spec), RENDER_TIMEOUT, refresh && chart.refreshMinutes() != null);
         byte[] png = pngs.get(specId);
         if (png == null || png.length == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Superset returned no image for the chart.");

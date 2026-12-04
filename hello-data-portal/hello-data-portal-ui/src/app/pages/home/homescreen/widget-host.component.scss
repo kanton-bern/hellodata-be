@@ -51,6 +51,57 @@
   }
 }
 
+.widget-sizes {
+  display: flex;
+  gap: .125rem;
+  padding: .125rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-border-radius-md, 6px);
+}
+
+.widget-size {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--p-border-radius-sm, 4px);
+  background: transparent;
+  color: var(--p-text-muted-color);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--p-content-hover-background);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 1px;
+  }
+
+  &.selected {
+    background: var(--p-highlight-background);
+    color: var(--p-primary-color);
+  }
+
+  .widget-size-shape {
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+  }
+
+  &.selected .widget-size-shape {
+    background: currentColor;
+  }
+}
+
+.move-pad {
+  display: grid;
+  grid-template-areas: ". up ." "left . right" ". down .";
+  gap: .125rem;
+}
+
 .widget-card {
   // the grid spaces the widgets; the page inset of .content-section p-card does not apply inside a grid cell
   margin: 0;

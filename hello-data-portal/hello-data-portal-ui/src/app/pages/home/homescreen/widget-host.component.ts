@@ -25,15 +25,14 @@
 /// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ///
 
-import {Component, computed, input, output} from '@angular/core';
+import {Component, computed, ElementRef, inject, input, output} from '@angular/core';
 import {Card} from "primeng/card";
 import {Button} from "primeng/button";
-import {Select} from "primeng/select";
 import {Tooltip} from "primeng/tooltip";
-import {FormsModule} from "@angular/forms";
+import {Popover} from "primeng/popover";
 import {TranslocoPipe} from "@jsverse/transloco";
-import {HomescreenWidget, WidgetCatalogueEntry, WidgetSize} from "../../../store/homescreen/homescreen.model";
-import {sizeOf} from "./homescreen-grid";
+import {GRID_COLUMNS, HomescreenWidget, WIDGET_SIZES, WidgetCatalogueEntry, WidgetSize} from "../../../store/homescreen/homescreen.model";
+import {Direction, sizeOf} from "./homescreen-grid";
 import {DashboardsComponent} from "../dashboards/dashboards.component";
 import {ExternalComponent} from "../external/external.component";
 import {DmComponent} from "../datamarts/dm.component";
@@ -55,19 +54,73 @@ import {ICON_REGISTRY} from "../../../shared/icons";
   selector: 'app-widget-host',
   templateUrl: './widget-host.component.html',
   styleUrls: ['./widget-host.component.scss'],
-  imports: [Card, Button, Select, Tooltip, FormsModule, TranslocoPipe, DashboardsComponent, ExternalComponent, DmComponent, LineageComponent,
+  imports: [Card, Button, Tooltip, Popover, TranslocoPipe, DashboardsComponent, ExternalComponent, DmComponent, LineageComponent,
     FaqComponent, HomeDocumentationComponent, FavouritesWidgetComponent, RecentWidgetComponent, PipelineStatusWidgetComponent, PinnedChartWidgetComponent]
 })
 export class WidgetHostComponent {
   protected readonly icons = ICON_REGISTRY;
+  /** Each size as a small rectangle in its proportions, for the size buttons. */
+  protected readonly shapes = sizeShapes();
 
   readonly widget = input.required<HomescreenWidget>();
   readonly entry = input<WidgetCatalogueEntry | undefined>();
   readonly editing = input(false);
+  /** In the stored layout; a widget added in the edit mode is not until the save. */
+  readonly stored = input(true);
+  /** The directions the widget can still move in. */
+  readonly moves = input<Record<Direction, boolean>>({UP: false, DOWN: false, LEFT: false, RIGHT: false});
+  /** Move one step in the direction; the widgets in the way make room. */
+  readonly move = output<Direction>();
   readonly remove = output<void>();
   readonly sizeChange = output<WidgetSize>();
 
   readonly size = computed(() => sizeOf(this.widget()));
   readonly sizes = computed(() => this.entry()?.sizes ?? []);
   readonly removable = computed(() => !this.entry()?.mandatory);
+  /** The move pad: a cross of arrows, in grid order. */
+  protected readonly pad: { direction: Direction, icon: string, area: string }[] = [
+    {direction: 'UP', icon: 'fa-solid fa-arrow-up', area: 'up'},
+    {direction: 'LEFT', icon: 'fa-solid fa-arrow-left', area: 'left'},
+    {direction: 'RIGHT', icon: 'fa-solid fa-arrow-right', area: 'right'},
+    {direction: 'DOWN', icon: 'fa-solid fa-arrow-down', area: 'down'},
+  ];
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** Moves the widget and keeps the pad next to it while it slides, scrolling it into view if it left the screen. */
+  moveAndFollow(direction: Direction, popover: Popover): void {
+    this.move.emit(direction);
+    const end = performance.now() + MOVE_ANIMATION_MS;
+    const follow = () => {
+      popover.align();
+      if (performance.now() < end) {
+        requestAnimationFrame(follow);
+      } else {
+        this.host.nativeElement.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+        // the page scrolls smoothly too; follow that as well
+        requestAnimationFrame(() => this.followScroll(popover, performance.now() + MOVE_ANIMATION_MS));
+      }
+    };
+    requestAnimationFrame(follow);
+  }
+
+  private followScroll(popover: Popover, end: number): void {
+    popover.align();
+    if (performance.now() < end) {
+      requestAnimationFrame(() => this.followScroll(popover, end));
+    }
+  }
+}
+
+/** Gridster slides a moved widget to its place in .3s; a little more to land. */
+const MOVE_ANIMATION_MS = 400;
+const SHAPE_MAX_WIDTH_PX = 24;
+const SHAPE_MAX_HEIGHT_PX = 16;
+
+function sizeShapes(): Record<WidgetSize, { width: number, height: number }> {
+  const maxRows = Math.max(...Object.values(WIDGET_SIZES).map(size => size.rows));
+  return Object.fromEntries(Object.entries(WIDGET_SIZES).map(([size, {cols, rows}]) => [size, {
+    width: Math.round(cols / GRID_COLUMNS * SHAPE_MAX_WIDTH_PX),
+    height: Math.round(rows / maxRows * SHAPE_MAX_HEIGHT_PX),
+  }])) as Record<WidgetSize, { width: number, height: number }>;
 }

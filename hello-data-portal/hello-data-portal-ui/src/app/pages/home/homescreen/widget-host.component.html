@@ -4,11 +4,32 @@
       <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
       {{ '@Widget ' + widget().type | transloco }}
     </span>
-    <p-select [options]="sizes()" [ngModel]="size()" (ngModelChange)="sizeChange.emit($event)" size="small" appendTo="body"
-              [attr.data-testid]="'widget-size-' + widget().type" [ariaLabel]="'@Widget size' | transloco">
-      <ng-template let-size #item>{{ '@Widget size ' + size | transloco }}</ng-template>
-      <ng-template let-size #selectedItem>{{ '@Widget size ' + size | transloco }}</ng-template>
-    </p-select>
+    <div class="widget-sizes" role="radiogroup" [attr.aria-label]="'@Widget size' | transloco"
+         [attr.data-testid]="'widget-size-' + widget().type">
+      @for (option of sizes(); track option) {
+        <button type="button" role="radio" class="widget-size" [class.selected]="option === size()"
+                [attr.aria-checked]="option === size()" [attr.aria-label]="'@Widget size ' + option | transloco"
+                [pTooltip]="'@Widget size ' + option | transloco" tooltipPosition="top"
+                (click)="option !== size() && sizeChange.emit(option)"
+                [attr.data-testid]="'widget-size-' + widget().type + '-' + option">
+          <span class="widget-size-shape" [style.width.px]="shapes[option].width" [style.height.px]="shapes[option].height"></span>
+        </button>
+      }
+    </div>
+    <p-button icon="fa-solid fa-up-down-left-right" [text]="true" [rounded]="true" size="small" severity="secondary"
+              [ariaLabel]="'@Move widget' | transloco" [pTooltip]="'@Move widget' | transloco" tooltipPosition="top"
+              (onClick)="movePad.toggle($event)" [attr.data-testid]="'widget-move-' + widget().type"/>
+    <p-popover #movePad appendTo="body">
+      <div class="move-pad" role="group" [attr.aria-label]="'@Move widget' | transloco">
+        @for (arrow of pad; track arrow.direction) {
+          <p-button [icon]="arrow.icon" [text]="true" [rounded]="true" size="small" [style.grid-area]="arrow.area"
+                    [disabled]="!moves()[arrow.direction]" [ariaLabel]="'@Move widget ' + arrow.direction | transloco"
+                    [pTooltip]="'@Move widget ' + arrow.direction | transloco" tooltipPosition="top"
+                    (onClick)="moveAndFollow(arrow.direction, movePad)"
+                    [attr.data-testid]="'widget-move-' + widget().type + '-' + arrow.direction"/>
+        }
+      </div>
+    </p-popover>
     @if (removable()) {
       <p-button [icon]="icons.ACTION_CLOSE.class" [text]="true" [rounded]="true" size="small" severity="secondary"
                 [ariaLabel]="'@Remove widget' | transloco" [pTooltip]="'@Remove widget' | transloco"
@@ -46,11 +67,19 @@
       <app-pipeline-status-widget/>
     }
     @case ('CHART') {
-      <!-- each chart is a Superset render, so only tiles that are scrolled into view ask for one -->
-      @defer (on viewport) {
-        <app-pinned-chart-widget [widget]="widget()"/>
-      } @placeholder {
-        <div class="widget"></div>
+      @if (!stored()) {
+        <!-- the server renders a chart by its widget id, which it only knows after the save -->
+        <div class="widget" data-testid="pinned-chart-unsaved">
+          <h5 class="widget-title">{{ '@Pinned chart' | transloco }}</h5>
+          <p class="widget-empty">{{ '@Chart shown after save' | transloco }}</p>
+        </div>
+      } @else {
+        <!-- each chart is a Superset render, so only tiles that are scrolled into view ask for one -->
+        @defer (on viewport) {
+          <app-pinned-chart-widget [widget]="widget()"/>
+        } @placeholder {
+          <div class="widget"></div>
+        }
       }
     }
   }

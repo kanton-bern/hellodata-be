@@ -26,14 +26,13 @@
 ///
 
 import {createAction, props} from "@ngrx/store";
-import {Favourite, FavouriteRequest, Homescreen, HomescreenLayout, HomescreenSettings, PinnedChart} from "./homescreen.model";
+import {Favourite, FavouriteRequest, Homescreen, HomescreenLayout, HomescreenSettings} from "./homescreen.model";
 
 export const loadHomescreen = createAction('[HOMESCREEN] Load');
 export const loadHomescreenSuccess = createAction('[HOMESCREEN] Load success', props<{ homescreen: Homescreen }>());
 export const saveHomescreenLayout = createAction('[HOMESCREEN] Save layout', props<{ layout: HomescreenLayout }>());
 export const resetHomescreenLayout = createAction('[HOMESCREEN] Reset layout');
 export const undoHomescreenLayout = createAction('[HOMESCREEN] Undo last save');
-export const pinChart = createAction('[HOMESCREEN] Pin chart', props<{ chart: PinnedChart }>());
 /** A save, reset or undo went through; the server's answer replaces the whole homescreen. */
 export const homescreenLayoutChanged = createAction('[HOMESCREEN] Layout changed', props<{ homescreen: Homescreen }>());
 /** The layout was changed in another window or tab in the meantime (HTTP 409). */

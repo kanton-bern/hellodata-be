@@ -10,6 +10,14 @@
     <p-select [options]="charts()" [ngModel]="chart()" (ngModelChange)="chart.set($event)" [filter]="true" filterBy="name"
               optionLabel="name" [placeholder]="'@Select a chart' | transloco" [loading]="chartsLoading()"
               [disabled]="!dashboard() || chartsLoading()" appendTo="body" styleClass="w-full" data-testid="pin-chart-chart"/>
+    <label class="flex flex-col gap-1">
+      <span>{{ '@Chart refresh' | transloco }}</span>
+      <p-select [options]="refreshOptions" [ngModel]="refreshMinutes()" (ngModelChange)="refreshMinutes.set($event)"
+                appendTo="body" styleClass="w-full" data-testid="pin-chart-refresh">
+        <ng-template let-minutes #item>{{ '@Chart refresh ' + (minutes ?? 'never') | transloco }}</ng-template>
+        <ng-template let-minutes #selectedItem>{{ '@Chart refresh ' + (minutes ?? 'never') | transloco }}</ng-template>
+      </p-select>
+    </label>
     @if (chartsFailed()) {
       <p class="m-0 text-red-500" data-testid="pin-chart-charts-failed">{{ '@Charts could not be loaded' | transloco }}</p>
     } @else if (dashboard() && !chartsLoading() && charts().length === 0) {
@@ -24,7 +32,7 @@
   <ng-template #footer>
     <p-button [label]="'@Cancel' | transloco" severity="secondary" (onClick)="visible.set(false)"
               data-testid="pin-chart-cancel"/>
-    <p-button [label]="'@Pin' | transloco" [icon]="icons.ACTION_ADD.class" [disabled]="!canPin()" [loading]="saving()"
-              (onClick)="pin()" data-testid="pin-chart-confirm"/>
+    <p-button [label]="'@Pin' | transloco" [icon]="icons.ACTION_ADD.class" [disabled]="!canPin()"
+              (onClick)="confirm()" data-testid="pin-chart-confirm"/>
   </ng-template>
 </p-dialog>

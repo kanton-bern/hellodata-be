@@ -29,6 +29,7 @@ test.describe('Homescreen', () => {
     await waitForHomescreen(page);
 
     expect(await shownWidgetTypes(page)).toEqual(['DASHBOARDS', 'EXTERNAL_DASHBOARDS', 'DATA_MARTS', 'LINEAGE', 'FAQ', 'DOCUMENTATION']);
+    await startCustomising(page);
     await expect(page.getByTestId('homescreen-undo')).toHaveCount(0);
   });
 
@@ -45,6 +46,8 @@ test.describe('Homescreen', () => {
     await expect(homescreenWidget(page, 'FAVOURITES')).toBeVisible();
     await expect(homescreenWidget(page, 'FAQ')).toHaveCount(0);
 
+    // undo lives in the edit mode, and the edit mode stays open with the restored layout
+    await startCustomising(page);
     await page.getByTestId('homescreen-undo').click();
     await expect(homescreenWidget(page, 'FAQ')).toBeVisible();
     await expect(homescreenWidget(page, 'FAVOURITES')).toHaveCount(0);
@@ -95,6 +98,7 @@ test.describe('Homescreen', () => {
       await waitForHomescreen(page);
       await expect(homescreenWidget(page, 'CHART')).toBeVisible();
       // the same chart cannot be pinned twice
+      await startCustomising(page);
       await page.getByTestId('homescreen-pin-chart').click();
       const dialog = page.getByTestId('pin-chart-dialog');
       await pickOption(dialog.getByTestId('pin-chart-dashboard'), SHOWCASE_DASHBOARD);
@@ -105,7 +109,7 @@ test.describe('Homescreen', () => {
       await dialog.getByTestId('pin-chart-cancel').click();
       await expect(page.getByRole('dialog', {name: 'Pin a chart'})).toBeHidden();
 
-      await startCustomising(page);
+      // still in the edit mode the pin dialog was opened from
       await page.getByTestId('widget-remove-CHART').click();
       expect((await saveHomescreen(page)).status()).toBe(200);
       await expect(homescreenWidget(page, 'CHART')).toHaveCount(0);

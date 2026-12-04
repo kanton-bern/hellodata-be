@@ -35,7 +35,6 @@ import {
   homescreenSettingsChanged,
   loadHomescreen,
   removeFavouriteSuccess,
-  pinChart,
   reorderFavourites,
   saveHomescreenLayout
 } from './homescreen.action';
@@ -120,10 +119,6 @@ describe('isSameFavourite', () => {
 
 describe('pinned charts', () => {
   const chart = {instanceName: 'bd01', dashboardId: 5, chartId: 10};
-
-  it('marks the homescreen as saving while a chart is pinned', () => {
-    expect(homescreenReducer(loaded, pinChart({chart})).saving).toBe(true);
-  });
 
   it('lists the charts of chart widgets only', () => {
     const withCharts: Homescreen = {

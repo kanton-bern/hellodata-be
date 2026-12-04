@@ -62,7 +62,12 @@ export interface PinnedChart {
   instanceName: string;
   dashboardId: number;
   chartId: number;
+  /** How often the image is rendered again, in minutes; null or missing: never, only on a page load. */
+  refreshMinutes?: number | null;
 }
+
+/** The refresh intervals a pinned chart can have, in minutes; the server accepts these only. */
+export const CHART_REFRESH_MINUTES = [15, 60, 240, 1440] as const;
 
 export interface ChartPreview {
   chartName: string | null;

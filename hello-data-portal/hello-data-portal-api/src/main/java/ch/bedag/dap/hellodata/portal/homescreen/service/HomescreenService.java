@@ -106,7 +106,7 @@ public class HomescreenService {
         if (!Objects.equals(currentVersion, request.version())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The homescreen was changed in another window. Reload it before saving.");
         }
-        requireOnlyPinnedCharts(layout, entity == null ? null : readLayout(entity));
+        requireNewChartsAllowed(layout, entity == null ? null : readLayout(entity), access);
         if (entity == null) {
             // the first customisation replaces the default the user saw, so undo brings that one back
             entity = newEntity();
@@ -152,14 +152,8 @@ public class HomescreenService {
     @Transactional
     public HomescreenDto pinChart(PinChartRequest request) {
         HomescreenAccess access = accessFactory.forCurrentUser();
-        if (!access.mayUse(WidgetType.CHART)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Charts cannot be pinned without access to dashboards");
-        }
         PinnedChart chart = request.toPinnedChart();
-        if (screenshotAvailability.isUnavailable(chart.instanceName())) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, HomescreenChartPreviewService.UNAVAILABLE);
-        }
-        chartAccessGuard.assertMayRenderCharts(chart.instanceName(), chart.dashboardId(), List.of(chart.chartId()));
+        requireMayPin(chart, access);
         HomescreenLayoutEntity entity = layoutRepository.findByUserId(SecurityUtils.getCurrentUserId()).orElse(null);
         HomescreenLayout stored = entity == null ? null : readLayout(entity);
         HomescreenLayout current = stored == null ? HomescreenLayouts.defaultLayout(access) : HomescreenLayouts.forDisplay(stored, access);
@@ -303,14 +297,25 @@ public class HomescreenService {
                 .toList();
     }
 
-    /** A save may move, resize or remove pinned charts, but new ones only come through {@link #pinChart}, which checks the chart. */
-    private static void requireOnlyPinnedCharts(HomescreenLayout layout, HomescreenLayout stored) {
+    /** A save may move, resize or remove pinned charts; every chart that is not stored yet passes the same checks as {@link #pinChart}. */
+    private void requireNewChartsAllowed(HomescreenLayout layout, HomescreenLayout stored, HomescreenAccess access) {
         List<PinnedChart> pinned = stored == null ? List.of() : pinnedCharts(stored);
         for (PinnedChart chart : pinnedCharts(layout)) {
             if (pinned.stream().noneMatch(chart::sameAs)) {
-                throw new IllegalArgumentException("Charts are added by pinning them, not by saving the layout");
+                requireMayPin(chart, access);
             }
         }
+    }
+
+    /** The checks for a chart that is new on the homescreen (D11): chart permission, screenshots available, the user may render it. */
+    private void requireMayPin(PinnedChart chart, HomescreenAccess access) {
+        if (!access.mayUse(WidgetType.CHART)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Charts cannot be pinned without access to dashboards");
+        }
+        if (screenshotAvailability.isUnavailable(chart.instanceName())) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, HomescreenChartPreviewService.UNAVAILABLE);
+        }
+        chartAccessGuard.assertMayRenderCharts(chart.instanceName(), chart.dashboardId(), List.of(chart.chartId()));
     }
 
     private static List<PinnedChart> pinnedCharts(HomescreenLayout layout) {

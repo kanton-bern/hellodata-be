@@ -66,6 +66,7 @@ class HomescreenLayoutValidatorTest {
                 Arguments.of("chart widget without chart", layout(dashboards, new HomescreenWidget("c1", WidgetType.CHART, 6, 0, 6, 4, false)), "no valid chart"),
                 Arguments.of("chart without ids", layout(dashboards, new HomescreenWidget("c1", WidgetType.CHART, 6, 0, 6, 4, false,
                         new PinnedChart(" ", 0, 10))), "no valid chart"),
+                Arguments.of("chart refresh interval not offered", layout(dashboards, chart("c1", 5, 10, 6, 0, 7)), "refresh interval"),
                 Arguments.of("chart on another widget", layout(dashboards, new HomescreenWidget("faq", WidgetType.FAQ, 6, 0, 6, 4, false,
                         new PinnedChart("bd01", 5, 10))), "Only chart widgets"),
                 Arguments.of("no widget list", new HomescreenLayout(1, null), "no widget list"),
@@ -89,6 +90,13 @@ class HomescreenLayoutValidatorTest {
         assertThatThrownBy(() -> HomescreenLayoutValidator.validate(layout, DASHBOARDS_REQUIRED))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining(message);
+    }
+
+    @Test
+    void validate_acceptsEveryOfferedRefreshInterval_andNone() {
+        for (Integer minutes : java.util.Arrays.asList(null, 15, 60, 240, 1440)) {
+            HomescreenLayoutValidator.validate(layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c1", 5, 10, 6, 0, minutes)), DASHBOARDS_REQUIRED);
+        }
     }
 
     @Test

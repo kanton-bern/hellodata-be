@@ -147,11 +147,20 @@ class HomescreenControllerTest extends HDControllerTest {
 
     @Test
     void chartPreview_isNeverCachedByTheBrowser() throws Exception {
-        when(chartPreviewService.preview("chart-1")).thenReturn(new ChartPreviewDto("Revenue", "AQID", java.time.Instant.parse("2026-12-03T10:00:00Z")));
+        when(chartPreviewService.preview("chart-1", false)).thenReturn(new ChartPreviewDto("Revenue", "AQID", java.time.Instant.parse("2026-12-03T10:00:00Z")));
 
         mockMvc.perform(get("/homescreen/charts/chart-1/preview").header("authorization", generateToken(Set.of("DASHBOARDS"))))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.chartName").value("Revenue"));
+    }
+
+    @Test
+    void chartPreview_refreshParameter_isPassedOn() throws Exception {
+        when(chartPreviewService.preview("chart-1", true)).thenReturn(new ChartPreviewDto("Revenue", "AQID", java.time.Instant.parse("2026-12-03T10:00:00Z")));
+
+        mockMvc.perform(get("/homescreen/charts/chart-1/preview?refresh=true").header("authorization", generateToken(Set.of("DASHBOARDS"))))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.chartName").value("Revenue"));
     }
 
@@ -164,7 +173,7 @@ class HomescreenControllerTest extends HDControllerTest {
 
     @Test
     void chartPreview_supersetWithoutScreenshots_isServiceUnavailable() throws Exception {
-        when(chartPreviewService.preview("chart-1")).thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "off"));
+        when(chartPreviewService.preview("chart-1", false)).thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "off"));
 
         mockMvc.perform(get("/homescreen/charts/chart-1/preview").header("authorization", generateToken(Set.of("DASHBOARDS"))))
                 .andExpect(status().isServiceUnavailable());

@@ -25,25 +25,29 @@
 /// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ///
 
-import {Component, computed, DestroyRef, effect, inject, model, signal} from "@angular/core";
+import {Component, computed, DestroyRef, effect, inject, input, model, output, signal} from "@angular/core";
 import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
 import {FormsModule} from "@angular/forms";
-import {Actions, ofType} from "@ngrx/effects";
 import {Store} from "@ngrx/store";
 import {Button} from "primeng/button";
 import {Dialog} from "primeng/dialog";
 import {Select} from "primeng/select";
 import {TranslocoPipe} from "@jsverse/transloco";
 import {AppState} from "../../../store/app/app.state";
-import {homescreenLayoutChanged, pinChart} from "../../../store/homescreen/homescreen.action";
-import {selectAllMyDashboards, selectHomescreen, selectHomescreenSaving} from "../../../store/homescreen/homescreen.selector";
-import {isSameChart, MAX_PINNED_CHARTS, PinnedChart, pinnedCharts} from "../../../store/homescreen/homescreen.model";
+import {selectAllMyDashboards} from "../../../store/homescreen/homescreen.selector";
+import {CHART_REFRESH_MINUTES, isSameChart, MAX_PINNED_CHARTS, PinnedChart} from "../../../store/homescreen/homescreen.model";
 import {PdfExportService} from "../../../store/pdf-export/pdf-export.service";
 import {PdfChartRef} from "../../../store/pdf-export/pdf-export.model";
 import {SupersetDashboard} from "../../../store/my-dashboards/my-dashboards.model";
 import {ICON_REGISTRY} from "../../../shared/icons";
 
-/** Picks a dashboard, then one of its charts, and pins that chart to the homescreen (US-02). */
+/** How often a newly pinned chart is rendered again, unless the user picks another interval. */
+const DEFAULT_REFRESH_MINUTES = 60;
+
+/**
+ * Picks a dashboard, one of its charts and how often it is rendered again, and hands that chart to the edit mode,
+ * which adds it to the draft; it is stored with the next save (US-02).
+ */
 @Component({
   selector: "app-pin-chart-dialog",
   templateUrl: "./pin-chart-dialog.component.html",
@@ -57,10 +61,14 @@ export class PinChartDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly visible = model(false);
+  /** The charts already on the draft, pinned or not yet saved. */
+  readonly pinned = input<PinnedChart[]>([]);
+  readonly pin = output<PinnedChart>();
 
   readonly dashboards = toSignal(this.store.select(selectAllMyDashboards), {initialValue: []});
-  readonly saving = toSignal(this.store.select(selectHomescreenSaving), {initialValue: false});
-  private readonly homescreen = toSignal(this.store.select(selectHomescreen), {initialValue: null});
+  /** null: never rendered again, only on a page load. */
+  readonly refreshOptions: (number | null)[] = [...CHART_REFRESH_MINUTES, null];
+  readonly refreshMinutes = signal<number | null>(DEFAULT_REFRESH_MINUTES);
 
   readonly dashboard = signal<SupersetDashboard | null>(null);
   readonly charts = signal<PdfChartRef[]>([]);
@@ -70,13 +78,12 @@ export class PinChartDialogComponent {
 
   readonly sortedDashboards = computed(() => [...this.dashboards()]
     .sort((a, b) => (a.contextName + a.dashboardTitle).localeCompare(b.contextName + b.dashboardTitle)));
-  readonly pinned = computed(() => pinnedCharts(this.homescreen()));
   readonly full = computed(() => this.pinned().length >= MAX_PINNED_CHARTS);
   readonly alreadyPinned = computed(() => {
     const candidate = this.candidate();
     return !!candidate && this.pinned().some(chart => isSameChart(chart, candidate));
   });
-  readonly canPin = computed(() => !!this.candidate() && !this.full() && !this.alreadyPinned() && !this.saving());
+  readonly canPin = computed(() => !!this.candidate() && !this.full() && !this.alreadyPinned());
 
   private readonly candidate = computed<PinnedChart | null>(() => {
     const dashboard = this.dashboard();
@@ -85,12 +92,11 @@ export class PinChartDialogComponent {
   });
 
   constructor() {
-    const actions = inject(Actions);
-    actions.pipe(ofType(homescreenLayoutChanged), takeUntilDestroyed()).subscribe(() => this.visible.set(false));
     // start over every time the dialog opens
     effect(() => {
       if (this.visible()) {
         this.selectDashboard(null);
+        this.refreshMinutes.set(DEFAULT_REFRESH_MINUTES);
       }
     });
   }
@@ -118,10 +124,11 @@ export class PinChartDialogComponent {
     });
   }
 
-  pin(): void {
+  confirm(): void {
     const candidate = this.candidate();
     if (candidate && this.canPin()) {
-      this.store.dispatch(pinChart({chart: candidate}));
+      this.pin.emit({...candidate, refreshMinutes: this.refreshMinutes()});
+      this.visible.set(false);
     }
   }
 }

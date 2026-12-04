@@ -27,6 +27,7 @@
 
 import {Component, computed, DestroyRef, inject, input, OnInit, signal} from "@angular/core";
 import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
+import {interval} from "rxjs";
 import {HttpErrorResponse} from "@angular/common/http";
 import {DatePipe} from "@angular/common";
 import {Store} from "@ngrx/store";
@@ -95,14 +96,21 @@ export class PinnedChartWidgetComponent implements OnInit {
     return preview ? "data:image/png;base64," + preview.image : null;
   });
 
+  readonly refreshMinutes = computed(() => this.widget().chart?.refreshMinutes ?? null);
+
   ngOnInit(): void {
     this.load();
+    const minutes = this.refreshMinutes();
+    if (minutes) {
+      // Superset renders the chart again, with fresh data; the old image stays until the new one is there
+      interval(minutes * 60_000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load(true));
+    }
   }
 
-  load(): void {
+  load(refresh = false): void {
     this.loading.set(true);
     this.problem.set(null);
-    this.homescreenService.chartPreview(this.widget().id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.homescreenService.chartPreview(this.widget().id, refresh).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: preview => {
         this.preview.set(preview);
         this.loading.set(false);

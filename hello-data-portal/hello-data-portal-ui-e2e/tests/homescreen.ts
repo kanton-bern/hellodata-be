@@ -98,14 +98,19 @@ export async function pickOption(select: Locator, text: string) {
   await expect(select).toContainText(text);
 }
 
-/** Pins a chart through the pin dialog of the homescreen and waits until the portal stored it. */
+/**
+ * Pins a chart through the pin dialog of the edit mode, which adds it to the draft, and saves; returns the save,
+ * which stores the chart.
+ */
 export async function pinChartFromDialog(page: Page, dashboardTitle: string, chartName: string) {
+  await startCustomising(page);
   await page.getByTestId('homescreen-pin-chart').click();
   const dialog = page.getByTestId('pin-chart-dialog');
   await expect(dialog.getByTestId('pin-chart-dashboard')).toBeVisible();
   await pickOption(dialog.getByTestId('pin-chart-dashboard'), dashboardTitle);
   await pickOption(dialog.getByTestId('pin-chart-chart'), chartName);
-  const pinned = page.waitForResponse(r => r.url().endsWith('/homescreen/charts') && r.request().method() === 'POST');
   await dialog.getByTestId('pin-chart-confirm').click();
-  return pinned;
+  // not stored yet: the draft shows a placeholder until the save
+  await expect(page.getByTestId('pinned-chart-unsaved')).toBeVisible();
+  return saveHomescreen(page);
 }

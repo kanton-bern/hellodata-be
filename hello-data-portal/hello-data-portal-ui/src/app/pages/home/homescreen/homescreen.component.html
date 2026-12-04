@@ -10,21 +10,21 @@
       </p-select>
       <p-button [label]="'@Add' | transloco" [icon]="icons.ACTION_ADD.class" severity="secondary"
                 [disabled]="!widgetToAdd()" (onClick)="addWidget()" data-testid="homescreen-add-widget"/>
+      @if (canPinCharts()) {
+        <p-button [label]="'@Pin a chart' | transloco" [icon]="icons.ACTION_ADD.class" severity="secondary" [text]="true"
+                  (onClick)="pinDialogOpen.set(true)" data-testid="homescreen-pin-chart"/>
+      }
+      @if (homescreen()?.undoAvailable) {
+        <p-button [label]="'@Undo last change' | transloco" [icon]="icons.ACTION_UNDO.class" severity="secondary" [text]="true"
+                  [loading]="saving()" (onClick)="undo()" data-testid="homescreen-undo"/>
+      }
       <p-button [label]="'@Reset to default' | transloco" [icon]="icons.ACTION_UNDO.class" severity="secondary" [text]="true"
                 (onClick)="confirmReset()" data-testid="homescreen-reset"/>
       <p-button [label]="'@Cancel' | transloco" [icon]="icons.ACTION_CANCEL.class" severity="secondary"
                 (onClick)="cancelEditing()" data-testid="homescreen-cancel"/>
       <p-button [label]="'@Save' | transloco" [icon]="icons.ACTION_SAVE.class" [loading]="saving()"
                 (onClick)="save()" data-testid="homescreen-save"/>
-    } @else if (homescreen(); as homescreen) {
-      @if (homescreen.undoAvailable) {
-        <p-button [label]="'@Undo last change' | transloco" [icon]="icons.ACTION_UNDO.class" severity="secondary" [text]="true"
-                  [loading]="saving()" (onClick)="undo()" data-testid="homescreen-undo"/>
-      }
-      @if (canPinCharts()) {
-        <p-button [label]="'@Pin a chart' | transloco" [icon]="icons.ACTION_ADD.class" severity="secondary" [text]="true"
-                  (onClick)="pinDialogOpen.set(true)" data-testid="homescreen-pin-chart"/>
-      }
+    } @else if (homescreen()) {
       <p-button [label]="'@Customise homescreen' | transloco" [icon]="icons.ACTION_EDIT.class" severity="secondary"
                 (onClick)="startEditing()" data-testid="homescreen-customise"/>
     }
@@ -36,7 +36,8 @@
       <gridster [options]="options()" data-testid="homescreen-grid">
         @for (cell of cells(); track cell.widget.id) {
           <gridster-item [item]="cell" [attr.data-testid]="'homescreen-widget-' + cell.widget.type">
-            <app-widget-host [widget]="cell.widget" [entry]="entryFor(cell.widget)" [editing]="editing()"
+            <app-widget-host [widget]="cell.widget" [entry]="entryFor(cell.widget)" [editing]="editing()" [stored]="isStored(cell.widget)"
+                             [moves]="movesOf(cell.widget)" (move)="move(cell.widget, $event)"
                              (remove)="removeWidget(cell.widget)" (sizeChange)="resize(cell.widget, $event)"/>
           </gridster-item>
         }
@@ -47,7 +48,7 @@
   }
 </div>
 
-<app-pin-chart-dialog [(visible)]="pinDialogOpen"/>
+<app-pin-chart-dialog [(visible)]="pinDialogOpen" [pinned]="draftCharts()" (pin)="addPinnedChart($event)"/>
 
 <p-confirmDialog key="resetHomescreen" [style]="{width: '32rem'}"/>
 

@@ -403,15 +403,60 @@ class HomescreenServiceTest {
     }
 
     @Test
-    void saveLayout_mayMoveAPinnedChart_butNotAddOneThatWasNeverPinned() {
+    void saveLayout_mayMoveAPinnedChart_withoutCheckingItAgain() {
         given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0),
                 chart("c1", 5, 10, 6, 0))), 4)));
 
         HomescreenDto moved = service.saveLayout(new SaveLayoutRequest(4L, layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c1", 5, 10, 0, 4))));
-        assertThat(moved.layout().widgets().get(1).y()).isEqualTo(4);
 
-        SaveLayoutRequest sneaked = new SaveLayoutRequest(4L, layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c1", 5, 10, 6, 0), chart("c2", 5, 11, 0, 4)));
-        assertThatThrownBy(() -> service.saveLayout(sneaked)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("pinning");
+        assertThat(moved.layout().widgets().get(1).y()).isEqualTo(4);
+        verify(chartAccessGuard, never()).assertMayRenderCharts(anyString(), anyLong(), any());
+    }
+
+    @Test
+    void saveLayout_withANewChartTheUserMayRender_storesItWithItsRefreshInterval() {
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0))), 4)));
+
+        HomescreenDto dto = service.saveLayout(new SaveLayoutRequest(4L, layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c2", 5, 11, 6, 0, 60))));
+
+        verify(chartAccessGuard).assertMayRenderCharts(INSTANCE, 5, List.of(11L));
+        ArgumentCaptor<HomescreenLayoutEntity> saved = ArgumentCaptor.forClass(HomescreenLayoutEntity.class);
+        verify(layoutRepository).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getLayout()).contains("\"refreshMinutes\":60");
+        assertThat(dto.layout().widgets().get(1).chart()).isEqualTo(new PinnedChart(INSTANCE, 5, 11, 60));
+    }
+
+    @Test
+    void saveLayout_withANewChartTheUserMayNotRender_isRejected_andNothingIsStored() {
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0))), 4)));
+        willThrow(new ResponseStatusException(HttpStatus.FORBIDDEN)).given(chartAccessGuard).assertMayRenderCharts(INSTANCE, 5, List.of(11L));
+        SaveLayoutRequest request = new SaveLayoutRequest(4L, layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c2", 5, 11, 6, 0)));
+
+        assertThatThrownBy(() -> service.saveLayout(request))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        verify(layoutRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void saveLayout_withANewChartOnAnInstanceWithoutScreenshots_isUnavailable() {
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0))), 4)));
+        given(screenshotAvailability.isUnavailable(INSTANCE)).willReturn(true);
+        SaveLayoutRequest request = new SaveLayoutRequest(4L, layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c2", 5, 11, 6, 0)));
+
+        assertThatThrownBy(() -> service.saveLayout(request))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        verify(layoutRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void saveLayout_overTheChartCap_isABadRequest() {
+        List<HomescreenWidget> widgets = new ArrayList<>(List.of(widget(WidgetType.DASHBOARDS, 0, 0)));
+        for (int i = 0; i <= HomescreenLayoutValidator.MAX_PINNED_CHARTS; i++) {
+            widgets.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+        }
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0))), 4)));
+
+        assertThatThrownBy(() -> service.saveLayout(new SaveLayoutRequest(4L, new HomescreenLayout(1, widgets)))).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("At most 8");
     }
 
     @Test
