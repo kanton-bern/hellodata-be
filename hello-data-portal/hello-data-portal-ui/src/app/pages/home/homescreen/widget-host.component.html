@@ -37,7 +37,7 @@
     }
   </div>
 }
-<p-card class="widget-card" [class.inert]="editing()" [attr.inert]="editing() ? '' : null">
+<p-card class="widget-card" [class.fill]="widget().type === 'CHART'" [class.inert]="editing()" [attr.inert]="editing() ? '' : null">
   @switch (widget().type) {
     @case ('DASHBOARDS') {
       <app-dashboards [title]="'@Dashboards' | transloco"/>
@@ -76,7 +76,7 @@
       } @else {
         <!-- each chart is a Superset render, so only tiles that are scrolled into view ask for one -->
         @defer (on viewport) {
-          <app-pinned-chart-widget [widget]="widget()"/>
+          <app-pinned-chart-widget [widget]="widget()" [editing]="editing()"/>
         } @placeholder {
           <div class="widget"></div>
         }

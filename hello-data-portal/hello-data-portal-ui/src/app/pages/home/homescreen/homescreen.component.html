@@ -20,10 +20,13 @@
       }
       <p-button [label]="'@Reset to default' | transloco" [icon]="icons.ACTION_UNDO.class" severity="secondary" [text]="true"
                 (onClick)="confirmReset()" data-testid="homescreen-reset"/>
-      <p-button [label]="'@Cancel' | transloco" [icon]="icons.ACTION_CANCEL.class" severity="secondary"
-                (onClick)="cancelEditing()" data-testid="homescreen-cancel"/>
-      <p-button [label]="'@Save' | transloco" [icon]="icons.ACTION_SAVE.class" [loading]="saving()"
-                (onClick)="save()" data-testid="homescreen-save"/>
+      <!-- one group, so a wrapping toolbar never puts Save on another line than Cancel -->
+      <div class="toolbar-actions">
+        <p-button [label]="'@Cancel' | transloco" [icon]="icons.ACTION_CANCEL.class" severity="secondary"
+                  (onClick)="cancelEditing()" data-testid="homescreen-cancel"/>
+        <p-button [label]="'@Save' | transloco" [icon]="icons.ACTION_SAVE.class" [loading]="saving()"
+                  (onClick)="save()" data-testid="homescreen-save"/>
+      </div>
     } @else if (homescreen()) {
       <p-button [label]="'@Customise homescreen' | transloco" [icon]="icons.ACTION_EDIT.class" severity="secondary"
                 (onClick)="startEditing()" data-testid="homescreen-customise"/>

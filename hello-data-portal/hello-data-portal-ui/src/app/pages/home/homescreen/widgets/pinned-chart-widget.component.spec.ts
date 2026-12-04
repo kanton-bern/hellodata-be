@@ -142,4 +142,34 @@ describe('PinnedChartWidgetComponent', () => {
       jest.useRealTimers();
     }
   });
+
+  it('renders the chart again for a new size once the edit mode ends, not while the size is only a draft', () => {
+    chartPreview.mockReturnValue(of(preview));
+    const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
+    fixture.componentRef.setInput('widget', widget);
+    fixture.detectChanges();
+
+    fixture.componentRef.setInput('editing', true);
+    fixture.componentRef.setInput('widget', {...widget, w: 12});
+    fixture.detectChanges();
+    expect(chartPreview).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('editing', false);
+    fixture.detectChanges();
+    expect(chartPreview).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not render again when the edit mode ends without a new size', () => {
+    chartPreview.mockReturnValue(of(preview));
+    const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
+    fixture.componentRef.setInput('widget', widget);
+    fixture.detectChanges();
+
+    fixture.componentRef.setInput('editing', true);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('editing', false);
+    fixture.detectChanges();
+
+    expect(chartPreview).toHaveBeenCalledTimes(1);
+  });
 });

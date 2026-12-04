@@ -34,6 +34,7 @@
 .pinned-chart-body {
   flex: 1;
   min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -42,8 +43,11 @@
 }
 
 .pinned-chart-image {
+  // fills the body; the image sits on top, so its own size never stretches the tile
+  position: relative;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  height: 100%;
   padding: 0;
   border: none;
   background: none;
@@ -54,6 +58,8 @@
   }
 
   img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: contain;

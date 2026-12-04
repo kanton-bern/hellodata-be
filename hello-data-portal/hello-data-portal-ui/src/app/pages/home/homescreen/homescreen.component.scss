@@ -47,6 +47,12 @@
     margin-right: auto;
     color: var(--p-text-muted-color);
   }
+
+  .toolbar-actions {
+    display: flex;
+    gap: .5rem;
+    flex-shrink: 0;
+  }
 }
 
 .homescreen-grid {

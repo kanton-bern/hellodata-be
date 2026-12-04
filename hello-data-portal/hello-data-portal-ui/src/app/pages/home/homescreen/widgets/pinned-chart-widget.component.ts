@@ -25,7 +25,7 @@
 /// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ///
 
-import {Component, computed, DestroyRef, inject, input, OnInit, signal} from "@angular/core";
+import {Component, computed, DestroyRef, effect, inject, input, OnInit, signal, untracked} from "@angular/core";
 import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
 import {interval} from "rxjs";
 import {HttpErrorResponse} from "@angular/common/http";
@@ -80,6 +80,8 @@ export class PinnedChartWidgetComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly widget = input.required<HomescreenWidget>();
+  /** While editing, a new size is only a draft: the server renders the stored size until the save. */
+  readonly editing = input(false);
 
   readonly preview = signal<ChartPreview | null>(null);
   readonly loading = signal(false);
@@ -98,8 +100,22 @@ export class PinnedChartWidgetComponent implements OnInit {
 
   readonly refreshMinutes = computed(() => this.widget().chart?.refreshMinutes ?? null);
 
+  /** The image is rendered for the size of the tile, so a new size needs a new render. */
+  private readonly size = computed(() => `${this.widget().w}x${this.widget().h}`);
+  private renderedSize?: string;
+
+  constructor() {
+    // the first render, and a new one once a changed size is saved
+    effect(() => {
+      const size = this.size();
+      if (!this.editing() && size !== this.renderedSize) {
+        this.renderedSize = size;
+        untracked(() => this.load());
+      }
+    });
+  }
+
   ngOnInit(): void {
-    this.load();
     const minutes = this.refreshMinutes();
     if (minutes) {
       // Superset renders the chart again, with fresh data; the old image stays until the new one is there
