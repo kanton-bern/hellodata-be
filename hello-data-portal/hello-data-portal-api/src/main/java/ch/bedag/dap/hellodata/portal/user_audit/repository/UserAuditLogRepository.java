@@ -46,6 +46,7 @@ public interface UserAuditLogRepository extends JpaRepository<UserAuditLogEntity
      * The entries of a user that contain a text (lower case LIKE pattern, e.g. %demo%) in the actor's e-mail, the action,
      * the source, the changes (fields, values, context keys) or the name of a business / data domain they touch, or that
      * have one of the given codes as action, source or changed field (the codes whose translated label matched the search).
+     * Only the changes the History shows are searched (see VISIBLE_CHANGES).
      */
     @Query(value = "SELECT l.* FROM user_audit_log l WHERE l.target_user_id = :targetUserId AND (" + SEARCH_CONDITION + ") ORDER BY l.occurred_at DESC",
             countQuery = "SELECT count(*) FROM user_audit_log l WHERE l.target_user_id = :targetUserId AND (" + SEARCH_CONDITION + ")",
@@ -53,13 +54,26 @@ public interface UserAuditLogRepository extends JpaRepository<UserAuditLogEntity
     Page<UserAuditLogEntity> search(@Param("targetUserId") UUID targetUserId, @Param("pattern") String pattern,
                                     @Param("codes") Collection<String> codes, Pageable pageable);
 
+    /**
+     * The changes of an entry (ch) the History shows: none of a new user (its initial values are obvious), and not the
+     * dashboard groups, dashboards and RLS roles a domain lost because its new role sees every dashboard anyway
+     * (the same rules as the History in the portal UI).
+     */
+    String VISIBLE_CHANGES = "jsonb_array_elements(l.changes) ch WHERE l.action <> 'USER_CREATED'"
+            + " AND NOT (ch ->> 'field' IN ('dashboardGroups', 'dashboards', 'rlsRoles')"
+            + " AND coalesce(ch -> 'after', CAST('null' AS jsonb)) IN (CAST('null' AS jsonb), CAST('[]' AS jsonb))"
+            + " AND EXISTS (SELECT 1 FROM jsonb_array_elements(l.changes) r WHERE r ->> 'field' = 'role'"
+            + " AND r ->> 'contextKey' = ch ->> 'contextKey'"
+            + " AND r ->> 'after' IN ('HELLODATA_ADMIN', 'BUSINESS_DOMAIN_ADMIN', 'DATA_DOMAIN_ADMIN', 'DATA_DOMAIN_EDITOR')))";
+
     String SEARCH_CONDITION = "lower(coalesce(l.actor_email, '')) LIKE :pattern ESCAPE '\\'"
             + " OR lower(l.action) LIKE :pattern ESCAPE '\\'"
             + " OR lower(l.source) LIKE :pattern ESCAPE '\\'"
-            + " OR lower(CAST(l.changes AS text)) LIKE :pattern ESCAPE '\\'"
             + " OR l.action IN (:codes) OR l.source IN (:codes)"
-            + " OR EXISTS (SELECT 1 FROM jsonb_array_elements(l.changes) ch WHERE ch ->> 'field' IN (:codes))"
+            + " OR EXISTS (SELECT 1 FROM " + VISIBLE_CHANGES
+            + " AND (lower(concat_ws(' ', ch ->> 'field', ch ->> 'contextKey', ch ->> 'before', ch ->> 'after')) LIKE :pattern ESCAPE '\\'"
+            + " OR ch ->> 'field' IN (:codes)))"
             + " OR EXISTS (SELECT 1 FROM context c WHERE lower(c.name) LIKE :pattern ESCAPE '\\'"
             + " AND (c.context_key = l.context_key"
-            + " OR EXISTS (SELECT 1 FROM jsonb_array_elements(l.changes) ch WHERE ch ->> 'contextKey' = c.context_key)))";
+            + " OR EXISTS (SELECT 1 FROM " + VISIBLE_CHANGES + " AND ch ->> 'contextKey' = c.context_key)))";
 }

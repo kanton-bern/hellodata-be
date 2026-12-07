@@ -199,6 +199,27 @@ class UserAuditServicePostgresTest {
         assertThat(userAuditService.getAuditLog(userId, "nothing like this", List.of(), page).getTotalElements()).isZero();
     }
 
+    @Test
+    void should_not_search_the_dashboard_access_a_full_access_role_made_unnecessary() {
+        UserEntity user = persistUser("implied@example.com");
+        UUID userId = user.getId();
+        // the editor sees every dashboard, the History hides the lost dashboard group
+        userAuditService.recordChanges(userId, user.getEmail(), UserAuditAction.ROLES_CHANGED, UserAuditSource.MANUAL,
+                List.of(new UserAuditChange("role", DATA_DOMAIN, "DATA_DOMAIN_VIEWER", "DATA_DOMAIN_EDITOR"),
+                        new UserAuditChange("dashboardGroups", DATA_DOMAIN, List.of("Testgruppe"), null)));
+        // a viewer losing the group is shown
+        userAuditService.recordChanges(userId, user.getEmail(), UserAuditAction.ROLES_CHANGED, UserAuditSource.BULK_ASSIGNMENT,
+                List.of(new UserAuditChange("dashboardGroups", DATA_DOMAIN, List.of("Testgruppe"), List.of())));
+        PageRequest page = PageRequest.of(0, 10);
+
+        assertThat(userAuditService.getAuditLog(userId, "testgruppe", List.of(), page).getContent())
+                .extracting(UserAuditLogDto::source).containsExactly(UserAuditSource.BULK_ASSIGNMENT);
+        assertThat(userAuditService.getAuditLog(userId, "Dashboard", List.of("dashboardGroups"), page).getContent())
+                .extracting(UserAuditLogDto::source).containsExactly(UserAuditSource.BULK_ASSIGNMENT);
+        assertThat(userAuditService.getAuditLog(userId, "editor", List.of(), page).getContent())
+                .extracting(UserAuditLogDto::source).containsExactly(UserAuditSource.MANUAL);
+    }
+
     private UserEntity persistUser(String email) {
         UserEntity user = new UserEntity();
         user.setId(UUID.randomUUID());

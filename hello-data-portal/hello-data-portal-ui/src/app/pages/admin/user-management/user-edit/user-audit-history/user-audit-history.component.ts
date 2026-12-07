@@ -100,6 +100,8 @@ export class UserAuditHistoryComponent implements OnInit {
   /** The text the History is searched for (in the actor, action, source, changes and domain names). */
   search = '';
   private readonly search$ = new Subject<string>();
+  /** The search the loaded entries were found with, their domain cards that do not contain it are left out. */
+  private searchedTerm = '';
   /** The groups of each loaded entry, computed once (the template asks for them on every check). */
   private readonly groups = new WeakMap<UserAuditLog, ChangeGroup[]>();
   loading = false;
@@ -165,6 +167,7 @@ export class UserAuditHistoryComponent implements OnInit {
     const search = this.search.trim();
     this.service.getUserAuditLog(this.userId, page, rows, search, this.matchingCodes(search)).subscribe({
       next: result => {
+        this.searchedTerm = search.toLowerCase();
         this.entries = result.content;
         this.totalRecords = result.totalElements;
         if (this.allExpanded) {
@@ -223,9 +226,25 @@ export class UserAuditHistoryComponent implements OnInit {
       .sort((a, b) => (a.domain ?? '').localeCompare(b.domain ?? ''));
     return [
       {key: '', domain: null, businessDomain: false, changes: changes.filter(c => !c.contextKey)},
-      ...domains.filter(group => businessDomains.has(group.key)),
-      ...dataDomains,
+      ...this.matchingDomains([...domains.filter(group => businessDomains.has(group.key)), ...dataDomains]),
     ].filter(group => group.changes.length > 0);
+  }
+
+  /**
+   * While searching, only the domain cards that contain the search (in the domain, a field or a value); all of them when
+   * none does, because the entry was found by its actor, action, source or a change without a domain.
+   */
+  private matchingDomains(groups: ChangeGroup[]): ChangeGroup[] {
+    const term = this.searchedTerm;
+    if (!term) {
+      return groups;
+    }
+    const codes = new Set(this.matchingCodes(term));
+    const matching = groups.filter(group => group.changes.length > 0 && (
+      [group.domain, group.key].some(text => text?.toLowerCase().includes(term))
+      || group.changes.some(change => codes.has(change.field) || [change.field, ...this.values(change.before), ...this.values(change.after)]
+        .some(value => value.toLowerCase().includes(term)))));
+    return matching.length > 0 ? matching : groups;
   }
 
   /** The changes of a domain without the dashboard access it lost because its new role sees every dashboard anyway. */

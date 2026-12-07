@@ -204,6 +204,25 @@ describe('UserAuditHistoryComponent', () => {
     ]);
   });
 
+  it('should show only the domain cards that contain the search, or all when none does', () => {
+    const changes = [
+      c('role', 'bd', 'HelloDATA Development', 'BUSINESS_DOMAIN_ADMIN', 'NONE'),
+      c('role', 'dd1', 'Demo', 'DATA_DOMAIN_ADMIN', 'DATA_DOMAIN_VIEWER'),
+      c('dashboardGroups', 'dd1', 'Demo', null, 'Testgruppe Designsensor'),
+      c('role', 'dd2', 'Showcase', 'DATA_DOMAIN_ADMIN', 'DATA_DOMAIN_VIEWER'),
+    ];
+    mockService.getUserAuditLog.mockReturnValueOnce(of({content: [{...entry, changes}], totalElements: 1, totalPages: 1, number: 0, size: 20}));
+    component.search = 'test';
+    component.refresh();
+    expect(component.domainGroups(component.entries[0]).map(g => g.domain)).toEqual(['Demo']);
+
+    // found by the actor or the action: every card
+    mockService.getUserAuditLog.mockReturnValueOnce(of({content: [{...entry, changes}], totalElements: 1, totalPages: 1, number: 0, size: 20}));
+    component.search = 'batch';
+    component.refresh();
+    expect(component.domainGroups(component.entries[0]).map(g => g.domain)).toEqual(['HelloDATA Development', 'Demo', 'Showcase']);
+  });
+
   it('should leave out the business domain group when its role did not change', () => {
     const groups = component.groupedChanges({...entry, changes: [c('role', 'dd1', 'Demo', 'NONE', 'DATA_DOMAIN_VIEWER')]});
     expect(groups.map(g => [g.domain, g.businessDomain])).toEqual([['Demo', false]]);
