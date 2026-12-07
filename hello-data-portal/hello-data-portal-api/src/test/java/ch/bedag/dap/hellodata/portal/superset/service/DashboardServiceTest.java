@@ -55,6 +55,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.modelmapper.ModelMapper;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -66,6 +67,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -207,6 +209,41 @@ class DashboardServiceTest {
         assertThat(supersetDashboardDtos).hasSize(1);
         assertThat(supersetDashboardDtos.stream()
                 .allMatch(d -> d instanceof SupersetDashboardWithMetadataDto && ((SupersetDashboardWithMetadataDto) d).isCurrentUserViewer())).isTrue();
+    }
+
+    @Test
+    void currentUserAccessIndex_asViewer_containsOnlyDashboardsOfTheUsersRoles_withoutMetadataQueries() {
+        //Given
+        DashboardResource dashboardResource = createDashboardResource(true);
+        UserResource userResources = createUserResources(createViewerUser());
+        configureBaseMocks(userResources, dashboardResource);
+        given(metaInfoResourceService.findAllByModuleTypeAndKind(ModuleType.SUPERSET, ModuleResourceKind.HELLO_DATA_DASHBOARDS))
+                .willReturn(createMetaInfoResourceEntities(dashboardResource));
+
+        //When
+        DashboardAccessIndex accessIndex = dashboardService.currentUserAccessIndex();
+
+        //Then
+        assertThat(accessIndex.contains(instanceName, 2)).isTrue();
+        assertThat(accessIndex.contains(instanceName.toUpperCase(Locale.ROOT), 2)).isTrue();
+        assertThat(accessIndex.contains(instanceName, 1)).isFalse();
+        assertThat(accessIndex.contains("other-instance", 2)).isFalse();
+        assertThat(accessIndex.contains(null, 2)).isFalse();
+        verifyNoInteractions(contextRepository, dashboardMetadataRepository);
+    }
+
+    @Test
+    void assertCurrentUserMayAccess_dashboardWithoutMatchingRole_isForbidden() {
+        //Given
+        DashboardResource dashboardResource = createDashboardResource(true);
+        configureBaseMocks(createUserResources(createViewerUser()), dashboardResource);
+        given(metaInfoResourceService.findAllByModuleTypeAndKind(ModuleType.SUPERSET, ModuleResourceKind.HELLO_DATA_DASHBOARDS))
+                .willReturn(createMetaInfoResourceEntities(dashboardResource));
+
+        //When / Then
+        ResponseStatusException forbidden = assertThrows(ResponseStatusException.class, () -> dashboardService.assertCurrentUserMayAccess(instanceName, 1));
+        assertThat(forbidden.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        dashboardService.assertCurrentUserMayAccess(instanceName, 2);
     }
 
     @Test

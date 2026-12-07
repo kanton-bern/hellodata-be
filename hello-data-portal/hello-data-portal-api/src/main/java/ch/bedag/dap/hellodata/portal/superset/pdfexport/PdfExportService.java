@@ -28,7 +28,6 @@ package ch.bedag.dap.hellodata.portal.superset.pdfexport;
 
 import ch.bedag.dap.hellodata.commons.security.SecurityUtils;
 import ch.bedag.dap.hellodata.commons.sidecars.resources.v1.dashboard.screenshot.ChartScreenshotRequest.ChartSpec;
-import ch.bedag.dap.hellodata.portal.superset.service.DashboardService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
@@ -49,13 +48,15 @@ public class PdfExportService {
     private static final Duration SCREENSHOT_TIMEOUT = Duration.ofSeconds(120);
     private static final int SCREENSHOT_DPI = ReportTemplate.DEFAULT_SCREENSHOT_DPI;
 
-    private final DashboardService dashboardService;
+    private final ChartAccessGuard chartAccessGuard;
     private final ScreenshotClient screenshotClient;
     private final PdfRenderer pdfRenderer;
 
     /** Custom grid export designed in the Angular builder. */
     public byte[] exportCustom(PdfLayoutRequest request) {
-        dashboardService.assertCurrentUserMayAccess(request.instanceName(), request.dashboardId());
+        List<Long> requestedChartIds = request.items() == null ? List.of()
+                : request.items().stream().filter(PdfLayoutRequest.Item::isChart).map(PdfLayoutRequest.Item::chartId).distinct().toList();
+        chartAccessGuard.assertMayRenderCharts(request.instanceName(), request.dashboardId(), requestedChartIds);
         if (request.items() == null || request.items().isEmpty()) {
             throw new IllegalStateException("Layout has no cells to export");
         }
@@ -85,11 +86,12 @@ public class PdfExportService {
     /**
      * Single-chart screenshot for the builder's grid preview, sized to the cell's span so the preview
      * roughly matches how the chart will appear in the exported PDF. Rendered as the requesting user
-     * (their row-level-security filters apply) and gated on access to the owning dashboard. Reuses the
-     * same Superset screenshot cache as the export, so a preview also warms the export.
+     * (their row-level-security filters apply) and gated on access to the owning dashboard and on the
+     * chart being placed on it. Reuses the same Superset screenshot cache as the export, so a preview
+     * also warms the export.
      */
     public byte[] chartPreview(String instanceName, long dashboardId, long chartId, int cols, int rows, String templateId, boolean force) {
-        dashboardService.assertCurrentUserMayAccess(instanceName, dashboardId);
+        chartAccessGuard.assertMayRenderCharts(instanceName, dashboardId, List.of(chartId));
         ReportTemplate template = ReportTemplate.fromId(templateId);
         int c = LayoutGridPacker.clampCols(cols);
         int r = LayoutGridPacker.clampRowsToBand(0, rows);
