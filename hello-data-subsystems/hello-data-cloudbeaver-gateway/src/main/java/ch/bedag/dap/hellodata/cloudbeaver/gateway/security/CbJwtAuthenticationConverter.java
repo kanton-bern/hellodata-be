@@ -51,12 +51,12 @@ public class CbJwtAuthenticationConverter implements Converter<Jwt, Collection<G
     @Override
     public Collection<GrantedAuthority> convert(Jwt source) {
         String email = (String) source.getClaims().get("email");
-        log.info("--> converting jwt to authorities for user {} ...", email);
+        log.debug("--> converting jwt to authorities for user {} ...", email);
         if (email != null) {
             User u = userService.findOneWithPermissionsByEmail(email);
             if (u != null) {
                 Set<GrantedAuthority> authorities = u.getAuthorities().stream().map(SimpleGrantedAuthority::new).collect(Collectors.toSet());
-                log.info("\tloaded authorities {}", authorities);
+                log.debug("\tloaded authorities {}", authorities);
                 return authorities;
             }
         }

@@ -3,6 +3,9 @@ package ch.bedag.dap.hellodata.portal.superset.service;
 import ch.bedag.dap.hellodata.commons.metainfomodel.entity.HdContextEntity;
 import ch.bedag.dap.hellodata.commons.metainfomodel.repository.HdContextRepository;
 import ch.bedag.dap.hellodata.portal.superset.data.DashboardAccessDto;
+import ch.bedag.dap.hellodata.portal.user.service.UserService;
+import ch.bedag.dap.hellodata.portalcommon.role.entity.relation.UserContextRoleEntity;
+import ch.bedag.dap.hellodata.commons.security.SecurityUtils;
 import ch.bedag.dap.hellodata.portalcommon.dashboard_access.entity.DashboardAccessEntity;
 import ch.bedag.dap.hellodata.portalcommon.dashboard_access.repository.DashboardAccessRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Log4j2
 @Service
@@ -22,14 +27,18 @@ public class DashboardAccessService {
 
     private final DashboardAccessRepository dashboardAccessRepository;
     private final HdContextRepository hdContextRepository;
+    private final UserService userService;
 
     @Transactional(readOnly = true)
     public Page<DashboardAccessDto> findDashboardAccess(String contextKey, Pageable pageable, String search) {
         Page<DashboardAccessEntity> allByContextKeyPageable;
         if (StringUtils.isNotBlank(contextKey)) {
+            userService.validateUserHasAccessToContext(contextKey, "User doesn't have permissions to view the dashboard access of this data domain");
             allByContextKeyPageable = fetchByContextKey(contextKey, pageable, search);
-        } else {
+        } else if (SecurityUtils.isSuperuser()) {
             allByContextKeyPageable = fetchAll(pageable, search);
+        } else {
+            allByContextKeyPageable = fetchInCurrentUserContexts(pageable, search);
         }
         List<HdContextEntity> allContexts = hdContextRepository.findAll();
 
@@ -64,6 +73,20 @@ public class DashboardAccessService {
             allByContextKeyPageable = dashboardAccessRepository.findAll(pageable);
         }
         return allByContextKeyPageable;
+    }
+
+    /** No data domain selected: a non-superuser only sees the data domains they have a role in. */
+    private Page<DashboardAccessEntity> fetchInCurrentUserContexts(Pageable pageable, String search) {
+        Set<String> contextKeys = userService.getCurrentUserDataDomainRolesWithoutNone().stream()
+                .map(UserContextRoleEntity::getContextKey)
+                .collect(Collectors.toSet());
+        if (contextKeys.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        if (StringUtils.isNotBlank(search)) {
+            return dashboardAccessRepository.findAllInContexts(pageable, contextKeys, search);
+        }
+        return dashboardAccessRepository.findAllByContextKeyIn(pageable, contextKeys);
     }
 
     private Page<DashboardAccessEntity> fetchByContextKey(String contextKey, Pageable pageable, String search) {
