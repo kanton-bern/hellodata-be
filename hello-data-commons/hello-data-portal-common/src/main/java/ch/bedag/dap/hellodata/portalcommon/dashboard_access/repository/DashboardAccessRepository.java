@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,6 +19,8 @@ public interface DashboardAccessRepository extends JpaRepository<DashboardAccess
     Optional<DashboardAccessEntity> findByContextKeyAndDttm(String contextKey, OffsetDateTime dttm);
 
     Page<DashboardAccessEntity> findAllByContextKey(Pageable pageable, String contextKey);
+
+    Page<DashboardAccessEntity> findAllByContextKeyIn(Pageable pageable, Collection<String> contextKeys);
 
     @Query(value = "SELECT da FROM dashboard_access da WHERE " +
             "da.contextKey = :contextKey " +
@@ -33,6 +36,14 @@ public interface DashboardAccessRepository extends JpaRepository<DashboardAccess
             "OR LOWER(CAST(da.dashboardSlug as string)) LIKE LOWER(CONCAT('%', :search, '%')) " +
             "OR LOWER(da.dashboardTitle) LIKE LOWER(CONCAT('%', :search, '%')) ")
     Page<DashboardAccessEntity> findAll(Pageable pageable, @Param("search") String search);
+
+    @Query(value = "SELECT da FROM dashboard_access da WHERE " +
+            "da.contextKey IN :contextKeys " +
+            "AND (LOWER(da.username) LIKE LOWER(CONCAT('%', :search, '%')) " +
+            "OR LOWER(da.userFullname) LIKE LOWER(CONCAT('%', :search, '%')) " +
+            "OR LOWER(CAST(da.dashboardSlug as string)) LIKE LOWER(CONCAT('%', :search, '%')) " +
+            "OR LOWER(da.dashboardTitle) LIKE LOWER(CONCAT('%', :search, '%'))) ")
+    Page<DashboardAccessEntity> findAllInContexts(Pageable pageable, @Param("contextKeys") Collection<String> contextKeys, @Param("search") String search);
 
     Optional<DashboardAccessEntity> findFirstByContextKeyOrderByDttmDesc(String contextKey);
 
