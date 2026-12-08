@@ -44,6 +44,30 @@ filtered to the selected data domain.
 
 ![](../images/portal-domain-switcher.png)
 
+If you have access to only one data domain, it is selected for you: the top bar shows its name instead of the drop-down,
+and there is no `All Data Domains` entry.
+
+The portal remembers your selected data domain on this device until you log out. After a logout, or when a different
+user logs in on the same browser, the selection starts again from `All Data Domains` (or your only data domain).
+
+#### Login and logout
+
+**Login not possible.** If the portal cannot reach the login service (Keycloak), it shows a **Login not possible** page
+instead of an empty screen. The page tells you whether the login service could not be reached at all (check your
+internet or VPN connection) or refused the connection from your device or browser (usually a firewall or a security
+policy of your organisation). Use:
+
+- **Retry login** to try again,
+- **Open login service** to open the login service directly and see its exact error message,
+- **Copy support information** to copy the details (time, portal and login service URLs, result, browser) that your
+  helpdesk needs. Send them together with a screenshot of the error.
+
+**No data domain yet.** If you can log in but have no permission for any data domain yet, the home page shows a message
+with the e-mail addresses of the business domain administrators you can contact to get access.
+
+**Logout.** Logging out of the portal, or a portal session that expires, also ends your sessions in the tools you opened
+from the portal (Airflow, SFTPGo and every JupyterHub of yours), so the next user of the same browser does not get them.
+
 ### Dashboards
 
 The **Dashboards** entry in the sidebar is the most important one. Hovering over it reveals the **Dashboard List**, the
@@ -56,6 +80,47 @@ details or open it in a new tab.
 
 The overview of your dashboards is also available directly on the home page (see the **Dashboards** and
 **External dashboards** panels in the [portal entry page](#portal)).
+
+Dashboards and the **Open Superset** link open Superset in the language you selected in the portal.
+
+#### PDF Export
+
+With **PDF export** (in the **Dashboards** menu) you put the charts of a dashboard on pages and download them as a PDF
+in the corporate design. It is available to every user who can see at least one dashboard.
+
+![](../images/portal-pdf-export.png)
+
+1. Choose the **Dashboard**. Its charts appear in the **Charts** list on the left. The dashboard name is the default
+   title of the PDF; change it in **PDF title** if needed.
+2. Choose the **Template**: **Portrait** or **Landscape** (A4).
+3. Drag charts from the **Charts** list onto the grid of the page. Each page has a 4 x 4 grid; a chart takes the largest
+   free slot it fits in. Each chart tile shows a live preview, which you can refresh with the latest data or remove.
+4. Drag a **Text block** onto the grid to add your own text. Click its edit icon to write it with a simple toolbar (bold,
+   italic, heading, bullet and numbered lists). A warning on the tile tells you when the text is too long and would be
+   cut off in the PDF.
+5. Use **Add page** and **Remove page** to work with several pages, and the page numbers to switch between them.
+6. Tick **Fresh data** to render the charts with the latest data (slower).
+7. Click **Export PDF**. The button is enabled once all chart previews have loaded, and the PDF is downloaded to your
+   computer.
+
+The charts are rendered with your own permissions, so the PDF contains only the data you are allowed to see.
+
+**Clear** starts an empty export.
+
+#### PDF Layouts
+
+A layout saves the arrangement of an export (pages, charts, text blocks, template and title) so you can export the same
+report again later.
+
+- On the **PDF export** page, click **Save as layout** and give it a **Layout name**. To reuse a layout, pick it in
+  **Saved layout**; this replaces the current pages (the portal asks first if you have unsaved changes). If you change
+  the pages after loading a layout, your changes apply to this export only, and the saved layout stays as it is.
+- The **PDF layouts** page (also reachable with **Manage layouts**) lists the layouts. There you can create, edit and
+  delete them, or open one with **Use for PDF export**.
+
+A layout belongs to one dashboard of one data domain. Everyone who has access to that dashboard sees its layouts and can
+use, change or delete them. The layout name must be unique per dashboard. If a chart was removed from the dashboard, it is
+dropped from the layout when you load it.
 
 ### Lineage
 
@@ -136,6 +201,32 @@ the latest runs and their status (successful, failed, etc.).
 
 ![](../images/1068204596.png)
 ![](../images/1068204607.png)
+
+##### Airflow 3
+
+If your business domain also runs Airflow 3, the **Data Eng.** menu has a second entry, **Orchestration (Airflow3)**,
+next to **Orchestration** (Airflow 2). It appears only when an Airflow 3 instance is connected. Both open the Airflow UI
+inside the portal, signed in with your portal user.
+
+- On the Airflow 3 page, **Show Airflow menu** / **Hide Airflow menu** shows or hides the native Airflow navigation on
+  the left. It is hidden by default to give the DAGs more room.
+- Your portal permissions are applied each time you open Airflow 3, so role changes take effect on the next open.
+- Wherever the portal lists DAGs (the data pipelines in the sidebar, the workspaces page), an **AF2** or **AF3** label
+  shows which Airflow runs the DAG, and its link opens the matching Airflow.
+
+##### Data pipelines in the sidebar
+
+The sidebar lists the data pipelines (DAGs) of your data domains. By default it shows only DAGs with the tag `PROD`, so
+development DAGs do not show up. Administrators configure this in the portal API:
+
+| Property | Environment variable | Default | Meaning |
+|----------|----------------------|---------|---------|
+| `hello-data.pipelines.tag-filter.enabled` | `PIPELINES_TAG_FILTER_ENABLED` | `true` | `false` shows all DAGs. |
+| `hello-data.pipelines.tag-filter.visible-tags` | `PIPELINES_TAG_FILTER_VISIBLE_TAGS` | `PROD` | Comma-separated. Only DAGs with one of these tags are shown. Empty shows every DAG that is not hidden. |
+| `hello-data.pipelines.tag-filter.hidden-tags` | `PIPELINES_TAG_FILTER_HIDDEN_TAGS` | empty | Comma-separated. DAGs with one of these tags are never shown, e.g. `DEV`. |
+
+Tags are compared without regard to case. Hidden tags win over visible tags, and a DAG without tags is not shown while
+`visible-tags` is set.
 
 ##### Helper Library for Scheduling Jobs on Kubernetes
 
@@ -434,6 +525,9 @@ create the user and continue to the permission assignment.
 The **Synchronize Users** button reconciles the portal users with the identity provider (Keycloak) and the connected
 subsystems.
 
+You rarely need it: the portal also synchronizes the users by itself every hour, and shortly after a subsystem or a data
+domain reports that its roles are ready (for example after a new Superset or Airflow instance starts).
+
 ##### Changing permissions
 
 In the *Users* table you can search for a user and use the action icons on the right of each row to edit the user,
@@ -510,6 +604,21 @@ another. Each data domain has its own **Export** / **Import** controls and a tab
 transfer, together with their metadata (business process, department, professional responsibility, data analyst).
 
 ![](../images/portal-dashboard-import-export.png)
+
+The export is a `.zip` file with the dashboards and their charts and datasets, including the SQL of the datasets.
+
+To import, click **Import** in the table of the target data domain and upload the `.zip` file.
+
+- The datasets are always connected to the database of the target data domain, whatever database they used in the
+  source data domain.
+- Dashboards, charts and datasets that already exist are updated in place, so their links (and the links of dashboard
+  comments) keep working.
+- **Remove orphaned charts and datasets**: tick it if the new version of a dashboard no longer has some of its charts.
+  The import then deletes the charts that are not in the imported version, and the datasets that no other chart uses.
+  Charts that other dashboards also use are never deleted. The portal asks you to confirm this, and we recommend to
+  **Export** the current dashboard first as a backup. If the import fails, the previous dashboard is restored.
+
+![](../images/portal-dashboard-import-prune.png)
 
 ### Monitoring
 

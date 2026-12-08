@@ -5,6 +5,19 @@ the [releases page](https://github.com/kanton-bern/hellodata-be/releases).
 
 ## Documentation changes:
 
+## 2026-12-08 Features up to 1.7.3
+
+- Added [PDF export and PDF layouts](../manuals/user-manual.md#pdf-export) of dashboards.
+- Added [Airflow 3](../manuals/user-manual.md#airflow-3) and the
+  [data pipelines tag filter](../manuals/user-manual.md#data-pipelines-in-the-sidebar) to the user manual.
+- Added the import options to [Dashboard Import / Export](../manuals/user-manual.md#dashboard-import-export).
+- Added [Login and logout](../manuals/user-manual.md#login-and-logout): the login not possible page, the support
+  contacts for users without a data domain and the logout of the opened tools.
+- Updated the [data domain selection](../manuals/user-manual.md#business-data-domain) and the
+  [automatic user synchronization](../manuals/user-manual.md#synchronizing-users).
+- Updated the [data stack](../architecture/data-stack.md): Airflow 2 and 3, the DAG and dbt docs storage paths and
+  Superset 6.1.
+
 ## 2026-03-31 Updated documentation
 
 - Updated [user manual](../manuals/user-manual.md).
