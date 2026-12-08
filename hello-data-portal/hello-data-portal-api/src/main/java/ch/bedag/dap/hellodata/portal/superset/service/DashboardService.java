@@ -47,6 +47,7 @@ import ch.bedag.dap.hellodata.portal.superset.data.SupersetDashboardWithMetadata
 import ch.bedag.dap.hellodata.portal.superset.data.UpdateSupersetDashboardMetadataDto;
 import ch.bedag.dap.hellodata.portal.superset.entity.DashboardMetadataEntity;
 import ch.bedag.dap.hellodata.portal.superset.repository.DashboardMetadataRepository;
+import ch.bedag.dap.hellodata.portal.user.service.UserService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.nats.client.Connection;
@@ -82,6 +83,7 @@ public class DashboardService {
     private final Connection connection;
     private final ObjectMapper objectMapper;
     private final DashboardCommentService dashboardCommentService;
+    private final UserService userService;
 
     @Transactional(readOnly = true)
     public Set<SupersetDashboardDto> fetchMyDashboards() {
@@ -221,6 +223,7 @@ public class DashboardService {
     }
 
     public void uploadDashboardsFile(MultipartFile file, String contextKey, boolean prune) {
+        userService.validateUserHasAccessToContext(contextKey, "User doesn't have permissions to import dashboards into this data domain");
         try (InputStream inputStream = file.getInputStream()) {
             String fileName = file.getName();
 

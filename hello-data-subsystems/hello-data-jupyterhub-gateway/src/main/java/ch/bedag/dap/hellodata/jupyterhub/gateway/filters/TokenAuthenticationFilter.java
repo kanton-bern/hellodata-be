@@ -40,7 +40,6 @@ import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * This filter is used to propagate the auth.access_token cookie internally to the spring-cloud-gateway security filter as an Auth Header.
@@ -59,12 +58,9 @@ public class TokenAuthenticationFilter implements WebFilter {
             return chain.filter(exchange);
         }
 
-        log.info("\n\n-->TokenAuthenticationFilter");
-        log.info("\t--->Requested URI Path: \n\t{}", path);
-        log.info("\t--->existing cookies: \n\t{}",
-                new ArrayList<>(exchange.getRequest().getCookies().entrySet()).stream()
-                        .map(stringListEntry -> "\n\t" + stringListEntry.getValue() + "\n")
-                        .collect(Collectors.toList()));
+        log.debug("\n\n-->TokenAuthenticationFilter");
+        log.debug("\t--->Requested URI Path: \n\t{}", path);
+        log.debug("\t--->existing cookie names: {}", new ArrayList<>(exchange.getRequest().getCookies().keySet()));
 
         MultiValueMap<String, HttpCookie> cookies = exchange.getRequest().getCookies();
         HttpHeaders headers = exchange.getRequest().getHeaders();
@@ -85,9 +81,7 @@ public class TokenAuthenticationFilter implements WebFilter {
             }
         }).build();
 
-        log.info("\t--->Added headers: {}", new ArrayList<>(request.getHeaders().asMultiValueMap().entrySet()).stream()
-                .map(entry -> "\n\t" + entry.getKey() + ": " + entry.getValue() + "\n")
-                .collect(Collectors.toList()));
+        log.debug("\t--->Added headers: {}", HeaderMasking.mask(request.getHeaders()));
 
         return chain.filter(exchange.mutate().request(request).build());
     }

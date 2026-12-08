@@ -36,8 +36,6 @@ import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 
-import java.util.ArrayList;
-
 public class WebFluxLogFilter implements WebFilter, Ordered {
     final Logger log = LoggerFactory.getLogger(WebFluxLogFilter.class);
 
@@ -49,23 +47,19 @@ public class WebFluxLogFilter implements WebFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         return chain.filter(exchange).doOnEach(signal -> {
-            if (signal.isOnComplete() || signal.isOnError()) {
+            if ((signal.isOnComplete() || signal.isOnError()) && log.isDebugEnabled()) {
                 try {
-                    log.info("\n:: Request Log ::");
-                    log.info("Request id: {}", exchange.getRequest().getId());
-                    log.info("Ip: {}", exchange.getRequest().getRemoteAddress());
-                    log.info("Method: {}", exchange.getRequest().getMethod());
-                    log.info("Path: {}", exchange.getRequest().getURI());
-                    // Use ArrayList copy to avoid ConcurrentModificationException / FixedNodeBuilder
+                    log.debug("\n:: Request Log ::");
+                    log.debug("Request id: {}", exchange.getRequest().getId());
+                    log.debug("Ip: {}", exchange.getRequest().getRemoteAddress());
+                    log.debug("Method: {}", exchange.getRequest().getMethod());
+                    log.debug("Path: {}", exchange.getRequest().getURI());
+                    // HeaderMasking copies the headers into a new list to avoid ConcurrentModificationException / FixedNodeBuilder
                     // crash during WebSocket upgrade when headers are modified concurrently
-                    log.info("Request Headers: {}", new ArrayList<>(exchange.getRequest()
-                            .getHeaders()
-                            .asMultiValueMap().entrySet()));
-                    log.info("Response: {}", exchange.getResponse().getStatusCode());
-                    log.info("Response Headers: {}", new ArrayList<>(exchange.getResponse()
-                            .getHeaders()
-                            .asMultiValueMap().entrySet()));
-                    log.info("\n:: End Request Log ::");
+                    log.debug("Request Headers: {}", HeaderMasking.mask(exchange.getRequest().getHeaders()));
+                    log.debug("Response: {}", exchange.getResponse().getStatusCode());
+                    log.debug("Response Headers: {}", HeaderMasking.mask(exchange.getResponse().getHeaders()));
+                    log.debug("\n:: End Request Log ::");
                 } catch (Exception e) {
                     log.warn("Could not log request/response details: {}", e.getMessage());
                 }
