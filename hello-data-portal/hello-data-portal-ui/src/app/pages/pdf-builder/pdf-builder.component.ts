@@ -64,7 +64,7 @@ import {
   PdfTemplate,
   PdfTemplateRef
 } from "../../store/pdf-export/pdf-export.model";
-import {chartImageHeight, collapseWhitespace, fitCanvas} from "./pdf-canvas";
+import {chartImageHeight, collapseWhitespace, fitCanvas, normalizeSpaces} from "./pdf-canvas";
 import {ClipWatchDirective} from "./clip-watch.directive";
 
 /** What a cell renders. Markdown from the dashboard is read-only; text blocks dropped from
@@ -614,8 +614,9 @@ export class PdfBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   saveEditor(): void {
-    // getSemanticHTML gives real <ul>/<ol> lists instead of Quill's internal <ol data-list> markup.
-    const html = this.quill?.getSemanticHTML?.() ?? this.editingText();
+    // getSemanticHTML gives real <ul>/<ol> lists instead of Quill's internal <ol data-list> markup,
+    // but writes every space as &nbsp;, which would keep the text from wrapping.
+    const html = normalizeSpaces(this.quill?.getSemanticHTML?.() ?? this.editingText());
     const empty = isRichTextEmpty(html);
     if (this.editingCell && empty && this.editingCell === this.pendingDrop) {
       this.closeEditor();   // saving nothing into a just-dropped tile removes it
@@ -654,7 +655,7 @@ export class PdfBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Rendered preview of a text cell, so the canvas shows the formatting the exported PDF will have
    *  and breaks its lines where the PDF does. */
   textHtml(cell: Cell): string {
-    return collapseWhitespace(cell.html ? sanitizeRichText(cell.html) : markdownToHtml(cell.markdown));
+    return collapseWhitespace(cell.html ? sanitizeRichText(normalizeSpaces(cell.html)) : markdownToHtml(cell.markdown));
   }
 
   closeEditor(): void {
