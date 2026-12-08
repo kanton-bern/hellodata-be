@@ -88,7 +88,7 @@ const BLOCK_TAGS = new Set(['P', 'DIV', 'LI', 'UL', 'OL', 'H1', 'H2', 'H3', 'BLO
  * canvas nor in the PDF. Also applied when rendering, for text blocks saved before this fix.
  */
 export function normalizeSpaces(html: string): string {
-  return html.replace(/&nbsp;| /g, ' ');
+  return html.replace(/&nbsp;|\u00a0/g, ' ');
 }
 
 /**
