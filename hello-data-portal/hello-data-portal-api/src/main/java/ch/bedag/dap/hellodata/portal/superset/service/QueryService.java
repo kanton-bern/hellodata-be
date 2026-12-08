@@ -1,6 +1,7 @@
 package ch.bedag.dap.hellodata.portal.superset.service;
 
 import ch.bedag.dap.hellodata.portal.superset.data.SupersetQueryDto;
+import ch.bedag.dap.hellodata.portal.user.service.UserService;
 import ch.bedag.dap.hellodata.portalcommon.query.entity.QueryEntity;
 import ch.bedag.dap.hellodata.portalcommon.query.repository.QueryRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,16 +18,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class QueryService {
 
     private final QueryRepository queryRepository;
+    private final UserService userService;
 
     @Transactional(readOnly = true)
     public Page<SupersetQueryDto> findQueries(String contextKey, Pageable pageable, String search) {
+        userService.validateUserHasAccessToContext(contextKey, "User doesn't have permissions to view the queries of this data domain");
         Page<QueryEntity> allByContextKeyPageable;
         if (StringUtils.isNotBlank(search)) {
             allByContextKeyPageable = queryRepository.findAll(pageable, contextKey, search);
         } else {
             allByContextKeyPageable = queryRepository.findAllByContextKey(pageable, contextKey);
         }
-        log.info("Fetched queries {} for contextKey: {} and search: {}", allByContextKeyPageable, contextKey, search);
+        log.debug("Fetched {} queries for contextKey: {}", allByContextKeyPageable.getNumberOfElements(), contextKey);
         return allByContextKeyPageable.map(queryEntity -> {
             SupersetQueryDto dto = new SupersetQueryDto();
             dto.setContextKey(queryEntity.getContextKey());

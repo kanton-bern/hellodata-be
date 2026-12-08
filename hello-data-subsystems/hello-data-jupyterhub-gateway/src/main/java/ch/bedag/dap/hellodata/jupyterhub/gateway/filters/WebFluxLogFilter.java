@@ -47,20 +47,16 @@ public class WebFluxLogFilter implements WebFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         return chain.filter(exchange).doOnEach(signal -> {
-            if (signal.isOnComplete() || signal.isOnError()) {
-                log.info("\n:: Request Log ::");
-                log.info("Request id: {}", exchange.getRequest().getId());
-                log.info("Ip: {}", exchange.getRequest().getRemoteAddress());
-                log.info("Method: {}", exchange.getRequest().getMethod());
-                log.info("Path: {}", exchange.getRequest().getURI());
-                log.info("Request Headers: {}", new java.util.ArrayList<>(exchange.getRequest()
-                        .getHeaders()
-                        .headerSet()));
-                log.info("Response: {}", exchange.getResponse().getStatusCode());
-                log.info("Response Headers: {}", new java.util.ArrayList<>(exchange.getResponse()
-                        .getHeaders()
-                        .headerSet()));
-                log.info("\n:: End Request Log ::");
+            if ((signal.isOnComplete() || signal.isOnError()) && log.isDebugEnabled()) {
+                log.debug("\n:: Request Log ::");
+                log.debug("Request id: {}", exchange.getRequest().getId());
+                log.debug("Ip: {}", exchange.getRequest().getRemoteAddress());
+                log.debug("Method: {}", exchange.getRequest().getMethod());
+                log.debug("Path: {}", exchange.getRequest().getURI());
+                log.debug("Request Headers: {}", HeaderMasking.mask(exchange.getRequest().getHeaders()));
+                log.debug("Response: {}", exchange.getResponse().getStatusCode());
+                log.debug("Response Headers: {}", HeaderMasking.mask(exchange.getResponse().getHeaders()));
+                log.debug("\n:: End Request Log ::");
             }
         });
     }

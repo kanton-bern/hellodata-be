@@ -170,4 +170,3 @@ logging:
     reactor.netty.http.server: INFO
     reactor.netty.http.client: DEBUG
     org.springframework.web.filter.CommonsRequestLoggingFilter: INFO
-    ch.bedag.dap.hellodata.cloudbeaver.gateway.filters: DEBUG
