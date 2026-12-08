@@ -149,4 +149,11 @@ class LayoutGridPackerTest {
         assertTrue(html.contains("<ul><li>one</li></ul>"), html);
         assertFalse(html.contains("script") || html.contains("img") || html.contains("onclick") || html.contains("javascript"), html);
     }
+
+    /** The editor writes every space as a non-breaking space; the PDF gets normal spaces so the text wraps. */
+    @Test
+    void richTextNonBreakingSpacesBecomeNormalSpaces() {
+        String html = LayoutGridPacker.sanitizeRichText("<h2>Weather&nbsp;report</h2><p>Monthly&nbsp;overview of\u00a0<strong>the&nbsp;data</strong></p>");
+        assertEquals("<h2>Weather report</h2><p>Monthly overview of <strong>the data</strong></p>", html);
+    }
 }
