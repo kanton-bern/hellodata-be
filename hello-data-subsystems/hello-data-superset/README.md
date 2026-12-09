@@ -2,7 +2,7 @@
 
 ## What's the difference to the official superset docker image?
 
-- Base image: `bedag/hellodata-superset:6-1-HD-rc1` (HelloDATA fork of Apache Superset 6.1, built from the `6.1-HD.rc1` branch of the superset-fork repo)
+- Base image: `bedag/hellodata-superset:6.1.0-hd.1` (HelloDATA fork of Apache Superset 6.1.0, built from the `6.1.0-hd.1` release tag of the superset-fork repo)
 - Added `firefox/geckodriver` to be able to create dashboard screenshots and send reports
 - Added `flower` to monitor the celery cluster.
 - Added custom database drivers
