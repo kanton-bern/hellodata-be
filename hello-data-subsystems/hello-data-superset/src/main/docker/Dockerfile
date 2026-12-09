@@ -25,7 +25,7 @@
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
-FROM bedag/hellodata-superset:6-1-HD-rc1
+FROM bedag/hellodata-superset:6.1.0-hd.1
 
 # geckodriver 0.37.1 matches firefox-esr 140.* (0.34.0 logged a version-mismatch warning on every
 # chart screenshot render — see HELLODATA-4110). Bump when the bundled firefox-esr major changes.
