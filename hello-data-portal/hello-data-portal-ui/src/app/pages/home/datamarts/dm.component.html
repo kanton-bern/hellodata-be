@@ -24,7 +24,7 @@
     </tr>
   </ng-template>
   <ng-template let-datamart pTemplate="body">
-    <tr class="cursor-pointer" (click)="onRowNavigate()" (keydown.enter)="onRowNavigate()">
+    <tr class="cursor-pointer" (click)="onRowNavigate(datamart.data?.key)" (keydown.enter)="onRowNavigate(datamart.data?.key)">
       <td>
         <div class="flex items-center gap-1">
           <i [ngClass]="icons.CONTENT_DATAMART.class"></i>

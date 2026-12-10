@@ -40,8 +40,9 @@ public enum WidgetType {
     FAQ(WidgetCategory.HELP, null, false),
     DOCUMENTATION(WidgetCategory.HELP, null, false),
     FAVOURITES(WidgetCategory.PERSONAL, null, false),
-    RECENT(WidgetCategory.PERSONAL, "DASHBOARDS", false),
-    PIPELINE_STATUS(WidgetCategory.DATA_STATUS, null, false),
+    /** Dashboards need DASHBOARDS, but data marts, lineage and documentation show up too, each filtered by its own permission. */
+    RECENT(WidgetCategory.PERSONAL, null, false),
+    PIPELINE_STATUS(WidgetCategory.DATA_STATUS, "DATA_ENG", false),
     /** A pinned chart (US-02). Added by pinning a chart, not from the catalogue, and may appear several times. */
     CHART(WidgetCategory.CHARTS, "DASHBOARDS", false);
 

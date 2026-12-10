@@ -1,7 +1,7 @@
 <div class="widget">
   <h5 class="widget-title">{{ '@Favourites' | transloco }}</h5>
   @if (items().length === 0) {
-    <p class="widget-empty" data-testid="favourites-empty">{{ '@Favourites empty' | transloco }}</p>
+    <p class="widget-empty" data-testid="favourites-empty">{{ (filteredOut() ? '@Favourites empty in domain' : '@Favourites empty') | transloco }}</p>
   } @else {
     <ul class="widget-list" data-testid="favourites-list">
       @for (item of items(); track item.favourite.id; let i = $index, first = $first, last = $last) {

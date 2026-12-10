@@ -36,6 +36,9 @@ export function lineageLink(contextKey: string, projectName: string, path: strin
 
 export const DATA_MARTS_LINK = '/embedded-dm-viewer';
 
+/** Navigation state key with the data domain of the data mart the user opened; the viewer records it as recently used. */
+export const DATA_MART_STATE_KEY = 'dataMartContextKey';
+
 export function externalUrl(url: string): string {
   return url && !url.startsWith('http') ? 'https://' + url : url;
 }

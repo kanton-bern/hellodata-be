@@ -104,6 +104,13 @@ public class HomescreenController {
         homescreenService.reorderFavourites(orderedIds);
     }
 
+    /** Records that the user opened a data mart, lineage project or documentation; dashboards come from the Superset access log. */
+    @PostMapping("/recent")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void recordRecent(@Valid @RequestBody RecentVisitRequest request) {
+        homescreenService.recordRecent(request);
+    }
+
     @DeleteMapping("/recent")
     public HomescreenSettings clearRecents() {
         return homescreenService.clearRecents();

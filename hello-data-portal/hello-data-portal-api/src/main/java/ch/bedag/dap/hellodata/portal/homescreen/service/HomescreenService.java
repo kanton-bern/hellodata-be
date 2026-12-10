@@ -30,8 +30,10 @@ import ch.bedag.dap.hellodata.commons.security.SecurityUtils;
 import ch.bedag.dap.hellodata.portal.homescreen.data.*;
 import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenFavouriteEntity;
 import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenLayoutEntity;
+import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenRecentItemEntity;
 import ch.bedag.dap.hellodata.portal.homescreen.repository.HomescreenFavouriteRepository;
 import ch.bedag.dap.hellodata.portal.homescreen.repository.HomescreenLayoutRepository;
+import ch.bedag.dap.hellodata.portal.homescreen.repository.HomescreenRecentItemRepository;
 import ch.bedag.dap.hellodata.portal.homescreen.repository.HomescreenRecentRepository;
 import ch.bedag.dap.hellodata.portal.superset.pdfexport.ChartAccessGuard;
 import ch.bedag.dap.hellodata.portalcommon.dashboard_access.entity.DashboardAccessEntity;
@@ -48,12 +50,13 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Personal homescreen: layout (US-04..07, US-14), favourites (US-01) and recently used dashboards (US-09).
+ * Personal homescreen: layout (US-04..07, US-14), favourites (US-01) and recently used dashboards and portal pages (US-09).
  * All data is scoped to the authenticated user; every read is filtered through {@link HomescreenAccess}.
  */
 @Log4j2
@@ -63,10 +66,16 @@ public class HomescreenService {
     static final int MAX_FAVOURITES = 100;
     static final int MAX_RECENTS = 10;
     static final Duration RECENT_WINDOW = Duration.ofDays(90);
+    /** Portal pages kept per user; older visits are deleted when a new one is recorded. */
+    static final int MAX_STORED_RECENT_ITEMS = 50;
+    /** Dashboards come from the Superset access log, not from {@link #recordRecent}. */
+    private static final Set<FavouriteItemType> RECORDABLE_RECENT_TYPES = EnumSet.of(FavouriteItemType.DATA_MART, FavouriteItemType.LINEAGE,
+            FavouriteItemType.DOCUMENTATION);
 
     private final HomescreenLayoutRepository layoutRepository;
     private final HomescreenFavouriteRepository favouriteRepository;
     private final HomescreenRecentRepository recentRepository;
+    private final HomescreenRecentItemRepository recentItemRepository;
     private final HomescreenAccessFactory accessFactory;
     private final ChartAccessGuard chartAccessGuard;
     private final ChartScreenshotAvailability screenshotAvailability;
@@ -75,11 +84,12 @@ public class HomescreenService {
     private final Clock clock;
 
     public HomescreenService(HomescreenLayoutRepository layoutRepository, HomescreenFavouriteRepository favouriteRepository, HomescreenRecentRepository recentRepository,
-                             HomescreenAccessFactory accessFactory, ChartAccessGuard chartAccessGuard, ChartScreenshotAvailability screenshotAvailability,
+                             HomescreenRecentItemRepository recentItemRepository, HomescreenAccessFactory accessFactory, ChartAccessGuard chartAccessGuard, ChartScreenshotAvailability screenshotAvailability,
                              ObjectMapper objectMapper, Optional<Clock> clock) {
         this.layoutRepository = layoutRepository;
         this.favouriteRepository = favouriteRepository;
         this.recentRepository = recentRepository;
+        this.recentItemRepository = recentItemRepository;
         this.accessFactory = accessFactory;
         this.chartAccessGuard = chartAccessGuard;
         this.screenshotAvailability = screenshotAvailability;
@@ -241,9 +251,36 @@ public class HomescreenService {
         }
     }
 
-    /** Hides the access history up to now (US-09). The shared dashboard_access log itself is never deleted. */
+    /**
+     * Records that the user opened a data mart, lineage project or documentation (US-09). Nothing is stored when
+     * the user turned "recently used" off or may not see the item.
+     */
+    @Transactional
+    public void recordRecent(RecentVisitRequest request) {
+        if (!RECORDABLE_RECENT_TYPES.contains(request.type())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only data marts, lineage and documentation are recorded; dashboards come from the access log");
+        }
+        UUID userId = SecurityUtils.getCurrentUserId();
+        HomescreenSettings settings = layoutRepository.findByUserId(userId).map(this::readSettings).orElse(HomescreenSettings.defaults());
+        if (settings.recentOptOut()) {
+            return;
+        }
+        HomescreenAccess access = accessFactory.forCurrentUser();
+        if (!access.maySee(request.type(), request.contextKey(), null, request.refId())) {
+            return;
+        }
+        recentItemRepository.upsert(UUID.randomUUID(), userId, request.type().name(), request.contextKey(), request.refId(), request.title(),
+                OffsetDateTime.ofInstant(Instant.now(clock), ZoneOffset.UTC), SecurityUtils.getCurrentUsername());
+        recentItemRepository.deleteAllButNewest(userId, MAX_STORED_RECENT_ITEMS);
+    }
+
+    /**
+     * Hides the access history up to now (US-09) and deletes the recorded portal pages. The shared dashboard_access
+     * log itself is never deleted.
+     */
     @Transactional
     public HomescreenSettings clearRecents() {
+        recentItemRepository.deleteAllByUserId(SecurityUtils.getCurrentUserId());
         return updateSettings(current -> new HomescreenSettings(current.recentOptOut(), Instant.now(clock)));
     }
 
@@ -289,11 +326,22 @@ public class HomescreenService {
         if (settings.recentClearedAt() != null && settings.recentClearedAt().isAfter(since)) {
             since = settings.recentClearedAt();
         }
-        List<DashboardAccessEntity> latest = recentRepository.findLatestPerDashboard(SecurityUtils.getCurrentUserEmail(), since.atOffset(ZoneOffset.UTC), MAX_RECENTS * 3);
-        return latest.stream()
+        OffsetDateTime sinceUtc = since.atOffset(ZoneOffset.UTC);
+        List<DashboardAccessEntity> latest = recentRepository.findLatestPerDashboard(SecurityUtils.getCurrentUserEmail(), sinceUtc, MAX_RECENTS * 3);
+        List<RecentItemDto> dashboards = latest.stream()
                 .filter(a -> a.getDashboardId() != null && access.dashboards().containsInContext(a.getContextKey(), a.getDashboardId()))
                 .limit(MAX_RECENTS)
-                .map(a -> new RecentItemDto(a.getContextKey(), a.getDashboardId(), a.getDashboardTitle(), a.getDashboardSlug(), a.getDttm()))
+                .map(a -> RecentItemDto.dashboard(a.getContextKey(), a.getDashboardId(), a.getDashboardTitle(), a.getDashboardSlug(), a.getDttm()))
+                .toList();
+        List<RecentItemDto> portalItems = recentItemRepository.findAllByUserIdAndLastAccessedAfterOrderByLastAccessedDesc(SecurityUtils.getCurrentUserId(), sinceUtc)
+                .stream()
+                .filter(r -> access.maySee(r.getItemType(), r.getContextKey(), null, r.getRefId()))
+                .limit(MAX_RECENTS)
+                .map(HomescreenService::toDto)
+                .toList();
+        return java.util.stream.Stream.concat(dashboards.stream(), portalItems.stream())
+                .sorted(Comparator.comparing(RecentItemDto::lastAccessed, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(MAX_RECENTS)
                 .toList();
     }
 
@@ -328,6 +376,10 @@ public class HomescreenService {
 
     private static FavouriteDto toDto(HomescreenFavouriteEntity entity) {
         return new FavouriteDto(entity.getId(), entity.getItemType(), entity.getContextKey(), entity.getInstanceName(), entity.getRefId(), entity.getPosition());
+    }
+
+    private static RecentItemDto toDto(HomescreenRecentItemEntity entity) {
+        return RecentItemDto.portalItem(entity.getItemType(), entity.getContextKey(), entity.getRefId(), entity.getTitle(), entity.getLastAccessed());
     }
 
     private HomescreenLayoutEntity newEntity() {

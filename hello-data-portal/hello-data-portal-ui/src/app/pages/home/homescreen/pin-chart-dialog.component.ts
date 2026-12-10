@@ -41,6 +41,11 @@ import {PdfChartRef} from "../../../store/pdf-export/pdf-export.model";
 import {SupersetDashboard} from "../../../store/my-dashboards/my-dashboards.model";
 import {ICON_REGISTRY} from "../../../shared/icons";
 
+interface RefreshOption {
+  minutes: number | null;
+  label: string;
+}
+
 /** How often a newly pinned chart is rendered again, unless the user picks another interval. */
 const DEFAULT_REFRESH_MINUTES = 60;
 
@@ -66,9 +71,14 @@ export class PinChartDialogComponent {
   readonly pin = output<PinnedChart>();
 
   readonly dashboards = toSignal(this.store.select(selectAllMyDashboards), {initialValue: []});
-  /** null: never rendered again, only on a page load. */
-  readonly refreshOptions: (number | null)[] = [...CHART_REFRESH_MINUTES, null];
+  /**
+   * The same intervals as the clock button of a pinned chart. Objects, as the select cannot hold a null option
+   * (null: never rendered again, only on a page load).
+   */
+  readonly refreshOptions: RefreshOption[] = [...CHART_REFRESH_MINUTES, null]
+    .map(minutes => ({minutes, label: '@Chart refresh ' + (minutes ?? 'never')}));
   readonly refreshMinutes = signal<number | null>(DEFAULT_REFRESH_MINUTES);
+  readonly refreshOption = computed(() => this.refreshOptions.find(option => option.minutes === this.refreshMinutes()) ?? null);
 
   readonly dashboard = signal<SupersetDashboard | null>(null);
   readonly charts = signal<PdfChartRef[]>([]);

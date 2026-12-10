@@ -29,7 +29,16 @@ import {inject, Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {environment} from "../../../environments/environment";
-import {ChartPreview, Favourite, FavouriteRequest, Homescreen, HomescreenLayout, HomescreenSettings, WidgetSize} from "./homescreen.model";
+import {
+  ChartPreview,
+  Favourite,
+  FavouriteRequest,
+  Homescreen,
+  HomescreenLayout,
+  HomescreenSettings,
+  RecentVisitRequest,
+  WidgetSize
+} from "./homescreen.model";
 
 /** The current user's own homescreen; the API never takes a user id. */
 @Injectable({
@@ -79,6 +88,21 @@ export class HomescreenService {
 
   reorderFavourites(ids: string[]): Observable<void> {
     return this.httpClient.put<void>(`${this.baseUrl}/favourites/order`, ids);
+  }
+
+  /**
+   * Records that the user opened a data mart, lineage project or documentation, for "recently used". Fire and forget:
+   * a failure must never disturb the page, and nothing is sent when the homescreen is turned off.
+   */
+  recordRecent(request: RecentVisitRequest): void {
+    if (environment.homescreenEnabled === false) {
+      return;
+    }
+    this.httpClient.post<void>(`${this.baseUrl}/recent`, request).subscribe({
+      error: () => {
+        // ignored: recently used is a convenience only
+      }
+    });
   }
 
   clearRecents(): Observable<HomescreenSettings> {

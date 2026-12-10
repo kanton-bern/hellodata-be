@@ -39,6 +39,7 @@ import {createBreadcrumbs} from "../../../store/breadcrumb/breadcrumb.action";
 import {TranslateService} from "../../../shared/services/translate.service";
 import {AsyncPipe} from '@angular/common';
 import {SubsystemIframeComponent} from '../../../shared/components/subsystem-iframe/subsystem-iframe.component';
+import {HomescreenService} from "../../../store/homescreen/homescreen.service";
 
 @Component({
   templateUrl: 'embedded-lineage-docs.component.html',
@@ -49,6 +50,9 @@ export class EmbeddedLineageDocsComponent {
   private readonly store = inject<Store<AppState>>(Store);
   private readonly docsService = inject(LineageDocsService);
   private readonly translateService = inject(TranslateService);
+  private readonly homescreenService = inject(HomescreenService);
+  /** The project last recorded as recently used, so a re-emitted selector does not record it again. */
+  private recordedProject: string | null = null;
 
   url!: string;
   projectId!: string;
@@ -68,6 +72,7 @@ export class EmbeddedLineageDocsComponent {
         });
         this.projectId = lineageInfo.projectId as string;
         this.createBreadCrumbs(lineageInfo.dataDomain);
+        this.recordRecent(lineageInfo.contextKey as string, this.projectId);
       }
     }))
   }
@@ -87,6 +92,14 @@ export class EmbeddedLineageDocsComponent {
       });
     }, 1000);
 
+  }
+
+  private recordRecent(contextKey: string, projectName: string) {
+    const key = `${contextKey}/${projectName}`;
+    if (contextKey && projectName && this.recordedProject !== key) {
+      this.recordedProject = key;
+      this.homescreenService.recordRecent({type: 'LINEAGE', contextKey, refId: projectName, title: projectName});
+    }
   }
 
   private createBreadCrumbs(dataDomain: Context | undefined) {

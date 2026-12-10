@@ -137,6 +137,25 @@ class HomescreenControllerTest extends HDControllerTest {
     }
 
     @Test
+    void recordRecent_returnsNoContent_andPassesTheVisitOn() throws Exception {
+        RecentVisitRequest request = new RecentVisitRequest(FavouriteItemType.LINEAGE, "dd01", "project-a", "Project A");
+
+        mockMvc.perform(post("/homescreen/recent").header("authorization", generateToken(Set.of()))
+                        .contentType(MediaType.APPLICATION_JSON).content(asJsonString(request)))
+                .andExpect(status().isNoContent());
+        verify(homescreenService).recordRecent(request);
+    }
+
+    @Test
+    void recordRecent_invalidRequest_isABadRequest_andNeverReachesTheService() throws Exception {
+        mockMvc.perform(post("/homescreen/recent").header("authorization", generateToken(Set.of()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(asJsonString(new RecentVisitRequest(FavouriteItemType.DATA_MART, "dd01", " ", "x"))))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(homescreenService);
+    }
+
+    @Test
     void pinChart_invalidIds_isABadRequest_andNeverReachesTheService() throws Exception {
         mockMvc.perform(post("/homescreen/charts").header("authorization", generateToken(Set.of("DASHBOARDS")))
                         .contentType(MediaType.APPLICATION_JSON)

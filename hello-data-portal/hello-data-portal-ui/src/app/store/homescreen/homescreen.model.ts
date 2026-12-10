@@ -100,10 +100,24 @@ export interface Favourite extends FavouriteRequest {
   position: number;
 }
 
-export interface RecentItem {
+/** A data mart, lineage project or documentation the user opened; dashboards come from the Superset access log instead. */
+export interface RecentVisitRequest {
+  type: 'DATA_MART' | 'LINEAGE' | 'DOCUMENTATION';
   contextKey: string;
-  dashboardId: number;
-  dashboardTitle: string;
+  /** like the favourite of the same type: the project name for lineage, the context key otherwise */
+  refId: string;
+  title: string | null;
+}
+
+export interface RecentItem {
+  type: FavouriteItemType;
+  contextKey: string;
+  refId: string;
+  /** only set for dashboards */
+  dashboardId: number | null;
+  title: string | null;
+  /** only set for dashboards */
+  dashboardTitle: string | null;
   dashboardSlug: string | null;
   lastAccessed: string;
 }

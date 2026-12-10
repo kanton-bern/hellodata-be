@@ -30,8 +30,10 @@ import ch.bedag.dap.hellodata.commons.security.HellodataAuthenticationToken;
 import ch.bedag.dap.hellodata.portal.homescreen.data.*;
 import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenFavouriteEntity;
 import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenLayoutEntity;
+import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenRecentItemEntity;
 import ch.bedag.dap.hellodata.portal.homescreen.repository.HomescreenFavouriteRepository;
 import ch.bedag.dap.hellodata.portal.homescreen.repository.HomescreenLayoutRepository;
+import ch.bedag.dap.hellodata.portal.homescreen.repository.HomescreenRecentItemRepository;
 import ch.bedag.dap.hellodata.portal.homescreen.repository.HomescreenRecentRepository;
 import ch.bedag.dap.hellodata.portal.superset.pdfexport.ChartAccessGuard;
 import ch.bedag.dap.hellodata.portalcommon.dashboard_access.entity.DashboardAccessEntity;
@@ -79,6 +81,8 @@ class HomescreenServiceTest {
     @Mock
     private HomescreenRecentRepository recentRepository;
     @Mock
+    private HomescreenRecentItemRepository recentItemRepository;
+    @Mock
     private HomescreenAccessFactory accessFactory;
     @Mock
     private ChartAccessGuard chartAccessGuard;
@@ -98,7 +102,7 @@ class HomescreenServiceTest {
             entity.setId(UUID.randomUUID());
             return entity;
         });
-        service = new HomescreenService(layoutRepository, favouriteRepository, recentRepository, accessFactory, chartAccessGuard, screenshotAvailability, objectMapper,
+        service = new HomescreenService(layoutRepository, favouriteRepository, recentRepository, recentItemRepository, accessFactory, chartAccessGuard, screenshotAvailability, objectMapper,
                 Optional.of(Clock.fixed(NOW, ZoneOffset.UTC)));
     }
 
@@ -306,6 +310,82 @@ class HomescreenServiceTest {
     }
 
     @Test
+    void recents_mergeDashboardsAndPortalPages_newestFirst_andHidePagesTheUserMayNoLongerSee() {
+        given(accessFactory.forCurrentUser()).willReturn(access("DASHBOARDS", "DATA_MARTS"));
+        DashboardAccessEntity dashboard = accessLog(5);
+        dashboard.setDttm(OffsetDateTime.ofInstant(NOW.minusSeconds(600), ZoneOffset.UTC));
+        given(recentRepository.findLatestPerDashboard(eq("jane@example.com"), any(), anyInt())).willReturn(List.of(dashboard));
+        given(recentItemRepository.findAllByUserIdAndLastAccessedAfterOrderByLastAccessedDesc(eq(USER_ID), any())).willReturn(List.of(
+                recentItem(FavouriteItemType.DATA_MART, DOMAIN, 60),
+                recentItem(FavouriteItemType.LINEAGE, "project-a", 120),
+                recentItem(FavouriteItemType.DOCUMENTATION, DOMAIN, 1200)));
+
+        List<RecentItemDto> recents = service.getHomescreen().recents();
+
+        assertThat(recents).extracting(RecentItemDto::type)
+                .as("lineage is hidden without DATA_LINEAGE")
+                .containsExactly(FavouriteItemType.DATA_MART, FavouriteItemType.DASHBOARD, FavouriteItemType.DOCUMENTATION);
+        assertThat(recents.get(0).dashboardId()).isNull();
+        assertThat(recents.get(0).title()).isEqualTo("DATA_MART " + DOMAIN);
+        assertThat(recents.get(1).dashboardId()).isEqualTo(5L);
+        assertThat(recents.get(1).title()).isEqualTo("Dashboard 5");
+        assertThat(recents.get(1).refId()).isEqualTo("5");
+    }
+
+    @Test
+    void recents_withoutDashboardPermission_stillShowPortalPages() {
+        given(accessFactory.forCurrentUser()).willReturn(access("DATA_MARTS"));
+        given(recentItemRepository.findAllByUserIdAndLastAccessedAfterOrderByLastAccessedDesc(eq(USER_ID), any()))
+                .willReturn(List.of(recentItem(FavouriteItemType.DATA_MART, DOMAIN, 60)));
+
+        HomescreenDto dto = service.getHomescreen();
+
+        assertThat(dto.catalogue()).extracting(WidgetCatalogueEntryDto::type).contains(WidgetType.RECENT);
+        assertThat(dto.recents()).extracting(RecentItemDto::type).containsExactly(FavouriteItemType.DATA_MART);
+    }
+
+    @Test
+    void recordRecent_storesTheVisitWithTheCurrentTime_andKeepsOnlyTheNewestRows() {
+        given(accessFactory.forCurrentUser()).willReturn(access("DATA_LINEAGE"));
+
+        service.recordRecent(new RecentVisitRequest(FavouriteItemType.LINEAGE, DOMAIN, "project-a", "Project A"));
+
+        verify(recentItemRepository).upsert(any(UUID.class), eq(USER_ID), eq("LINEAGE"), eq(DOMAIN), eq("project-a"), eq("Project A"),
+                eq(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC)), any());
+        verify(recentItemRepository).deleteAllButNewest(USER_ID, HomescreenService.MAX_STORED_RECENT_ITEMS);
+    }
+
+    @Test
+    void recordRecent_dashboards_areABadRequest_theyComeFromTheAccessLog() {
+        for (FavouriteItemType type : List.of(FavouriteItemType.DASHBOARD, FavouriteItemType.EXTERNAL_DASHBOARD)) {
+            assertThatThrownBy(() -> service.recordRecent(new RecentVisitRequest(type, DOMAIN, "5", "x")))
+                    .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        }
+        verify(recentItemRepository, never()).upsert(any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void recordRecent_itemTheUserCannotSee_isNotStored() {
+        given(accessFactory.forCurrentUser()).willReturn(access("DASHBOARDS"));
+
+        service.recordRecent(new RecentVisitRequest(FavouriteItemType.DATA_MART, DOMAIN, DOMAIN, "Data mart"));
+        service.recordRecent(new RecentVisitRequest(FavouriteItemType.DOCUMENTATION, "other-domain", "other-domain", "Docs"));
+
+        verify(recentItemRepository, never()).upsert(any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void recordRecent_optedOut_isNotStored() {
+        HomescreenLayoutEntity entity = storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0))), 1);
+        entity.setSettings(json(new HomescreenSettings(true, null)));
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(entity));
+
+        service.recordRecent(new RecentVisitRequest(FavouriteItemType.DOCUMENTATION, DOMAIN, DOMAIN, "Docs"));
+
+        verify(recentItemRepository, never()).upsert(any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
     void recents_optedOut_areEmpty_andTheLogIsNotQueried() {
         HomescreenLayoutEntity entity = storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0))), 1);
         entity.setSettings(json(new HomescreenSettings(true, null)));
@@ -324,6 +404,7 @@ class HomescreenServiceTest {
         verify(layoutRepository).saveAndFlush(saved.capture());
         assertThat(saved.getValue().getLayout()).contains("DASHBOARDS");
         assertThat(saved.getValue().getSettings()).contains("recentClearedAt");
+        verify(recentItemRepository).deleteAllByUserId(USER_ID);
     }
 
     @Test
@@ -499,6 +580,18 @@ class HomescreenServiceTest {
         entity.setDashboardId(dashboardId);
         entity.setDashboardTitle("Dashboard " + dashboardId);
         entity.setDttm(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
+        return entity;
+    }
+
+    private static HomescreenRecentItemEntity recentItem(FavouriteItemType type, String refId, int secondsAgo) {
+        HomescreenRecentItemEntity entity = new HomescreenRecentItemEntity();
+        entity.setId(UUID.randomUUID());
+        entity.setUserId(USER_ID);
+        entity.setItemType(type);
+        entity.setContextKey(DOMAIN);
+        entity.setRefId(refId);
+        entity.setTitle(type + " " + refId);
+        entity.setLastAccessed(OffsetDateTime.ofInstant(NOW.minusSeconds(secondsAgo), ZoneOffset.UTC));
         return entity;
     }
 

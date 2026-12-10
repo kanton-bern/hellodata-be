@@ -1,7 +1,9 @@
 <div class="widget pinned-chart" data-testid="pinned-chart">
   <h5 class="widget-title" data-testid="pinned-chart-title">{{ preview()?.chartName || ('@Pinned chart' | transloco) }}</h5>
   <div class="pinned-chart-body">
-    @if (imageUrl(); as url) {
+    @if (otherDomain()) {
+      <p class="widget-empty" data-testid="pinned-chart-other-domain">{{ '@Chart in other domain' | transloco: {domain: domainName()} }}</p>
+    } @else if (imageUrl(); as url) {
       <button type="button" class="pinned-chart-image" (click)="openDashboard()" [disabled]="!dashboard()"
               [attr.aria-label]="'@Open dashboard' | transloco">
         <img [src]="url" [alt]="preview()?.chartName || ('@Pinned chart' | transloco)" data-testid="pinned-chart-image"/>
@@ -20,6 +22,7 @@
   <div class="widget-footer">
     @if (dashboard(); as dashboard) {
       <a class="widget-link" href="" (click)="$event.preventDefault(); openDashboard()" data-testid="pinned-chart-dashboard">{{ dashboard.dashboardTitle }}</a>
+      <span class="widget-meta" data-testid="pinned-chart-domain">{{ domainName() }}</span>
     }
     @if (preview(); as preview) {
       <span class="widget-meta">{{ '@Chart rendered at' | transloco }} {{ preview.renderedAt | date: 'dd.MM.yyyy HH:mm' }}</span>

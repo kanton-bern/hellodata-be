@@ -25,7 +25,7 @@
 /// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ///
 
-import {Component, computed, DestroyRef, effect, inject, OnInit, signal} from '@angular/core';
+import {Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked} from '@angular/core';
 import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
 import {Store} from "@ngrx/store";
 import {Actions, ofType} from "@ngrx/effects";
@@ -67,6 +67,8 @@ const ROW_HEIGHT_PX = 80;
 const MARGIN_PX = 12;
 /** Free rows below the last widget while editing, so a widget can be dragged there; the grid grows after a drop. */
 const EDIT_ROOM_ROWS = 3;
+/** The draft while editing, so a page reload keeps the edit mode and the changes (per browser tab). */
+const DRAFT_KEY = 'hd-homescreen-draft';
 
 @Component({
   selector: 'app-homescreen',
@@ -91,6 +93,8 @@ export class HomescreenComponent implements OnInit {
   private readonly cellsMoved = signal(0);
   /** What changed the stored layout last: a save or reset ends the edit mode, an undo does not. */
   private lastLayoutRequest?: string;
+  /** Whether a draft kept by a reload was looked for; only on the first load. */
+  private draftChecked = false;
   /** The draft as it was when the current drag started. */
   private dragStart?: { id: string, widgets: HomescreenWidget[] };
   /**
@@ -148,7 +152,21 @@ export class HomescreenComponent implements OnInit {
     effect(() => {
       const homescreen = this.homescreen();
       if (homescreen && !this.editing()) {
-        this.cells.set(toCells(homescreen.layout.widgets));
+        const draft = untracked(() => this.takeStoredDraft());
+        if (draft) {
+          this.cells.set(toCells(draft));
+          this.editing.set(true);
+        } else {
+          this.cells.set(toCells(homescreen.layout.widgets));
+        }
+      }
+    });
+    // keep the draft, so a reload does not lose it
+    effect(() => {
+      this.cellsMoved();
+      if (this.editing()) {
+        const widgets = this.draftWidgets();
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(widgets));
       }
     });
     const actions = inject(Actions);
@@ -173,7 +191,7 @@ export class HomescreenComponent implements OnInit {
   }
 
   cancelEditing(): void {
-    this.editing.set(false);
+    this.stopEditing();
     this.cells.set(toCells(this.homescreen()?.layout.widgets ?? []));
   }
 
@@ -244,6 +262,8 @@ export class HomescreenComponent implements OnInit {
       header: this.transloco.translate('@Reset homescreen'),
       message: this.transloco.translate('@Reset homescreen question'),
       icon: this.icons.DIALOG_WARNING.class,
+      acceptLabel: this.transloco.translate('@Yes'),
+      rejectLabel: this.transloco.translate('@No'),
       accept: () => this.store.dispatch(resetHomescreenLayout()),
     });
   }
@@ -253,7 +273,7 @@ export class HomescreenComponent implements OnInit {
   }
 
   reloadAfterConflict(): void {
-    this.editing.set(false);
+    this.stopEditing();
     this.store.dispatch(loadHomescreen());
   }
 
@@ -262,7 +282,31 @@ export class HomescreenComponent implements OnInit {
     if (this.editing() && this.lastLayoutRequest === undoHomescreenLayout.type) {
       this.cells.set(toCells(stored));
     } else {
-      this.editing.set(false);
+      this.stopEditing();
+    }
+  }
+
+  private stopEditing(): void {
+    sessionStorage.removeItem(DRAFT_KEY);
+    this.editing.set(false);
+  }
+
+  /** The draft kept by a reload in the edit mode, once; only widgets the user may still use. */
+  private takeStoredDraft(): HomescreenWidget[] | null {
+    if (this.draftChecked) {
+      return null;
+    }
+    this.draftChecked = true;
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null');
+      if (!Array.isArray(draft)) {
+        return null;
+      }
+      const types = new Set(this.catalogue().map(entry => entry.type));
+      return (draft as HomescreenWidget[]).filter(widget => types.has(widget.type));
+    } catch {
+      sessionStorage.removeItem(DRAFT_KEY);
+      return null;
     }
   }
 

@@ -44,6 +44,6 @@ export class PipelineStatusWidgetComponent {
   private readonly store = inject<Store<AppState>>(Store);
 
   openPipelines(): void {
-    this.store.dispatch(navigate({url: '/' + naviElements.orchestration.path}));
+    this.store.dispatch(navigate({url: '/' + naviElements.embeddedOrchestration.path}));
   }
 }

@@ -6,16 +6,17 @@
               filterBy="dashboardTitle,contextName" optionLabel="dashboardTitle" [placeholder]="'@Select a dashboard' | transloco"
               appendTo="body" styleClass="w-full" data-testid="pin-chart-dashboard">
       <ng-template let-dashboard #item>{{ dashboard.dashboardTitle }} <span class="text-gray-500">({{ dashboard.contextName }})</span></ng-template>
+      <ng-template let-dashboard #selectedItem>{{ dashboard.dashboardTitle }} <span class="text-gray-500">({{ dashboard.contextName }})</span></ng-template>
     </p-select>
     <p-select [options]="charts()" [ngModel]="chart()" (ngModelChange)="chart.set($event)" [filter]="true" filterBy="name"
               optionLabel="name" [placeholder]="'@Select a chart' | transloco" [loading]="chartsLoading()"
               [disabled]="!dashboard() || chartsLoading()" appendTo="body" styleClass="w-full" data-testid="pin-chart-chart"/>
     <label class="flex flex-col gap-1">
       <span>{{ '@Chart refresh' | transloco }}</span>
-      <p-select [options]="refreshOptions" [ngModel]="refreshMinutes()" (ngModelChange)="refreshMinutes.set($event)"
-                appendTo="body" styleClass="w-full" data-testid="pin-chart-refresh">
-        <ng-template let-minutes #item>{{ '@Chart refresh ' + (minutes ?? 'never') | transloco }}</ng-template>
-        <ng-template let-minutes #selectedItem>{{ '@Chart refresh ' + (minutes ?? 'never') | transloco }}</ng-template>
+      <p-select [options]="refreshOptions" [ngModel]="refreshOption()" (ngModelChange)="refreshMinutes.set($event?.minutes ?? null)"
+                optionLabel="label" dataKey="label" appendTo="body" styleClass="w-full" data-testid="pin-chart-refresh">
+        <ng-template let-option #item>{{ option.label | transloco }}</ng-template>
+        <ng-template let-option #selectedItem>{{ option.label | transloco }}</ng-template>
       </p-select>
     </label>
     @if (chartsFailed()) {

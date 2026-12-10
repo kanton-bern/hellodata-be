@@ -32,6 +32,7 @@ import ch.bedag.dap.hellodata.portal.base.config.PersistenceConfig;
 import ch.bedag.dap.hellodata.portal.homescreen.data.FavouriteItemType;
 import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenFavouriteEntity;
 import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenLayoutEntity;
+import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenRecentItemEntity;
 import ch.bedag.dap.hellodata.portalcommon.dashboard_access.entity.DashboardAccessEntity;
 import ch.bedag.dap.hellodata.portalcommon.user.entity.UserEntity;
 import io.nats.client.Connection;
@@ -93,6 +94,8 @@ class HomescreenRepositoryPostgresTest {
     private HomescreenFavouriteRepository favouriteRepository;
     @Autowired
     private HomescreenRecentRepository recentRepository;
+    @Autowired
+    private HomescreenRecentItemRepository recentItemRepository;
     @Autowired
     private EntityManager entityManager;
     @MockitoBean
@@ -180,6 +183,43 @@ class HomescreenRepositoryPostgresTest {
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("dd01", 1), org.assertj.core.groups.Tuple.tuple("dd02", 1),
                         org.assertj.core.groups.Tuple.tuple("dd01", 2));
         assertThat(recentRepository.findLatestPerDashboard("jane@example.com", NOW.minusDays(90), 2)).hasSize(2);
+    }
+
+    @Test
+    void recentItems_upsertMovesTheItemToTheTop_pruneKeepsTheNewest_andClearDeletesThem() {
+        UUID userId = user.getId();
+        recentItemRepository.upsert(UUID.randomUUID(), userId, "DATA_MART", "dd01", "dd01", "Data mart", NOW.minusHours(3), "jane");
+        recentItemRepository.upsert(UUID.randomUUID(), userId, "LINEAGE", "dd01", "project-a", "Project A", NOW.minusHours(2), "jane");
+        recentItemRepository.upsert(UUID.randomUUID(), userId, "DOCUMENTATION", "dd01", "dd01", "Docs", NOW.minusHours(1), "jane");
+        recentItemRepository.upsert(UUID.randomUUID(), userId, "DATA_MART", "dd01", "dd01", "Data mart renamed", NOW, "jane");
+        entityManager.clear();
+
+        List<HomescreenRecentItemEntity> all = recentItemRepository.findAllByUserIdAndLastAccessedAfterOrderByLastAccessedDesc(userId, NOW.minusDays(90));
+        assertThat(all).extracting(HomescreenRecentItemEntity::getItemType)
+                .containsExactly(FavouriteItemType.DATA_MART, FavouriteItemType.DOCUMENTATION, FavouriteItemType.LINEAGE);
+        assertThat(all.get(0).getTitle()).isEqualTo("Data mart renamed");
+        assertThat(recentItemRepository.findAllByUserIdAndLastAccessedAfterOrderByLastAccessedDesc(userId, NOW.minusMinutes(90))).hasSize(2);
+
+        recentItemRepository.deleteAllButNewest(userId, 2);
+        entityManager.clear();
+        assertThat(recentItemRepository.findAllByUserIdAndLastAccessedAfterOrderByLastAccessedDesc(userId, NOW.minusDays(90)))
+                .extracting(HomescreenRecentItemEntity::getItemType).containsExactly(FavouriteItemType.DATA_MART, FavouriteItemType.DOCUMENTATION);
+
+        assertThatThrownBy(() -> recentItemRepository.upsert(UUID.randomUUID(), userId, "DASHBOARD", "dd01", "5", "x", NOW, "jane"))
+                .as("dashboards come from the access log").isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void recentItems_clear_deletesOnlyTheUsersRows() {
+        UserEntity other = persistUser("john@example.com");
+        recentItemRepository.upsert(UUID.randomUUID(), user.getId(), "DATA_MART", "dd01", "dd01", "Data mart", NOW, "jane");
+        recentItemRepository.upsert(UUID.randomUUID(), other.getId(), "DATA_MART", "dd01", "dd01", "Data mart", NOW, "john");
+
+        recentItemRepository.deleteAllByUserId(user.getId());
+        entityManager.clear();
+
+        assertThat(recentItemRepository.findAllByUserIdAndLastAccessedAfterOrderByLastAccessedDesc(user.getId(), NOW.minusDays(1))).isEmpty();
+        assertThat(recentItemRepository.findAllByUserIdAndLastAccessedAfterOrderByLastAccessedDesc(other.getId(), NOW.minusDays(1))).hasSize(1);
     }
 
     private HomescreenLayoutEntity layout(UUID userId, String json) {

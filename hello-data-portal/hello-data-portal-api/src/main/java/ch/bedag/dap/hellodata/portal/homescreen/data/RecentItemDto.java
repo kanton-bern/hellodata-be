@@ -28,6 +28,21 @@ package ch.bedag.dap.hellodata.portal.homescreen.data;
 
 import java.time.OffsetDateTime;
 
-/** A Superset dashboard the user opened recently, from the dashboard_access log (synced by the sidecar, up to an hour late). */
-public record RecentItemDto(String contextKey, long dashboardId, String dashboardTitle, String dashboardSlug, OffsetDateTime lastAccessed) {
+/**
+ * Something the user opened recently. {@link FavouriteItemType#DASHBOARD} entries come from the Superset
+ * dashboard_access log (synced by the sidecar, up to an hour late) and carry the dashboard fields; data marts,
+ * lineage projects and documentation are recorded by the portal when the user opens them, with {@code refId}
+ * like the favourite of the same type.
+ */
+public record RecentItemDto(FavouriteItemType type, String contextKey, String refId, Long dashboardId, String title, String dashboardTitle,
+                            String dashboardSlug, OffsetDateTime lastAccessed) {
+
+    public static RecentItemDto dashboard(String contextKey, long dashboardId, String dashboardTitle, String dashboardSlug, OffsetDateTime lastAccessed) {
+        return new RecentItemDto(FavouriteItemType.DASHBOARD, contextKey, String.valueOf(dashboardId), dashboardId, dashboardTitle, dashboardTitle, dashboardSlug,
+                lastAccessed);
+    }
+
+    public static RecentItemDto portalItem(FavouriteItemType type, String contextKey, String refId, String title, OffsetDateTime lastAccessed) {
+        return new RecentItemDto(type, contextKey, refId, null, title, null, null, lastAccessed);
+    }
 }

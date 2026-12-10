@@ -37,7 +37,7 @@ import {AppState} from "../../../../store/app/app.state";
 import {navigate} from "../../../../store/app/app.action";
 import {MenuService} from "../../../../store/menu/menu.service";
 import {HomescreenService} from "../../../../store/homescreen/homescreen.service";
-import {selectAllMyDashboards} from "../../../../store/homescreen/homescreen.selector";
+import {selectAllDataDomainNames, selectAllMyDashboards, selectSelectedDomainKey} from "../../../../store/homescreen/homescreen.selector";
 import {ChartPreview, HomescreenWidget} from "../../../../store/homescreen/homescreen.model";
 import {ICON_REGISTRY} from "../../../../shared/icons";
 import {sizeOf} from "../homescreen-grid";
@@ -92,6 +92,18 @@ export class PinnedChartWidgetComponent {
     return chart ? this.dashboards().find(candidate => candidate.id === chart.dashboardId
       && candidate.instanceName?.toLowerCase() === chart.instanceName.toLowerCase()) ?? null : null;
   });
+  private readonly domainNames = toSignal(this.store.select(selectAllDataDomainNames), {initialValue: new Map<string, string>()});
+  private readonly domainKey = toSignal(this.store.select(selectSelectedDomainKey), {initialValue: null});
+  readonly domainName = computed(() => {
+    const dashboard = this.dashboard();
+    return dashboard ? this.domainNames().get(dashboard.contextKey) ?? dashboard.contextName ?? dashboard.contextKey : null;
+  });
+  /** The chart is from another data domain than the one picked at the top of the page; it is then not rendered. */
+  readonly otherDomain = computed(() => {
+    const domainKey = this.domainKey();
+    const dashboard = this.dashboard();
+    return !!domainKey && !!dashboard && dashboard.contextKey !== domainKey;
+  });
   readonly imageUrl = computed(() => {
     const preview = this.preview();
     return preview ? "data:image/png;base64," + preview.image : null;
@@ -106,13 +118,19 @@ export class PinnedChartWidgetComponent {
   constructor() {
     effect(() => {
       this.size();
-      untracked(() => this.load());
+      if (!this.otherDomain()) {
+        untracked(() => this.load());
+      }
     });
     // Superset renders the chart again, with fresh data; the old image stays until the new one is there
     toObservable(this.refreshMinutes).pipe(
       switchMap(minutes => minutes ? interval(minutes * 60_000) : EMPTY),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => this.load(true));
+    ).subscribe(() => {
+      if (!this.otherDomain()) {
+        this.load(true);
+      }
+    });
   }
 
   load(refresh = false): void {

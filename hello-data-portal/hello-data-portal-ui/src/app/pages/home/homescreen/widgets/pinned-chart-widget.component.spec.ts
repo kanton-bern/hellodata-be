@@ -28,7 +28,7 @@
 import {beforeEach, describe, expect, it, jest} from '@jest/globals';
 import {TestBed} from '@angular/core/testing';
 import {HttpErrorResponse} from '@angular/common/http';
-import {provideMockStore} from '@ngrx/store/testing';
+import {MockStore, provideMockStore} from '@ngrx/store/testing';
 import {TranslocoTestingModule} from '@jsverse/transloco';
 import {Observable, of, throwError} from 'rxjs';
 import {PinnedChartWidgetComponent, problemOf} from './pinned-chart-widget.component';
@@ -53,6 +53,19 @@ describe('problemOf', () => {
   });
 });
 
+const domainOne = {id: '1', name: 'Domain One', key: 'dd01'};
+const domainTwo = {id: '2', name: 'Domain Two', key: 'dd02'};
+
+function storeState(selectedDataDomain: typeof domainOne | null) {
+  return {
+    myDashboards: {
+      myDashboards: [{id: 5, instanceName: 'bd01', dashboardTitle: 'Sales', contextKey: 'dd01'}],
+      availableDataDomains: [{id: '', name: 'all', key: ''}, domainOne, domainTwo],
+      selectedDataDomain
+    }
+  };
+}
+
 describe('PinnedChartWidgetComponent', () => {
   let chartPreview: jest.Mock<(widgetId: string, refresh?: boolean, size?: string) => Observable<ChartPreview>>;
 
@@ -64,7 +77,7 @@ describe('PinnedChartWidgetComponent', () => {
         TranslocoTestingModule.forRoot({langs: {en: {}}, translocoConfig: {availableLangs: ['en'], defaultLang: 'en'}, preloadLangs: true})
       ],
       providers: [
-        provideMockStore({initialState: {myDashboards: {myDashboards: [{id: 5, instanceName: 'bd01', dashboardTitle: 'Sales', contextKey: 'dd01'}]}}}),
+        provideMockStore({initialState: storeState(null)}),
         {provide: HomescreenService, useValue: {chartPreview}},
         {provide: MenuService, useValue: {createDashboardLink: () => '/my-dashboards/detail/bd01/5'}}
       ]
@@ -87,6 +100,26 @@ describe('PinnedChartWidgetComponent', () => {
     expect(element.querySelector('[data-testid="pinned-chart-title"]')?.textContent).toContain('Revenue');
     expect(element.querySelector('[data-testid="pinned-chart-image"]')?.getAttribute('src')).toBe('data:image/png;base64,AQID');
     expect(element.querySelector('[data-testid="pinned-chart-dashboard"]')?.textContent).toContain('Sales');
+    expect(element.querySelector('[data-testid="pinned-chart-domain"]')?.textContent).toContain('Domain One');
+  });
+
+  it('is not rendered while another data domain is picked, and is rendered once its domain is picked', () => {
+    chartPreview.mockReturnValue(of(preview));
+    const store = TestBed.inject(MockStore);
+    store.setState(storeState(domainTwo));
+    const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
+    fixture.componentRef.setInput('widget', widget);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(chartPreview).not.toHaveBeenCalled();
+    expect(element.querySelector('[data-testid="pinned-chart-other-domain"]')).not.toBeNull();
+
+    store.setState(storeState(domainOne));
+    fixture.detectChanges();
+
+    expect(chartPreview).toHaveBeenCalledTimes(1);
+    expect(element.querySelector('[data-testid="pinned-chart-image"]')).not.toBeNull();
   });
 
   it('offers a retry while Superset is slow, and shows the chart once it is ready', () => {

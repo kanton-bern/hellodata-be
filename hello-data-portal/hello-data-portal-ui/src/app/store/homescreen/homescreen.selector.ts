@@ -29,6 +29,7 @@ import {createSelector} from "@ngrx/store";
 import {AppState} from "../app/app.state";
 import {HomescreenState} from "./homescreen.state";
 import {FavouriteRequest, isSameFavourite} from "./homescreen.model";
+import {selectSelectedDataDomain} from "../my-dashboards/my-dashboards.selector";
 
 const homescreenState = (state: AppState) => state.homescreen;
 
@@ -52,4 +53,12 @@ export const selectAllExternalDashboards = (state: AppState) => state.externalDa
 export const selectAllDataDomainNames = createSelector(
   (state: AppState) => state.myDashboards.availableDataDomains,
   domains => new Map(domains.filter(domain => !!domain.key).map(domain => [domain.key, domain.name]))
+);
+
+/** All of the user's lineage projects, not narrowed to the selected data domain. */
+export const selectAllLineageDocs = (state: AppState) => state.myLineageDocs.myLineageDocs;
+/** The key of the data domain picked at the top of the page, or null for all data domains. */
+export const selectSelectedDomainKey = createSelector(
+  selectSelectedDataDomain,
+  domain => domain && domain.id !== '' && domain.key ? domain.key : null
 );

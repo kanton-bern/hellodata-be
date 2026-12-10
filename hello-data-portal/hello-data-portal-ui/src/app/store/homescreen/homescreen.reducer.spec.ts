@@ -51,8 +51,8 @@ const homescreen: Homescreen = {
   catalogue: [],
   favourites: [favourite('a', '1', 0), favourite('b', '2', 1), favourite('c', '3', 2)],
   recents: [
-    {contextKey: 'dd01', dashboardId: 1, dashboardTitle: 'New', dashboardSlug: null, lastAccessed: '2026-12-02T10:00:00Z'},
-    {contextKey: 'dd01', dashboardId: 2, dashboardTitle: 'Old', dashboardSlug: null, lastAccessed: '2026-12-01T10:00:00Z'}
+    {type: 'DASHBOARD', contextKey: 'dd01', refId: '1', dashboardId: 1, title: 'New', dashboardTitle: 'New', dashboardSlug: null, lastAccessed: '2026-12-02T10:00:00Z'},
+    {type: 'DASHBOARD', contextKey: 'dd01', refId: '2', dashboardId: 2, title: 'Old', dashboardTitle: 'Old', dashboardSlug: null, lastAccessed: '2026-12-01T10:00:00Z'}
   ],
   settings: {recentOptOut: false, recentClearedAt: null}
 };

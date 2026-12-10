@@ -38,6 +38,7 @@ import {TranslocoPipe} from '@jsverse/transloco';
 import {Tooltip} from 'primeng/tooltip';
 import {navigate} from "../../../store/app/app.action";
 import {ICON_REGISTRY} from '../../../shared/icons';
+import {DATA_MART_STATE_KEY} from "../homescreen/widgets/homescreen-links";
 import {FavouriteStarComponent} from "../../../shared/components/favourite-star/favourite-star.component";
 
 @Component({
@@ -79,8 +80,8 @@ export class DmComponent {
     return "/embedded-dm-viewer";
   }
 
-  onRowNavigate() {
+  onRowNavigate(contextKey?: string) {
     const url = this.createLink();
-    this.store.dispatch(navigate({url}));
+    this.store.dispatch(navigate({url, extras: contextKey ? {state: {[DATA_MART_STATE_KEY]: contextKey}} : undefined}));
   }
 }

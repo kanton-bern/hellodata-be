@@ -26,15 +26,19 @@
 ///
 
 import {Component, HostListener, inject} from '@angular/core';
+import {Router} from "@angular/router";
 import {Store} from "@ngrx/store";
 import {AppState} from "../../store/app/app.state";
 import {naviElements} from "../../app-navi-elements";
 import {createBreadcrumbs} from "../../store/breadcrumb/breadcrumb.action";
-import {Observable, tap} from "rxjs";
+import {combineLatest, filter, Observable, take, tap} from "rxjs";
 import {selectSelectedLanguage} from "../../store/auth/auth.selector";
 import {CloudbeaverSessionService} from "../../shared/services/cloudbeaver-session.service";
 import {AsyncPipe} from '@angular/common';
 import {SubsystemIframeComponent} from '../../shared/components/subsystem-iframe/subsystem-iframe.component';
+import {selectAllDataDomainNames, selectSelectedDomainKey} from "../../store/homescreen/homescreen.selector";
+import {HomescreenService} from "../../store/homescreen/homescreen.service";
+import {DATA_MART_STATE_KEY} from "../home/homescreen/widgets/homescreen-links";
 
 @Component({
   templateUrl: 'embedded-dm-viewer.component.html',
@@ -44,6 +48,9 @@ import {SubsystemIframeComponent} from '../../shared/components/subsystem-iframe
 export class EmbeddedDmViewerComponent {
   private readonly store = inject<Store<AppState>>(Store);
   private readonly cloudbeaverSessionService = inject(CloudbeaverSessionService);
+  private readonly homescreenService = inject(HomescreenService);
+  /** The data domain of the data mart row the user clicked, passed as navigation state (see {@link DATA_MART_STATE_KEY}). */
+  private readonly clickedDomainKey: string | null = inject(Router).currentNavigation()?.extras.state?.[DATA_MART_STATE_KEY] ?? null;
 
   baseUrl = window.location.origin + '/cloudbeaver/';
   iframeUrl = this.baseUrl;
@@ -65,6 +72,22 @@ export class EmbeddedDmViewerComponent {
       ]
     }));
     this.cloudbeaverSessionService.createInterval();
+    this.recordRecent();
+  }
+
+  /**
+   * The viewer shows the data marts of all the user's data domains; it counts as "recently used" for the data
+   * domain of the clicked data mart row, else for the one picked at the top of the page. Nothing is recorded when
+   * the menu link was used while all data domains are shown.
+   */
+  private recordRecent() {
+    combineLatest([this.store.select(selectSelectedDomainKey), this.store.select(selectAllDataDomainNames)]).pipe(
+      take(1),
+      filter(([selectedKey]) => !!(this.clickedDomainKey ?? selectedKey))
+    ).subscribe(([selectedKey, domainNames]) => {
+      const contextKey = (this.clickedDomainKey ?? selectedKey) as string;
+      this.homescreenService.recordRecent({type: 'DATA_MART', contextKey, refId: contextKey, title: domainNames.get(contextKey) ?? contextKey});
+    });
   }
 
   @HostListener("window:scroll")

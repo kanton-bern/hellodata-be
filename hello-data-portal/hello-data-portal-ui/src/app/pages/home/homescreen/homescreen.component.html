@@ -4,7 +4,7 @@
       <span class="edit-hint">{{ '@Homescreen edit hint' | transloco }}</span>
       <p-select [options]="addable()" [ngModel]="widgetToAdd()" (ngModelChange)="widgetToAdd.set($event)"
                 [placeholder]="'@Add widget' | transloco" [disabled]="addable().length === 0"
-                optionLabel="type" data-testid="homescreen-add-widget-select" appendTo="body">
+                optionLabel="type" data-testid="homescreen-add-widget-select" appendTo="body" [style]="{width: '16rem'}">
         <ng-template let-entry #item>{{ '@Widget ' + entry.type | transloco }}</ng-template>
         <ng-template let-entry #selectedItem>{{ '@Widget ' + entry.type | transloco }}</ng-template>
       </p-select>

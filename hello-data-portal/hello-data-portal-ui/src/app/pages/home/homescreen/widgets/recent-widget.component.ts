@@ -34,23 +34,35 @@ import {TranslocoPipe} from "@jsverse/transloco";
 import {AppState} from "../../../../store/app/app.state";
 import {
   selectAllDataDomainNames,
+  selectAllLineageDocs,
   selectAllMyDashboards,
   selectHomescreenRecents,
-  selectHomescreenSettings
+  selectHomescreenSettings,
+  selectSelectedDomainKey
 } from "../../../../store/homescreen/homescreen.selector";
 import {clearRecents, setRecentOptOut} from "../../../../store/homescreen/homescreen.action";
 import {RecentItem} from "../../../../store/homescreen/homescreen.model";
 import {navigate} from "../../../../store/app/app.action";
 import {MenuService} from "../../../../store/menu/menu.service";
 import {ICON_REGISTRY} from "../../../../shared/icons";
+import {DATA_MART_STATE_KEY, DATA_MARTS_LINK, lineageLink} from "./homescreen-links";
 
 export interface RecentView {
   recent: RecentItem;
+  /** unique within the list, for tracking */
+  key: string;
+  title: string;
   domainName: string;
+  icon: string;
   url: string | null;
+  /** navigation extras for the url, e.g. the data domain of a data mart */
+  extras?: { state: Record<string, string> };
 }
 
-/** Recently opened dashboards, from the Superset access log the portal syncs hourly. */
+/**
+ * Recently opened dashboards, from the Superset access log the portal syncs hourly, and data marts and lineage
+ * projects the user opened in the portal.
+ */
 @Component({
   selector: 'app-recent-widget',
   templateUrl: './recent-widget.component.html',
@@ -64,21 +76,19 @@ export class RecentWidgetComponent {
 
   private readonly recents = toSignal(this.store.select(selectHomescreenRecents), {initialValue: []});
   private readonly dashboards = toSignal(this.store.select(selectAllMyDashboards), {initialValue: []});
+  private readonly lineageDocs = toSignal(this.store.select(selectAllLineageDocs), {initialValue: []});
   private readonly domainNames = toSignal(this.store.select(selectAllDataDomainNames), {initialValue: new Map<string, string>()});
+  private readonly domainKey = toSignal(this.store.select(selectSelectedDomainKey), {initialValue: null});
   readonly settings = toSignal(this.store.select(selectHomescreenSettings), {initialValue: null});
 
-  readonly items = computed<RecentView[]>(() => this.recents().map(recent => {
-    const dashboard = this.dashboards().find(candidate => candidate.contextKey === recent.contextKey && candidate.id === recent.dashboardId);
-    return {
-      recent,
-      domainName: this.domainNames().get(recent.contextKey) ?? recent.contextKey,
-      url: dashboard ? this.menuService.createDashboardLink(dashboard) : null
-    };
-  }));
+  /** The recent items of the data domain picked at the top of the page, or all of them. */
+  readonly items = computed<RecentView[]>(() => this.recents()
+    .filter(recent => !this.domainKey() || recent.contextKey === this.domainKey())
+    .map(recent => this.toView(recent)));
 
   open(item: RecentView): void {
     if (item.url) {
-      this.store.dispatch(navigate({url: item.url}));
+      this.store.dispatch(navigate({url: item.url, extras: item.extras}));
     }
   }
 
@@ -88,5 +98,37 @@ export class RecentWidgetComponent {
 
   setOptOut(recentOptOut: boolean): void {
     this.store.dispatch(setRecentOptOut({recentOptOut}));
+  }
+
+  private toView(recent: RecentItem): RecentView {
+    const domainName = this.domainNames().get(recent.contextKey) ?? recent.contextKey;
+    const type = recent.type ?? 'DASHBOARD';
+    const view: RecentView = {
+      recent,
+      key: `${type}/${recent.contextKey}/${recent.dashboardId ?? recent.refId}`,
+      title: recent.title ?? recent.dashboardTitle ?? recent.refId,
+      domainName,
+      icon: this.icons.CONTENT_DASHBOARD.class,
+      url: null
+    };
+    switch (type) {
+      case 'DASHBOARD': {
+        const dashboard = this.dashboards().find(candidate => candidate.contextKey === recent.contextKey && candidate.id === recent.dashboardId);
+        return dashboard ? {...view, url: this.menuService.createDashboardLink(dashboard)} : view;
+      }
+      case 'LINEAGE': {
+        const doc = this.lineageDocs().find(candidate => candidate.contextKey === recent.contextKey && candidate.name === recent.refId);
+        return {...view, icon: 'fa-solid fa-diagram-project', url: doc ? lineageLink(doc.contextKey, doc.name, doc.path) : null};
+      }
+      case 'DATA_MART':
+        return {
+          ...view, title: domainName, icon: 'fa-solid fa-database', url: DATA_MARTS_LINK,
+          extras: {state: {[DATA_MART_STATE_KEY]: recent.contextKey}}
+        };
+      case 'DOCUMENTATION':
+        return {...view, title: domainName, icon: 'fa-solid fa-book'};
+      default:
+        return view;
+    }
   }
 }

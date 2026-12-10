@@ -8,13 +8,13 @@
       <p class="widget-empty" data-testid="recent-empty">{{ '@Recently used empty' | transloco }}</p>
     } @else {
       <ul class="widget-list" data-testid="recent-list">
-        @for (item of items(); track item.recent.contextKey + '/' + item.recent.dashboardId) {
+        @for (item of items(); track item.key) {
           <li class="widget-row">
-            <i [class]="icons.CONTENT_DASHBOARD.class" aria-hidden="true"></i>
+            <i [class]="item.icon" aria-hidden="true"></i>
             @if (item.url) {
-              <a class="widget-link" href="" (click)="$event.preventDefault(); open(item)">{{ item.recent.dashboardTitle }}</a>
+              <a class="widget-link" href="" (click)="$event.preventDefault(); open(item)">{{ item.title }}</a>
             } @else {
-              <span class="widget-link">{{ item.recent.dashboardTitle }}</span>
+              <span class="widget-link">{{ item.title }}</span>
             }
             <span class="widget-meta">{{ item.domainName }} · {{ item.recent.lastAccessed | date: 'dd.MM.yyyy HH:mm' }}</span>
           </li>

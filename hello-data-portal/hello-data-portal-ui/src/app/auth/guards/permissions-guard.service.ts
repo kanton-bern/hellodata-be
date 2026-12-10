@@ -64,7 +64,7 @@ export class PermissionsGuard {
   }
 
   private checkPermissions(next: ActivatedRouteSnapshot, state: RouterStateSnapshot, currentUserPermissions: string[]): boolean {
-    const requiredPermissions = next.data['requiredPermissions'] as string[];
+    const requiredPermissions = (next.data['requiredPermissions'] ?? []) as string[];
     const hasPermissionToView = requiredPermissions.every((requiredPermission) =>
       currentUserPermissions.includes(requiredPermission)
     );

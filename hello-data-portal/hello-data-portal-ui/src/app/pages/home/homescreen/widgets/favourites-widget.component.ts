@@ -35,10 +35,11 @@ import {AppState} from "../../../../store/app/app.state";
 import {
   selectAllDataDomainNames,
   selectAllExternalDashboards,
+  selectAllLineageDocs,
   selectAllMyDashboards,
-  selectHomescreenFavourites
+  selectHomescreenFavourites,
+  selectSelectedDomainKey
 } from "../../../../store/homescreen/homescreen.selector";
-import {selectMyLineageDocs} from "../../../../store/lineage-docs/lineage-docs.selector";
 import {removeFavourite, reorderFavourites} from "../../../../store/homescreen/homescreen.action";
 import {loadExternalDashboards} from "../../../../store/external-dashboards/external-dasboards.action";
 import {Favourite} from "../../../../store/homescreen/homescreen.model";
@@ -71,10 +72,19 @@ export class FavouritesWidgetComponent implements OnInit {
   private readonly favourites = toSignal(this.store.select(selectHomescreenFavourites), {initialValue: []});
   private readonly dashboards = toSignal(this.store.select(selectAllMyDashboards), {initialValue: []});
   private readonly externals = toSignal(this.store.select(selectAllExternalDashboards), {initialValue: []});
-  private readonly lineageDocs = toSignal(this.store.select(selectMyLineageDocs), {initialValue: []});
+  private readonly lineageDocs = toSignal(this.store.select(selectAllLineageDocs), {initialValue: []});
+  private readonly domainKey = toSignal(this.store.select(selectSelectedDomainKey), {initialValue: null});
   private readonly domainNames = toSignal(this.store.select(selectAllDataDomainNames), {initialValue: new Map<string, string>()});
 
-  readonly items = computed<FavouriteView[]>(() => this.favourites().map(favourite => this.toView(favourite)));
+  /** The favourites of the data domain picked at the top of the page, or all of them. */
+  readonly items = computed<FavouriteView[]>(() => {
+    const domainKey = this.domainKey();
+    return this.favourites()
+      .filter(favourite => !domainKey || favourite.contextKey === domainKey)
+      .map(favourite => this.toView(favourite));
+  });
+  /** Some favourites are hidden because another data domain is picked. */
+  readonly filteredOut = computed(() => this.items().length < this.favourites().length);
 
   ngOnInit(): void {
     this.store.dispatch(loadExternalDashboards());
