@@ -33,8 +33,8 @@ import java.util.List;
  * gets the list of types the current user may add from {@code GET /homescreen}.
  */
 public enum WidgetType {
-    DASHBOARDS(WidgetCategory.CONTENT, null, true),
-    EXTERNAL_DASHBOARDS(WidgetCategory.CONTENT, null, false),
+    DASHBOARDS(WidgetCategory.CONTENT, "DASHBOARDS", true),
+    EXTERNAL_DASHBOARDS(WidgetCategory.CONTENT, "DASHBOARDS", false),
     DATA_MARTS(WidgetCategory.CONTENT, "DATA_MARTS", false),
     LINEAGE(WidgetCategory.CONTENT, "DATA_LINEAGE", false),
     FAQ(WidgetCategory.HELP, null, false),

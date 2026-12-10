@@ -25,23 +25,42 @@
 /// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ///
 
-import {Component, inject} from '@angular/core';
+import {Component, inject, OnInit} from '@angular/core';
+import {toSignal} from "@angular/core/rxjs-interop";
+import {DatePipe} from "@angular/common";
 import {Store} from "@ngrx/store";
 import {Button} from "primeng/button";
+import {Tooltip} from "primeng/tooltip";
 import {TranslocoPipe} from "@jsverse/transloco";
 import {AppState} from "../../../../store/app/app.state";
 import {navigate} from "../../../../store/app/app.action";
 import {naviElements} from "../../../../app-navi-elements";
+import {loadPipelines} from "../../../../store/summary/summary.actions";
+import {selectPipelines} from "../../../../store/summary/summary.selector";
+import {Pipeline} from "../../../../store/summary/summary.model";
+import {ICON_REGISTRY} from "../../../../shared/icons";
 
-/** Entry point to the pipelines (orchestration) page; live run states come in a later step. */
+/** The last run of each pipeline of the picked data domain, as on the summary page, with a link to the orchestration. */
 @Component({
   selector: 'app-pipeline-status-widget',
   templateUrl: './pipeline-status-widget.component.html',
   styleUrls: ['./homescreen-widget.scss'],
-  imports: [Button, TranslocoPipe]
+  imports: [Button, Tooltip, DatePipe, TranslocoPipe]
 })
-export class PipelineStatusWidgetComponent {
+export class PipelineStatusWidgetComponent implements OnInit {
+  protected readonly icons = ICON_REGISTRY;
   private readonly store = inject<Store<AppState>>(Store);
+
+  readonly pipelines = toSignal(this.store.select(selectPipelines), {initialValue: [] as Pipeline[]});
+
+  ngOnInit(): void {
+    // the summary loads them at login; fetch again so the home shows the current runs
+    this.store.dispatch(loadPipelines());
+  }
+
+  orchestrator(pipeline: Pipeline): string {
+    return pipeline.moduleType === 'AIRFLOW3' ? 'AF3' : 'AF2';
+  }
 
   openPipelines(): void {
     this.store.dispatch(navigate({url: '/' + naviElements.embeddedOrchestration.path}));

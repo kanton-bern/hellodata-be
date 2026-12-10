@@ -42,7 +42,7 @@ class HomescreenLayoutsTest {
 
     @Test
     void defaultLayout_isTodaysHomeTilesInTodaysOrder_twoPerRow() {
-        HomescreenLayout layout = HomescreenLayouts.defaultLayout(access("DATA_MARTS", "DATA_LINEAGE"));
+        HomescreenLayout layout = HomescreenLayouts.defaultLayout(access("DASHBOARDS", "DATA_MARTS", "DATA_LINEAGE"));
 
         assertThat(types(layout)).containsExactly(WidgetType.DASHBOARDS, WidgetType.EXTERNAL_DASHBOARDS, WidgetType.DATA_MARTS,
                 WidgetType.LINEAGE, WidgetType.FAQ, WidgetType.DOCUMENTATION);
@@ -53,9 +53,16 @@ class HomescreenLayoutsTest {
 
     @Test
     void defaultLayout_leavesOutTilesTheUserHasNoPermissionFor_likeTodaysHome() {
-        HomescreenLayout layout = HomescreenLayouts.defaultLayout(access());
+        HomescreenLayout layout = HomescreenLayouts.defaultLayout(access("DASHBOARDS"));
 
         assertThat(types(layout)).containsExactly(WidgetType.DASHBOARDS, WidgetType.EXTERNAL_DASHBOARDS, WidgetType.FAQ, WidgetType.DOCUMENTATION);
+    }
+
+    @Test
+    void defaultLayout_withoutTheDashboardsPermission_hasNoDashboardWidgets_likeTheMenu() {
+        HomescreenLayout layout = HomescreenLayouts.defaultLayout(access());
+
+        assertThat(types(layout)).containsExactly(WidgetType.FAQ, WidgetType.DOCUMENTATION);
     }
 
     @Test
@@ -70,7 +77,7 @@ class HomescreenLayoutsTest {
                 widget(WidgetType.DATA_MARTS, 6, 0),
                 widget(WidgetType.FAQ, 0, 4));
 
-        HomescreenLayout shown = HomescreenLayouts.forDisplay(stored, access());
+        HomescreenLayout shown = HomescreenLayouts.forDisplay(stored, access("DASHBOARDS"));
 
         assertThat(types(shown)).containsExactly(WidgetType.DASHBOARDS, WidgetType.FAQ);
         assertThat(shown.widgets().get(0).hidden()).isFalse();
@@ -78,7 +85,7 @@ class HomescreenLayoutsTest {
 
     @Test
     void forDisplay_appendsAMissingMandatoryWidgetBelowTheVisibleOnes() {
-        HomescreenLayout shown = HomescreenLayouts.forDisplay(layout(widget(WidgetType.FAQ, 0, 4)), access());
+        HomescreenLayout shown = HomescreenLayouts.forDisplay(layout(widget(WidgetType.FAQ, 0, 4)), access("DASHBOARDS"));
 
         assertThat(types(shown)).containsExactly(WidgetType.FAQ, WidgetType.DASHBOARDS);
         assertThat(shown.widgets().get(1).y()).isEqualTo(8);

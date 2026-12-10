@@ -1,6 +1,49 @@
 <div class="widget">
   <h5 class="widget-title">{{ '@Pipeline status' | transloco }}</h5>
-  <p class="widget-empty">{{ '@Pipeline status text' | transloco }}</p>
-  <p-button [label]="'@Open pipelines' | transloco" icon="fa-solid fa-diagram-project" size="small" severity="secondary"
-            (onClick)="openPipelines()" data-testid="pipeline-status-open"/>
+  @if (pipelines().length === 0) {
+    <p class="widget-empty" data-testid="pipeline-status-empty">{{ '@Pipeline status empty' | transloco }}</p>
+  } @else {
+    <ul class="widget-list" data-testid="pipeline-status-list">
+      @for (pipeline of pipelines(); track pipeline.moduleType + '/' + pipeline.id) {
+        <li class="widget-row" data-testid="pipeline-status-row">
+          <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
+          <span class="widget-link">
+            <span [pTooltip]="pipeline.description || pipeline.id" tooltipPosition="top">{{ pipeline.id }}</span>
+            @if (pipeline.moduleType) {
+              <span class="pipeline-badge" [pTooltip]="pipeline.moduleType === 'AIRFLOW3' ? 'Airflow 3' : 'Airflow 2'"
+                    tooltipPosition="top">{{ orchestrator(pipeline) }}</span>
+            }
+          </span>
+          <span class="widget-meta">
+            @if (pipeline.lastInstance?.startDate) {
+              {{ pipeline.lastInstance.startDate * 1000 | date: 'dd.MM.yyyy HH:mm' }}
+            }
+          </span>
+          <span class="widget-actions" [attr.data-testid]="'pipeline-state-' + (pipeline.lastInstance?.state ?? 'unknown')">
+            @switch (pipeline.lastInstance?.state) {
+              @case ('queued') {
+                <i [class]="icons.STATUS_PENDING.class" style="color: gray" [pTooltip]="'queued'" tooltipPosition="top"></i>
+              }
+              @case ('running') {
+                <i [class]="icons.NAV_ADMINISTRATION.class + ' fa-spin'" style="color: green" [pTooltip]="'running'" tooltipPosition="top"></i>
+              }
+              @case ('success') {
+                <i [class]="icons.ACTION_APPROVE.class" style="color: green" [pTooltip]="'success'" tooltipPosition="top"></i>
+              }
+              @case ('failed') {
+                <i [class]="icons.STATUS_CRITICAL.class" style="color: red" [pTooltip]="'failed'" tooltipPosition="top"></i>
+              }
+              @default {
+                <i [class]="icons.STATUS_UNKNOWN.class" style="color: gray" [pTooltip]="'unknown'" tooltipPosition="top"></i>
+              }
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  }
+  <div class="widget-footer">
+    <p-button [label]="'@Open pipelines' | transloco" icon="fa-solid fa-diagram-project" size="small" severity="secondary"
+              (onClick)="openPipelines()" data-testid="pipeline-status-open"/>
+  </div>
 </div>

@@ -660,6 +660,6 @@
   "@Turn on": "Einschalten",
   "@Turn off": "Ausschalten",
   "@Pipeline status": "Pipeline-Status",
-  "@Pipeline status text": "Sehen Sie den Zustand Ihrer Daten-Pipelines.",
+  "@Pipeline status empty": "Noch keine Pipelines in dieser Datendomäne.",
   "@Open pipelines": "Pipelines öffnen"
 }

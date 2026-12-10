@@ -89,3 +89,14 @@
     font-size: .85em;
   }
 }
+
+// the orchestrator of a pipeline (AF2 / AF3), as on the summary page
+.pipeline-badge {
+  margin-left: .4rem;
+  padding: .05rem .3rem;
+  border-radius: .25rem;
+  font-size: .65em;
+  font-weight: 600;
+  background: #eef2f7;
+  color: #4b5563;
+}

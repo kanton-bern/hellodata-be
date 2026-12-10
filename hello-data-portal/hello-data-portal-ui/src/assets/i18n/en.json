@@ -663,6 +663,6 @@
   "@Turn on": "Turn on",
   "@Turn off": "Turn off",
   "@Pipeline status": "Pipeline status",
-  "@Pipeline status text": "See the state of your data pipelines.",
+  "@Pipeline status empty": "No pipelines in this data domain yet.",
   "@Open pipelines": "Open pipelines"
 }
