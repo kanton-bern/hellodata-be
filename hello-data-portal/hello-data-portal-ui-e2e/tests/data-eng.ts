@@ -349,3 +349,53 @@ export async function expectRowAction(filebrowser: Page, name: string, action: s
   await expect(rowAction(filebrowser, action)).toHaveCount(offered ? 1 : 0);
   await filebrowser.keyboard.press('Escape');
 }
+
+/** Uploads a file into the current SFTPGo folder, which must be empty (SFTPGo then shows its own upload drop zone). */
+export async function uploadFile(filebrowser: Page, name: string, content: string) {
+  const chooser = filebrowser.waitForEvent('filechooser');
+  // the drop zone opens the file chooser of its hidden file input
+  await filebrowser.locator('#upload_files_empty').click();
+  await (await chooser).setFiles({name, mimeType: 'text/csv', buffer: Buffer.from(content)});
+  // the web client posts each file to /web/client/file?path=<folder>/<name>
+  const uploaded = filebrowser.waitForResponse(r => r.request().method() === 'POST' && /\/web\/client\/file\?/.test(r.url()));
+  await filebrowser.locator('#upload_files_empty_button').click();
+  expect((await uploaded).ok(), `uploading ${name} failed`).toBe(true);
+}
+
+/** Downloads a file of the current SFTPGo folder through the link of its row, as a click on the name does. */
+export async function downloadFile(filebrowser: Page, name: string): Promise<string> {
+  const href = await fileRow(filebrowser, name).getByRole('link', {name, exact: true}).getAttribute('href');
+  expect(href, `${name} has no download link`).toBeTruthy();
+  const response = await filebrowser.context().request.get(new URL(href!, filebrowser.url()).toString());
+  expect(response.ok(), `downloading ${name} failed`).toBe(true);
+  return response.text();
+}
+
+/**
+ * Where MinIO, the S3 storage behind SFTPGo in the compose stack, keeps the objects with this name: one directory
+ * /data/<bucket>/<key> each. Only the compose stack has a minio service, so this is undefined on Kubernetes.
+ */
+export function storedObjects(name: string): string[] | undefined {
+  if (process.env.E2E_KUBE_NAMESPACE) {
+    return undefined;
+  }
+  return exec('minio', ['find', '/data', '-name', name]).split('\n').filter(Boolean);
+}
+
+/**
+ * Opens the Filebrowser again until its top folder lists the data domain folder (or no longer does). The sidecar
+ * changes the SFTPGo groups of the user after the portal published the new role, and each try logs in to SFTPGo anew
+ * so that no session of the old groups is reused.
+ */
+export async function expectDataDomainFolderListed(page: Page, user: User, folder: string, listed: boolean) {
+  const name = folder.replace(/^\//, '');
+  await expect(async () => {
+    const filebrowser = await openFilebrowser(page, user);
+    try {
+      await openFolder(filebrowser, '/');
+      await expect(fileRow(filebrowser, name)).toHaveCount(listed ? 1 : 0, {timeout: 5_000});
+    } finally {
+      await filebrowser.close();
+    }
+  }).toPass({timeout: FILEBROWSER_SYNC_TIMEOUT, intervals: [10_000]});
+}

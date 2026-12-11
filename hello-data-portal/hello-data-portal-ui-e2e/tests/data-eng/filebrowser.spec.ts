@@ -1,3 +1,4 @@
+import {Browser} from '@playwright/test';
 import {
   ADMIN,
   DATA_DOMAIN_ADMIN,
@@ -5,13 +6,19 @@ import {
   DATA_DOMAIN_EDITOR,
   DATA_DOMAIN_VIEWER,
   expect,
+  EXTRA_DATA_DOMAIN_ADMIN,
   openPortalAs,
+  selectOption,
   test,
+  User,
 } from '../fixtures';
 import {
+  CONTEXT_KEY,
   createFolder,
   DATA_DOMAIN_FOLDER,
   deleteFolder,
+  downloadFile,
+  expectDataDomainFolderListed,
   expectNoDataEngEntry,
   expectRowAction,
   fileRow,
@@ -19,8 +26,19 @@ import {
   openFilebrowser,
   openFolder,
   renameFolder,
+  storedObjects,
+  uploadFile,
 } from '../data-eng';
-import {withUser} from '../superset';
+import {openUserEdit, saveUserEdit, withUser} from '../superset';
+
+/** Logs the admin in in a separate browser context and sets the role of a user in the default data domain. */
+async function setDefaultDataDomainRoleAsAdmin(browser: Browser, user: User, role: 'DATA DOMAIN EDITOR' | 'NONE') {
+  await withUser(browser, ADMIN, async page => {
+    await openUserEdit(page, user);
+    await selectOption(page.locator(`p-select#dataDomain-${CONTEXT_KEY}`), role);
+    await saveUserEdit(page);
+  });
+}
 
 // HELLODATA-2004: the Filebrowser is SFTPGo, which shows each data domain the user has a role in as a folder.
 // Data domain admins may do everything there, editors may create and rename but not delete, viewers may only read.
@@ -69,6 +87,61 @@ test.describe('Filebrowser', () => {
           }
         }
       });
+    }
+  });
+
+  // the data domain admin uploads a csv file into a new folder of the data domain and downloads it again with the same
+  // content; the file is stored in the bucket of the default data domain, not in the one of another data domain
+  test(`${DATA_DOMAIN_ADMIN.username} uploads and downloads a file`, async ({page}) => {
+    test.setTimeout(2 * FILEBROWSER_SYNC_TIMEOUT);
+    const folder = `e2e-upload-${RUN_ID}`;
+    const file = `e2e-file-${RUN_ID}.csv`;
+    const content = `id;name\n1;${RUN_ID}\n`;
+    await openPortalAs(page, DATA_DOMAIN_ADMIN.username, DATA_DOMAIN_ADMIN.password);
+    const filebrowser = await openFilebrowser(page, DATA_DOMAIN_ADMIN);
+    await openFolder(filebrowser, DATA_DOMAIN_FOLDER);
+    await createFolder(filebrowser, folder);
+    try {
+      // the new folder is empty, so SFTPGo shows its upload drop zone
+      await openFolder(filebrowser, `${DATA_DOMAIN_FOLDER}/${folder}`);
+      await uploadFile(filebrowser, file, content);
+      await openFolder(filebrowser, `${DATA_DOMAIN_FOLDER}/${folder}`);
+      await expect(fileRow(filebrowser, file)).toBeVisible();
+
+      expect(await downloadFile(filebrowser, file)).toBe(content);
+
+      // the data domain folder is the bucket of the data domain (HELLADATA_S3_CONNECTIONS_0_BUCKET of the sftpgo sidecar)
+      const stored = storedObjects(file);
+      if (stored !== undefined) {
+        expect(stored, 'the file is stored once, in the bucket of the default data domain')
+          .toEqual([`/data/default-data-domain/${folder}/${file}`]);
+      }
+
+      await deleteFolder(filebrowser, file);
+    } finally {
+      await openFolder(filebrowser, DATA_DOMAIN_FOLDER);
+      if (await fileRow(filebrowser, folder).count() > 0) {
+        await deleteFolder(filebrowser, folder);
+      }
+    }
+  });
+
+  // the admin gives the admin of the extra data domain the editor role in the default data domain: the sidecar adds the
+  // user to the SFTPGo group of the data domain and the Filebrowser lists its folder; taking the role away again
+  // (NONE, as before the test) removes the user from the group and the folder from the Filebrowser
+  test(`${EXTRA_DATA_DOMAIN_ADMIN.username} sees the default data domain folder only while having a role there`, async ({page, browser}) => {
+    test.setTimeout(6 * FILEBROWSER_SYNC_TIMEOUT);
+    const user = EXTRA_DATA_DOMAIN_ADMIN;
+    try {
+      await setDefaultDataDomainRoleAsAdmin(browser, user, 'DATA DOMAIN EDITOR');
+      await openPortalAs(page, user.username, user.password);
+      await expectDataDomainFolderListed(page, user, DATA_DOMAIN_FOLDER, true);
+
+      await setDefaultDataDomainRoleAsAdmin(browser, user, 'NONE');
+      await expectDataDomainFolderListed(page, user, DATA_DOMAIN_FOLDER, false);
+    } finally {
+      // leave the user as the other tests expect it, even when a check above failed
+      await setDefaultDataDomainRoleAsAdmin(browser, user, 'NONE');
     }
   });
 
