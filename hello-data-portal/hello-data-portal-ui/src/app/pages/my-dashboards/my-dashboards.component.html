@@ -56,17 +56,14 @@
         <th id="status" pSortableColumn="status">{{ '@Status' | transloco }}
           <p-sortIcon field="status"/>
         </th>
-        <th id="actions" style="width: auto; min-width: 7rem;"></th>
+        <th id="actions" style="width: auto; min-width: 9rem;"></th>
       </tr>
     </ng-template>
     <ng-template let-dashboard pTemplate="body">
       <tr [pSelectableRow]="dashboard">
+        <!-- only the title in this cell: lists and tests find a dashboard by it -->
         <td>
-          <div class="flex items-center gap-1">
-            <app-favourite-star
-              [item]="{type: 'DASHBOARD', contextKey: dashboard.contextKey, instanceName: dashboard.instanceName, refId: '' + dashboard.id}"/>
-            {{ dashboard.dashboardTitle }}
-          </div>
+          {{ dashboard.dashboardTitle }}
         </td>
         <td>
           {{ dashboard.contextName }}
@@ -87,6 +84,8 @@
           {{ dashboard.status }}
         </td>
         <td>
+          <app-favourite-star class="mr-2"
+            [item]="{type: 'DASHBOARD', contextKey: dashboard.contextKey, instanceName: dashboard.instanceName, refId: '' + dashboard.id}"/>
           <p-button (click)="openInfoPanel(dashboard)" (keydown.enter)="openInfoPanel(dashboard)"
                     [pTooltip]="'@Info' | transloco"
                     tooltipPosition="top"
