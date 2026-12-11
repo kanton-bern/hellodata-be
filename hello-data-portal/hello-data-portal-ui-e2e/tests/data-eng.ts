@@ -356,8 +356,13 @@ export async function uploadFile(filebrowser: Page, name: string, content: strin
   // the drop zone opens the file chooser of its hidden file input
   await filebrowser.locator('#upload_files_empty').click();
   await (await chooser).setFiles({name, mimeType: 'text/csv', buffer: Buffer.from(content)});
+  await expect(filebrowser.locator('#upload_files_empty .dz-preview')).toBeVisible();
+  // SFTPGo ignores a submit within 500 ms after the last added file, as it may still be adding the files of a dropped
+  // folder (canUpload() in its files.html), and only says so in an alert
+  await filebrowser.waitForTimeout(1_000);
   // the web client posts each file to /web/client/file?path=<folder>/<name>
-  const uploaded = filebrowser.waitForResponse(r => r.request().method() === 'POST' && /\/web\/client\/file\?/.test(r.url()));
+  const uploaded = filebrowser.waitForResponse(r => r.request().method() === 'POST' && /\/web\/client\/file\?/.test(r.url()),
+    {timeout: 30_000});
   await filebrowser.locator('#upload_files_empty_button').click();
   expect((await uploaded).ok(), `uploading ${name} failed`).toBe(true);
 }
