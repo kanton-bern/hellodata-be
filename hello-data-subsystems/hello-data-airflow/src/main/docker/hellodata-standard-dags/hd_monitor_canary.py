@@ -53,7 +53,7 @@ with DAG(
     max_active_runs=2,
     dagrun_timeout=timedelta(minutes=30),
     is_paused_upon_creation=False,
-    tags=["hd-monitor", "monitoring"],
+    tags=["hd-monitor", "monitoring", "HelloDATA_standard"],
     default_args={"retries": 0, "owner": "hellodata"},
 ) as dag:
     # Not an EmptyOperator: the scheduler marks those successful without the executor.
