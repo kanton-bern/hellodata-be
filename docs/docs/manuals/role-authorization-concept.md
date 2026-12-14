@@ -186,10 +186,11 @@ HELLODATA_ADMIN always gets every portal permission, including ones added in lat
 |   |   |   |
 |---|---|---|
 |**System Role**|**Airflow Role**|**Info**|
-|HELLO_DATA_ADMIN|Admin|User gets DATA_DOMAIN_ADMIN role for all existing Data Domains and thus gets his permissions by that roles.<br><br>User additionally gets the Admin role.|
+|HELLODATA_ADMIN|Admin|User gets DATA_DOMAIN_ADMIN role for all existing Data Domains and thus gets his permissions by that roles.<br><br>User additionally gets the Admin role.|
 |BUSINESS_DOMAIN_ADMIN||User gets DATA_DOMAIN_ADMIN role for all existing Data Domains and thus gets his permissions by that roles.|
 |No Data Domain role|Public|User should not get access to Airflow functions so he gets a role with no permissions.|
 |DATA_DOMAIN_VIEWER|Public|User should not get access to Airflow functions so he gets a role with no permissions.|
+|DATA_DOMAIN_BUSINESS_SPECIALIST|Public|User should not get access to Airflow functions so he gets a role with no permissions.|
 |DATA_DOMAIN_EDITOR|Public|User should not get access to Airflow functions so he gets a role with no permissions.|
 |DATA_DOMAIN_ADMIN|AF_OPERATOR plus role corresponding to his Data Domain Key with prefix "DD_"|Example: User is "DATA_DOMAIN_ADMIN" in a Data Domain with the key "data_domain_one". Then user gets the role "AF_OPERATOR" plus the role "DD_data_domain_one" in Airflow.|
 
