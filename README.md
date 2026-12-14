@@ -122,11 +122,8 @@ Discussion or PR/Issue.
 
 - Andreea Hansel (Tester)
 - [Dario Bagatto](https://github.com/bedag-bad) (Developer)
-- Dmitry Grigoriev (Developer)
-- [Felix Neidhart](https://github.com/felix-bedag) (Developer)
+- [Dmitry Grigoriev](https://github.com/dmigri) (Developer)
 - [Micha Eichmann](https://github.com/michadavid) (Developer)
-- [Michael Disteli](https://www.linkedin.com/in/michael-disteli-0044311b7/) (Product-Manager)
-- [Rajib Mitra](https://github.com/ramich) (Developer)
 - [Slawomir Wieczorek](https://github.com/wieczorslawo) (Developer)
 
 (in alphabetical order)
@@ -134,8 +131,11 @@ Discussion or PR/Issue.
 ### Former Contributors
 
 - [Adrian Berger](https://github.com/adberger) (Developer)
+- [Felix Neidhart](https://github.com/felix-bedag) (Developer)
 - [Lorin Reber](https://github.com/lreber) (Product-Owner, Value-Lead)
+- [Michael Disteli](https://www.linkedin.com/in/michael-disteli-0044311b7/) (Product-Manager)
 - [Nicolas Schmid](https://github.com/nschmid) (Initial developer & Architect)
+- [Rajib Mitra](https://github.com/ramich) (Developer)
 - [Simon Späti](https://github.com/sspaeti) (Developer)
 - [Thomas Amlang](https://github.com/Thomas-Amlang) (Developer)
 
