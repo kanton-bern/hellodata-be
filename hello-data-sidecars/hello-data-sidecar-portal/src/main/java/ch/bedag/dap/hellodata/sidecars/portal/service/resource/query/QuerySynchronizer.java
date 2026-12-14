@@ -43,7 +43,10 @@ import java.util.concurrent.TimeUnit;
 public class QuerySynchronizer {
 
     private static final int PAGE_SIZE = 1000;
-    private static final int MAX_PAGES = 40;
+    // Pages can hold fewer than PAGE_SIZE queries when the superset sidecar cuts them to fit the NATS max payload,
+    // so a run is limited by the number of queries read, MAX_PAGES only guards against an endless loop
+    private static final int MAX_QUERIES_PER_RUN = PAGE_SIZE * 40;
+    private static final int MAX_PAGES = 1000;
     private static final int RETENTION_DAYS = 365;
 
     private final HdContextRepository contextRepository;
@@ -134,18 +137,18 @@ public class QuerySynchronizer {
             // Keyset paging: always the first page, after the newest changed_on read so far. Offsets would skip a query
             // whenever another one finishes during the run, because its new changed_on moves it to the end of the list.
             Map<Integer, SupersetQuery> allQueries = new LinkedHashMap<>();
-            for (int page = 0; page < MAX_PAGES; page++) {
+            for (int page = 0; page < MAX_PAGES && allQueries.size() < MAX_QUERIES_PER_RUN; page++) {
                 ObjectNode filterNode = objectMapper.createObjectNode();
                 filterNode.putArray("filters").add(changedOnAfterFilter(cursor));
                 filterNode.put("page", 0);
                 filterNode.put("pageSize", PAGE_SIZE);
-                List<SupersetQuery> pageResults = fetchQueriesPage(subject, filterNode, contextKey, page);
+                QueryPage queryPage = fetchQueriesPage(subject, filterNode, contextKey, page);
                 // queries at the cursor are fetched again on purpose, keep the latest version of each
-                pageResults.forEach(query -> {
+                queryPage.queries().forEach(query -> {
                     allQueries.remove(query.getId());
                     allQueries.put(query.getId(), query);
                 });
-                cursor = nextCursor(pageResults, cursor, contextKey);
+                cursor = nextCursor(queryPage, cursor, contextKey);
                 if (cursor == null) {
                     break;
                 }
@@ -163,8 +166,9 @@ public class QuerySynchronizer {
     /**
      * @return the cursor for the next page, or null when there are no more pages to fetch
      */
-    private OffsetDateTime nextCursor(List<SupersetQuery> pageResults, OffsetDateTime cursor, String contextKey) {
-        if (pageResults.size() < PAGE_SIZE) {
+    private OffsetDateTime nextCursor(QueryPage queryPage, OffsetDateTime cursor, String contextKey) {
+        List<SupersetQuery> pageResults = queryPage.queries();
+        if (pageResults.isEmpty() || (pageResults.size() < PAGE_SIZE && !queryPage.truncated())) {
             return null;
         }
         OffsetDateTime newestChangedOn = pageResults.stream()
@@ -172,7 +176,7 @@ public class QuerySynchronizer {
                 .max(Comparator.naturalOrder())
                 .orElse(cursor);
         if (!newestChangedOn.isAfter(cursor)) {
-            log.warn("[fetchQueries] More than {} queries share changed_on {} for contextKey={}, stopping this run", PAGE_SIZE, cursor, contextKey);
+            log.warn("[fetchQueries] More queries share changed_on {} than fit into one page ({}) for contextKey={}, stopping this run", cursor, pageResults.size(), contextKey);
             return null;
         }
         return newestChangedOn;
@@ -191,7 +195,13 @@ public class QuerySynchronizer {
         return changedOnFilter;
     }
 
-    private List<SupersetQuery> fetchQueriesPage(String subject, ObjectNode filterNode, String contextKey, int page)
+    /**
+     * @param truncated the superset sidecar cut the page to stay below the NATS max payload, more queries follow it
+     */
+    private record QueryPage(List<SupersetQuery> queries, boolean truncated) {
+    }
+
+    private QueryPage fetchQueriesPage(String subject, ObjectNode filterNode, String contextKey, int page)
             throws JsonProcessingException, InterruptedException {
         byte[] requestBytes = objectMapper.writeValueAsString(filterNode).getBytes(StandardCharsets.UTF_8);
         Message reply = connection.request(subject, requestBytes, Duration.ofSeconds(60));
@@ -214,12 +224,13 @@ public class QuerySynchronizer {
                         responseNode.get("result").toString(), new TypeReference<>() {
                         });
                 int totalCount = responseNode.has("count") ? responseNode.get("count").asInt() : 0;
-                log.debug("[fetchQueries] Page {} returned {} results (total count: {})", page, pageResults.size(), totalCount);
-                return pageResults;
+                boolean truncated = responseNode.path("truncated").asBoolean(false);
+                log.debug("[fetchQueries] Page {} returned {} results (total count: {}, truncated: {})", page, pageResults.size(), totalCount, truncated);
+                return new QueryPage(pageResults, truncated);
             }
             // Legacy response: plain JSON array (no pagination support on responder)
-            return objectMapper.readValue(content, new TypeReference<>() {
-            });
+            return new QueryPage(objectMapper.readValue(content, new TypeReference<>() {
+            }), false);
         } catch (JsonProcessingException e) {
             log.error("[fetchQueries] Non-JSON response from superset instance for contextKey={}: {}", contextKey, content, e);
             throw e;
