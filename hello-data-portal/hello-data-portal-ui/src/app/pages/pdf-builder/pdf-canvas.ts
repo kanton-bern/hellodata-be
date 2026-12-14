@@ -83,6 +83,15 @@ export function isCutOff(box: Element, content: Element): boolean {
 const BLOCK_TAGS = new Set(['P', 'DIV', 'LI', 'UL', 'OL', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE']);
 
 /**
+ * Turns non-breaking spaces back into normal spaces. Quill 2's getSemanticHTML() writes every space
+ * as `&nbsp;`, so a text block saved from the editor would never break its lines, neither on the
+ * canvas nor in the PDF. Also applied when rendering, for text blocks saved before this fix.
+ */
+export function normalizeSpaces(html: string): string {
+  return html.replace(/&nbsp;|\u00a0/g, ' ');
+}
+
+/**
  * Collapses the white space of rendered text HTML the way the PDF renderer does: runs of spaces, tabs
  * and newlines become one space, and none is left at the start or end of a block or around a line
  * break. The canvas then lays the text out with `white-space: break-spaces` (see the SCSS) - a space

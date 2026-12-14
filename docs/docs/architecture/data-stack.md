@@ -85,6 +85,22 @@ in a proprietary format.
 Airflow or a general Orchestrator ensures correct execution of dependent tasks. It is very flexible and extensible with
 operators from the community or in-built capabilities of the framework itself.
 
+### Airflow 2 and Airflow 3
+
+HelloDATA BE ships images for Airflow 2 and Airflow 3. Both can run side by side: each Airflow instance has its own
+sidecar, and the portal shows the matching **Orchestration** menu entry for it (see
+[Orchestration](../manuals/user-manual.md#orchestration) in the user manual).
+
+### DAG and dbt docs storage
+
+The shared storage is mounted at `/storage` in the Airflow and dbt docs containers:
+
+- Airflow reads its DAGs from `/storage/airflow/dags` (`AIRFLOW__CORE__DAGS_FOLDER`), one subfolder per data domain, e.g.
+  `/storage/airflow/dags/<data-domain-key>`.
+- dbt writes its documentation to `/storage/dbt-docs/<data-domain-key>`, e.g.
+  `dbt docs generate --target-path /storage/dbt-docs/<data-domain-key>`. The dbt docs service shows every direct
+  subfolder of `/storage/dbt-docs` as the docs of that data domain.
+
 ### Default View
 
 Airflow DAGs - Entry page which shows you the status of all your DAGs
@@ -120,6 +136,9 @@ intelligence dashboard tool that visualizes your data according to your needs. I
 types. You can combine them into dashboards filtered and drilled down as expected from a BI tool. The access to
 dashboards is restricted to authenticated users only. A user can be given view or edit rights to individual dashboards
 using roles and permissions. Public access to dashboards is not supported.
+
+HelloDATA BE uses its own build of Superset, based on Apache Superset 6.1. Superset opens in the language selected in the
+portal (DE, EN or FR), both for embedded dashboards and when you open the Superset instance itself.
 
 ### Example dashboard
 

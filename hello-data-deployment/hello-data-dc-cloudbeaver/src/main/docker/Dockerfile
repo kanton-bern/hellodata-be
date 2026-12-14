@@ -25,9 +25,7 @@
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
-FROM dbeaver/cloudbeaver:26.2.5
-# Java4Shell (CVE-2026-114938) workaround: disable the vulnerable AVX-512 Base64 intrinsic for every JVM in this image. Remove once the base image ships a patched JDK.
-ENV JAVA_TOOL_OPTIONS="-XX:-UseBASE64Intrinsics"
+FROM dbeaver/cloudbeaver:26.3.0
 
 # curl is no longer part of the base image since 26.x but is needed by the docker compose healthcheck
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*

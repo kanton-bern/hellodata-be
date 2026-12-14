@@ -103,9 +103,11 @@ public final class LayoutGridPacker {
         return MD_RENDERER.render(MD_PARSER.parse(markdown == null ? "" : markdown));
     }
 
-    /** Rich-text HTML from the builder's WYSIWYG editor, reduced to the allowed formatting tags. */
+    /** Rich-text HTML from the builder's WYSIWYG editor, reduced to the allowed formatting tags. The
+     *  editor (Quill 2) writes every space as a non-breaking space, which would keep the text from
+     *  wrapping in the PDF; they become normal spaces again (also for layouts saved before the fix). */
     static String sanitizeRichText(String html) {
-        return Jsoup.clean(html, "", RICH_TEXT, XHTML);
+        return Jsoup.clean(html.replace("&nbsp;", " ").replace('\u00a0', ' '), "", RICH_TEXT, XHTML);
     }
 
     static int clampCols(int cols) {

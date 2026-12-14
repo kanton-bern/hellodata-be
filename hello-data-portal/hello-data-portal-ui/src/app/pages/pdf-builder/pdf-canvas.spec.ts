@@ -26,7 +26,7 @@
 ///
 
 import {describe, expect, it} from '@jest/globals';
-import {CSS_PX_PER_MM, MAX_PAGE_HEIGHT_FACTOR, chartImageHeight, collapseWhitespace, fitCanvas, isCutOff} from './pdf-canvas';
+import {CSS_PX_PER_MM, MAX_PAGE_HEIGHT_FACTOR, chartImageHeight, collapseWhitespace, fitCanvas, isCutOff, normalizeSpaces} from './pdf-canvas';
 import {PdfPageGeometry} from '../../store/pdf-export/pdf-export.model';
 
 // The page grids the backend serves (ReportTemplate, pinned by PdfTemplateDtoTest).
@@ -139,5 +139,20 @@ describe('collapseWhitespace', () => {
 
   it('keeps non-breaking spaces and preformatted text', () => {
     expect(collapseWhitespace('<p>47.3&nbsp;%</p><pre>a  b\n c</pre>')).toBe('<p>47.3&nbsp;%</p><pre>a  b\n c</pre>');
+  });
+});
+
+describe('normalizeSpaces', () => {
+  it('turns the non-breaking spaces of the editor output back into normal spaces', () => {
+    expect(normalizeSpaces('<h2>Weather&nbsp;report</h2><p>Monthly&nbsp;overview of&nbsp;<strong>the&nbsp;data</strong></p>'))
+      .toBe('<h2>Weather report</h2><p>Monthly overview of <strong>the data</strong></p>');
+  });
+
+  it('also replaces the non-breaking space character', () => {
+    expect(normalizeSpaces('<p>a\u00a0b</p>')).toBe('<p>a b</p>');
+  });
+
+  it('lets a saved sentence collapse and wrap like normal text', () => {
+    expect(collapseWhitespace(normalizeSpaces('<p>one&nbsp;&nbsp;two</p>'))).toBe('<p>one two</p>');
   });
 });
