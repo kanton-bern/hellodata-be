@@ -87,6 +87,20 @@ hello-data:
 
 A higher value makes the homescreen slower for users with many charts and puts more load on Superset.
 
+### Memory in the browser
+
+Each pinned chart is a small Superset page of its own, so each one needs its own memory in the browser: about
+**40-50 MB per chart**, measured for one chart loaded without anything cached. Four charts need about 150-200 MB, about
+as much as four Superset dashboards open at the same time.
+
+Charts from the same data domain come from the same Superset instance. They share the download of Superset's code
+(about 3.4 MB, loaded once), one browser process and one login, so they load faster. The memory per chart stays about
+the same, because the browser cannot share a running page between frames. Charts from different data domains each load
+their own Superset, which costs one download, one process and one login more for each data domain.
+
+To see the real numbers, open the browser's task manager (Shift+Esc in Chrome and Edge) on the home page and look at
+the rows of the Superset subframes.
+
 ### Tips for dashboard creators
 
 - Tables and pivot tables need space: a medium, tall or wide tile works better than a small one.
