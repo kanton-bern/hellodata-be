@@ -33,6 +33,7 @@ import {selectAppInfoByModuleType} from '../../store/metainfo-resource/metainfo-
 import {
   VISITED_SUBSYSTEMS_SESSION_STORAGE_KEY
 } from '../../pages/my-dashboards/embed-my-dashboard/embed-my-dashboard.component';
+import {SupersetSessionService} from './superset-session.service';
 
 /**
  * JupyterHub's logout URL for a JupyterHub base URL, with or without a trailing slash.
@@ -53,10 +54,13 @@ export function jupyterhubLogoutUrl(baseUrl: string): string {
 @Injectable({providedIn: 'root'})
 export class SubsystemLogoutService {
   private readonly store = inject<Store<AppState>>(Store);
+  private readonly supersetSession = inject(SupersetSessionService);
 
   static readonly DEFAULT_TIMEOUT_MS = 1500;
 
   async logoutOpenedSubsystems(timeoutMs = SubsystemLogoutService.DEFAULT_TIMEOUT_MS): Promise<void> {
+    // the homescreen charts must not count on a Superset login from before this logout
+    this.supersetSession.forget();
     const urls = await this.collectLogoutUrls();
     sessionStorage.removeItem(VISITED_SUBSYSTEMS_SESSION_STORAGE_KEY);
     if (urls.length === 0 || typeof document === 'undefined') {

@@ -47,6 +47,9 @@ import {homescreenEvent} from "../homescreen-tracking";
 /** Why a chart is missing: a failed load can be retried, a forbidden chart cannot. */
 export type ChartProblem = "forbidden" | "failed";
 
+/** A chart that lost its Superset session again this soon after logging in again shows a problem instead. */
+const RENEW_AGAIN_AFTER_MS = 60_000;
+
 export function problemOf(error: unknown): ChartProblem {
   const status = error instanceof HttpErrorResponse ? error.status : 0;
   return status === 403 || status === 404 ? "forbidden" : "failed";
@@ -128,6 +131,7 @@ export class PinnedChartWidgetComponent {
   /** Moving or resizing the tile keeps its id, so the chart is not loaded again; the frame just takes the new size. */
   private readonly widgetId = computed(() => this.widget().id);
   private loading$?: Subscription;
+  private lastRenew = 0;
 
   constructor() {
     effect(() => {
@@ -144,6 +148,7 @@ export class PinnedChartWidgetComponent {
   }
 
   load(): void {
+    this.lastRenew = 0;
     this.loading$?.unsubscribe();
     this.problem.set(null);
     this.sessionReady.set(false);
@@ -160,6 +165,29 @@ export class PinnedChartWidgetComponent {
       next: () => this.sessionReady.set(true),
       error: error => this.problem.set(problemOf(error))
     });
+  }
+
+  /**
+   * The chart page is a single page app, so its frame loads once. Another load means Superset sent it to its login
+   * page: the session ended (a logout of the portal, or Superset's own timeout while the page was open). Log in again
+   * and show the chart again; if that does not help, show a problem the user can retry instead of the login page.
+   */
+  frameLoad(): void {
+    if (!this.frameLoaded()) {
+      this.frameLoaded.set(true);
+      return;
+    }
+    const info = this.info();
+    if (!info || Date.now() - this.lastRenew < RENEW_AGAIN_AFTER_MS) {
+      this.problem.set("failed");
+      return;
+    }
+    this.lastRenew = Date.now();
+    this.loading$?.unsubscribe();
+    this.sessionReady.set(false);
+    this.loading$ = this.supersetSession.renew(info.instanceUrl).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.sessionReady.set(true));
   }
 
   /**

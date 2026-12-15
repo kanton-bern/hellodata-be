@@ -37,6 +37,8 @@ const SETTLE_MS = 300;
 const MAX_WAIT_MS = 10_000;
 /** Log in again after this, in case the Superset session ended in the meantime. */
 const SESSION_REUSE_MS = 30 * 60_000;
+/** A login this new is already the renewed one: the other charts of the instance lost the session at the same time. */
+const RENEW_GRACE_MS = 15_000;
 
 /**
  * One Superset session per instance for the live charts on the homescreen. The first chart of an instance starts a
@@ -54,11 +56,37 @@ export class SupersetSessionService {
 
   /** Emits once and completes when the instance has a session, or after a timeout. */
   ready(instanceUrl: string): Observable<void> {
-    const base = instanceUrl.endsWith('/') ? instanceUrl : instanceUrl + '/';
+    const base = this.baseOf(instanceUrl);
     const known = this.sessions.get(base);
     if (known && Date.now() - known.since < SESSION_REUSE_MS) {
       return known.ready$;
     }
+    return this.start(base);
+  }
+
+  /**
+   * Logs in again because a chart lost its session (it was sent to Superset's login page). Charts of the same instance
+   * that lose it at the same time share one new login.
+   */
+  renew(instanceUrl: string): Observable<void> {
+    const base = this.baseOf(instanceUrl);
+    const known = this.sessions.get(base);
+    if (known && Date.now() - known.since < RENEW_GRACE_MS) {
+      return known.ready$;
+    }
+    return this.start(base);
+  }
+
+  /** The portal logged out of Superset (its own session ended): the next chart has to log in again. */
+  forget(): void {
+    this.sessions.clear();
+  }
+
+  private baseOf(instanceUrl: string): string {
+    return instanceUrl.endsWith('/') ? instanceUrl : instanceUrl + '/';
+  }
+
+  private start(base: string): Observable<void> {
     // shared and kept running when the chart that asked first is destroyed, so the next one does not log in again
     const ready$ = defer(() => this.login(base)).pipe(shareReplay({bufferSize: 1, refCount: false}));
     this.sessions.set(base, {since: Date.now(), ready$});
@@ -69,8 +97,11 @@ export class SupersetSessionService {
     return this.authService.accessToken.pipe(
       take(1),
       switchMap(token => {
-        // the same cookie the other Superset embeds set before they load
-        this.document.cookie = 'auth.access_token=' + token + '; path=/; domain=.' + environment.baseDomain + '; secure;';
+        // the same cookie the other Superset embeds set before they load; without a token Superset falls back to the
+        // Keycloak login, which still works while the Keycloak session is there
+        if (token) {
+          this.document.cookie = 'auth.access_token=' + token + '; path=/; domain=.' + environment.baseDomain + '; secure;';
+        }
         // a logout of the portal also logs out of every Superset that was opened
         this.openedSubsystems.rememberOpenedSubsystem(base + 'logout');
         return this.hiddenLogin(base + 'login/keycloak');

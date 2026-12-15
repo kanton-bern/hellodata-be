@@ -30,11 +30,13 @@ import {Store} from '@ngrx/store';
 import {of} from 'rxjs';
 import {afterEach, describe, expect, it, jest} from '@jest/globals';
 import {jupyterhubLogoutUrl, SubsystemLogoutService} from './subsystem-logout.service';
+import {SupersetSessionService} from './superset-session.service';
 import {
   VISITED_SUBSYSTEMS_SESSION_STORAGE_KEY
 } from '../../pages/my-dashboards/embed-my-dashboard/embed-my-dashboard.component';
 
 describe('SubsystemLogoutService', () => {
+  const forget = jest.fn();
   const appInfo = (url: string) => [{data: {url}}];
 
   const setup = (airflow: unknown[] = [], airflow3: unknown[] = [], sftpgo: unknown[] = [], jupyterhubs: unknown[] = []) => {
@@ -46,7 +48,7 @@ describe('SubsystemLogoutService', () => {
         .mockReturnValueOnce(of(jupyterhubs))
     };
     TestBed.configureTestingModule({
-      providers: [SubsystemLogoutService, {provide: Store, useValue: storeMock}]
+      providers: [SubsystemLogoutService, {provide: Store, useValue: storeMock}, {provide: SupersetSessionService, useValue: {forget}}]
     });
     return TestBed.inject(SubsystemLogoutService);
   };
@@ -78,6 +80,7 @@ describe('SubsystemLogoutService', () => {
     ]);
     expect(frames.every(f => f.style.display === 'none')).toBe(true);
     expect(sessionStorage.getItem(VISITED_SUBSYSTEMS_SESSION_STORAGE_KEY)).toBeNull();
+    expect(forget).toHaveBeenCalled();
 
     frames.forEach(f => f.dispatchEvent(new Event('load')));
     await done;

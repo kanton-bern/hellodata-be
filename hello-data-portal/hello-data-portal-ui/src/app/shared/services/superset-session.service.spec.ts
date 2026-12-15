@@ -114,4 +114,26 @@ describe('SupersetSessionService', () => {
 
     expect(loginFrames()).toHaveLength(1);
   });
+
+  it('logs in again when a chart lost its session, once for all charts of the instance that lost it together', () => {
+    service.ready('https://superset-bd01.example.ch/').subscribe();
+    loginFrames()[0].dispatchEvent(new Event('load'));
+    jest.advanceTimersByTime(20_000);
+
+    service.renew('https://superset-bd01.example.ch/').subscribe();
+    service.renew('https://superset-bd01.example.ch').subscribe();
+
+    expect(loginFrames()).toHaveLength(1);
+  });
+
+  it('logs in again after the portal logged out of Superset', () => {
+    service.ready('https://superset-bd01.example.ch/').subscribe();
+    loginFrames()[0].dispatchEvent(new Event('load'));
+    jest.advanceTimersByTime(300);
+
+    service.forget();
+    service.ready('https://superset-bd01.example.ch/').subscribe();
+
+    expect(loginFrames()).toHaveLength(1);
+  });
 });

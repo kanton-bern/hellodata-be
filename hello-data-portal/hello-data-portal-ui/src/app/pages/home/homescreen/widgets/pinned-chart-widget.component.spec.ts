@@ -84,10 +84,12 @@ function storeState(selectedDataDomain: typeof domainOne | null) {
 describe('PinnedChartWidgetComponent', () => {
   let chartInfo: jest.Mock<(widgetId: string) => Observable<ChartInfo>>;
   let ready: jest.Mock<(instanceUrl: string) => Observable<void>>;
+  let renew: jest.Mock<(instanceUrl: string) => Observable<void>>;
 
   beforeEach(() => {
     chartInfo = jest.fn();
     ready = jest.fn<(instanceUrl: string) => Observable<void>>().mockReturnValue(of(undefined));
+    renew = jest.fn<(instanceUrl: string) => Observable<void>>().mockReturnValue(of(undefined));
     TestBed.configureTestingModule({
       imports: [
         PinnedChartWidgetComponent,
@@ -96,7 +98,7 @@ describe('PinnedChartWidgetComponent', () => {
       providers: [
         provideMockStore({initialState: storeState(null)}),
         {provide: HomescreenService, useValue: {chartInfo}},
-        {provide: SupersetSessionService, useValue: {ready}},
+        {provide: SupersetSessionService, useValue: {ready, renew}},
         {provide: MenuService, useValue: {createDashboardLink: () => '/my-dashboards/detail/bd01/5'}}
       ]
     });
@@ -225,6 +227,76 @@ describe('PinnedChartWidgetComponent', () => {
     fixture.detectChanges();
 
     expect(frame(element)?.getAttribute('src')).toMatch(/&_l_=en&force=1&_r_=2$/);
+  });
+
+  it('logs in again and shows the chart again when Superset sends the frame to its login page', () => {
+    chartInfo.mockReturnValue(of(info));
+    const session = new Subject<void>();
+    renew.mockReturnValue(session);
+    const {fixture, element} = create();
+    frame(element)!.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+
+    // the chart page is a single page app: a second load is Superset's login page
+    frame(element)!.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+
+    expect(renew).toHaveBeenCalledWith('https://superset-bd01.example.ch/');
+    expect(frame(element)).toBeNull();
+    expect(element.querySelector('[data-testid="pinned-chart-loading"]')).not.toBeNull();
+
+    session.next();
+    session.complete();
+    fixture.detectChanges();
+
+    expect(frame(element)?.getAttribute('src')).toBe('https://superset-bd01.example.ch/explore/?slice_id=10&standalone=1&_l_=en');
+    expect(frame(element)?.classList.contains('loaded')).toBe(false);
+    expect(element.querySelector('[data-testid="pinned-chart-problem-failed"]')).toBeNull();
+  });
+
+  it('shows a problem to retry instead of the login page when logging in again does not help', () => {
+    chartInfo.mockReturnValue(of(info));
+    const {fixture, element} = create();
+    const loadFrame = () => {
+      frame(element)!.dispatchEvent(new Event('load'));
+      fixture.detectChanges();
+    };
+    loadFrame();
+    loadFrame();
+    loadFrame();
+
+    expect(renew).toHaveBeenCalledTimes(1);
+    loadFrame();
+
+    expect(element.querySelector('[data-testid="pinned-chart-problem-failed"]')).not.toBeNull();
+    expect(frame(element)).toBeNull();
+
+    (element.querySelector('[data-testid="pinned-chart-retry"] button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    loadFrame();
+    loadFrame();
+
+    expect(renew).toHaveBeenCalledTimes(2);
+  });
+
+  it('logs in again by itself when the session ends again later', () => {
+    chartInfo.mockReturnValue(of(info));
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    const {fixture, element} = create();
+    const loadFrame = () => {
+      frame(element)!.dispatchEvent(new Event('load'));
+      fixture.detectChanges();
+    };
+    loadFrame();
+    loadFrame();
+    loadFrame();
+
+    now.mockReturnValue(1_000_000 + 2 * 60_000);
+    loadFrame();
+
+    expect(renew).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('[data-testid="pinned-chart-problem-failed"]')).toBeNull();
+    now.mockRestore();
   });
 
   it('tells Matomo about a reload and about opening the dashboard, without the chart or dashboard name', () => {

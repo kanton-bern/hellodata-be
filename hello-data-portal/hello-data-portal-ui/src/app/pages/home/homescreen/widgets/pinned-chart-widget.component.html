@@ -18,7 +18,7 @@
       }
     } @else {
       @if (frameUrl(); as url) {
-        <iframe class="pinned-chart-frame" [class.loaded]="frameLoaded()" [src]="url" (load)="frameLoaded.set(true)"
+        <iframe class="pinned-chart-frame" [class.loaded]="frameLoaded()" [src]="url" (load)="frameLoad()"
                 [title]="info()?.chartName || ('@Pinned chart' | transloco)" data-testid="pinned-chart-frame"></iframe>
       }
       @if (!frameLoaded()) {
