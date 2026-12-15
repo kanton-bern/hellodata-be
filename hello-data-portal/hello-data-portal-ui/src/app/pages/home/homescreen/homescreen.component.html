@@ -1,5 +1,6 @@
 <div class="homescreen" [class.editing]="editing()">
   <div class="homescreen-toolbar">
+    <h2 class="homescreen-title" data-testid="homescreen-title">{{ '@Home' | transloco }}</h2>
     @if (editing()) {
       <span class="edit-hint">{{ '@Homescreen edit hint' | transloco }}</span>
       <p-select [options]="addable()" [ngModel]="widgetToAdd()" (ngModelChange)="widgetToAdd.set($event)"

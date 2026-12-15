@@ -34,6 +34,10 @@
   margin: 20px 40px;
 }
 
+.editing .homescreen-toolbar .homescreen-title {
+  margin-right: 1rem;
+}
+
 .homescreen-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -42,6 +46,11 @@
   gap: .5rem;
   margin-bottom: .75rem;
   min-height: 2.5rem;
+
+  // the page title, like the h2 of the other pages; it pushes the buttons to the right
+  .homescreen-title {
+    margin: 0 auto 0 0;
+  }
 
   .edit-hint {
     margin-right: auto;
