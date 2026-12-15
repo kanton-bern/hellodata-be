@@ -113,6 +113,19 @@ describe('PinnedChartWidgetComponent', () => {
 
   const frame = (element: HTMLElement) => element.querySelector('[data-testid="pinned-chart-frame"]') as HTMLIFrameElement | null;
 
+  /** A Superset page loads in the frame: it is on another domain, so its address cannot be read. */
+  function supersetLoad(shown: HTMLIFrameElement) {
+    Object.defineProperty(shown, 'contentWindow', {
+      configurable: true,
+      get: () => ({
+        get location(): Location {
+          throw new DOMException('Blocked a frame with another origin', 'SecurityError');
+        }
+      })
+    });
+    shown.dispatchEvent(new Event('load'));
+  }
+
   it('loads the chart live from Superset after the session of its instance is there, with the chart name and dashboard', () => {
     chartInfo.mockReturnValue(of(info));
 
@@ -148,7 +161,7 @@ describe('PinnedChartWidgetComponent', () => {
     const {fixture, element} = create();
 
     expect(element.querySelector('[data-testid="pinned-chart-loading"]')).not.toBeNull();
-    frame(element)!.dispatchEvent(new Event('load'));
+    supersetLoad(frame(element)!);
     fixture.detectChanges();
 
     expect(element.querySelector('[data-testid="pinned-chart-loading"]')).toBeNull();
@@ -209,7 +222,7 @@ describe('PinnedChartWidgetComponent', () => {
     const reloadButton = () => element.querySelector('[data-testid="pinned-chart-reload"] button') as HTMLButtonElement;
 
     expect(reloadButton().disabled).toBe(true);
-    frame(element)!.dispatchEvent(new Event('load'));
+    supersetLoad(frame(element)!);
     fixture.detectChanges();
     reloadButton().click();
     fixture.detectChanges();
@@ -222,7 +235,7 @@ describe('PinnedChartWidgetComponent', () => {
     expect(ready).toHaveBeenCalledTimes(1);
     expect(renew).toHaveBeenCalledWith('https://superset-bd01.example.ch/');
 
-    frame(element)!.dispatchEvent(new Event('load'));
+    supersetLoad(frame(element)!);
     fixture.detectChanges();
     reloadButton().click();
     fixture.detectChanges();
@@ -230,16 +243,33 @@ describe('PinnedChartWidgetComponent', () => {
     expect(frame(element)?.getAttribute('src')).toMatch(/&_l_=en&force=1&_r_=2$/);
   });
 
+  it('does not count the empty page a new frame starts with as a load of the chart', () => {
+    chartInfo.mockReturnValue(of(info));
+    const {fixture, element} = create();
+
+    const blank = frame(element)!;
+    Object.defineProperty(blank, 'contentWindow', {configurable: true, get: () => ({location: {href: 'about:blank'}})});
+    blank.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    expect(frame(element)?.classList.contains('loaded')).toBe(false);
+
+    supersetLoad(frame(element)!);
+    fixture.detectChanges();
+
+    expect(frame(element)?.classList.contains('loaded')).toBe(true);
+    expect(renew).not.toHaveBeenCalled();
+  });
+
   it('logs in again and shows the chart again when Superset sends the frame to its login page', () => {
     chartInfo.mockReturnValue(of(info));
     const session = new Subject<void>();
     renew.mockReturnValue(session);
     const {fixture, element} = create();
-    frame(element)!.dispatchEvent(new Event('load'));
+    supersetLoad(frame(element)!);
     fixture.detectChanges();
 
     // the chart page is a single page app: a second load is Superset's login page
-    frame(element)!.dispatchEvent(new Event('load'));
+    supersetLoad(frame(element)!);
     fixture.detectChanges();
 
     expect(renew).toHaveBeenCalledWith('https://superset-bd01.example.ch/');
@@ -259,7 +289,7 @@ describe('PinnedChartWidgetComponent', () => {
     chartInfo.mockReturnValue(of(info));
     const {fixture, element} = create();
     const loadFrame = () => {
-      frame(element)!.dispatchEvent(new Event('load'));
+      supersetLoad(frame(element)!);
       fixture.detectChanges();
     };
     loadFrame();
@@ -287,7 +317,7 @@ describe('PinnedChartWidgetComponent', () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
     const {fixture, element} = create();
     const loadFrame = () => {
-      frame(element)!.dispatchEvent(new Event('load'));
+      supersetLoad(frame(element)!);
       fixture.detectChanges();
     };
     loadFrame();
@@ -306,7 +336,7 @@ describe('PinnedChartWidgetComponent', () => {
     chartInfo.mockReturnValue(of(info));
     const dispatch = jest.spyOn(TestBed.inject(MockStore), 'dispatch');
     const {fixture, element} = create();
-    frame(element)!.dispatchEvent(new Event('load'));
+    supersetLoad(frame(element)!);
     fixture.detectChanges();
 
     (element.querySelector('[data-testid="pinned-chart-reload"] button') as HTMLButtonElement).click();

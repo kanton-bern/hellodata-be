@@ -50,6 +50,18 @@ export type ChartProblem = "forbidden" | "failed";
 /** A chart that lost its Superset session again this soon after logging in again shows a problem instead. */
 const RENEW_AGAIN_AFTER_MS = 60_000;
 
+/**
+ * A load of the empty page a new frame starts with, before Superset's page. The portal can read the address of that page
+ * but never of a Superset page, which is on another domain.
+ */
+export function isBlankLoad(frame: HTMLIFrameElement | null | undefined): boolean {
+  try {
+    return frame?.contentWindow?.location.href === 'about:blank';
+  } catch {
+    return false;
+  }
+}
+
 export function problemOf(error: unknown): ChartProblem {
   const status = error instanceof HttpErrorResponse ? error.status : 0;
   return status === 403 || status === 404 ? "forbidden" : "failed";
@@ -174,7 +186,10 @@ export class PinnedChartWidgetComponent {
    * page: the session ended (a logout of the portal, or Superset's own timeout while the page was open). Log in again
    * and show the chart again; if that does not help, show a problem the user can retry instead of the login page.
    */
-  frameLoad(): void {
+  frameLoad(frame?: HTMLIFrameElement): void {
+    if (isBlankLoad(frame)) {
+      return;
+    }
     if (!this.frameLoaded()) {
       this.frameLoaded.set(true);
       return;
