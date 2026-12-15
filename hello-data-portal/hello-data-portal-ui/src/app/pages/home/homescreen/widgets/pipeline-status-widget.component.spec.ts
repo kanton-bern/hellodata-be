@@ -91,21 +91,23 @@ describe('PipelineStatusWidgetComponent', () => {
     expect(element.querySelector('[data-testid="pipeline-state-success"]')).toBeNull();
   });
 
-  it('opens the orchestration', () => {
+  it('opens the orchestration of Airflow 2 and of Airflow 3', () => {
     const dispatch = jest.spyOn(store, 'dispatch');
     const element = render();
 
-    (element.querySelector('[data-testid="pipeline-status-open"] button') as HTMLButtonElement).click();
-
+    (element.querySelector('[data-testid="pipeline-status-open-airflow2"] button') as HTMLButtonElement).click();
     expect(dispatch).toHaveBeenCalledWith(navigate({url: '/embedded-orchestration'}));
+
+    (element.querySelector('[data-testid="pipeline-status-open-airflow3"] button') as HTMLButtonElement).click();
+    expect(dispatch).toHaveBeenCalledWith(navigate({url: '/embedded-orchestration-airflow3'}));
   });
 
-  it('shows the status but no button to the orchestration without DATA_ENG', () => {
+  it('shows the status but no buttons to the orchestration without DATA_ENG', () => {
     store.setState(storeState(null, ['DASHBOARDS']));
 
     const element = render();
 
     expect(element.querySelectorAll('[data-testid="pipeline-status-row"]')).toHaveLength(3);
-    expect(element.querySelector('[data-testid="pipeline-status-open"]')).toBeNull();
+    expect(element.querySelector('[data-testid^="pipeline-status-open"]')).toBeNull();
   });
 });

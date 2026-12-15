@@ -664,5 +664,6 @@
   "@Turn off": "Turn off",
   "@Pipeline status": "Pipeline status",
   "@Pipeline status empty": "No pipelines in this data domain yet.",
-  "@Open pipelines": "Open pipelines"
+  "@Open Airflow 2": "Open Airflow 2",
+  "@Open Airflow 3": "Open Airflow 3"
 }

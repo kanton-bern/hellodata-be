@@ -54,7 +54,7 @@ export class PipelineStatusWidgetComponent implements OnInit {
 
   readonly pipelines = toSignal(this.store.select(selectPipelines), {initialValue: [] as Pipeline[]});
   private readonly permissions = toSignal(this.store.select(selectCurrentUserPermissions), {initialValue: [] as string[]});
-  /** Everyone with a data domain role sees the status, but only data engineers may open the orchestration. */
+  /** Everyone with a data domain role sees the status, but only data engineers (the admin roles) may open the orchestration, as on its pages. */
   readonly canOpenPipelines = computed(() => this.permissions().includes('DATA_ENG'));
 
   ngOnInit(): void {
@@ -66,7 +66,9 @@ export class PipelineStatusWidgetComponent implements OnInit {
     return pipeline.moduleType === 'AIRFLOW3' ? 'AF3' : 'AF2';
   }
 
-  openPipelines(): void {
-    this.store.dispatch(navigate({url: '/' + naviElements.embeddedOrchestration.path}));
+  /** Opens the orchestration of Airflow 2 (AIRFLOW) or Airflow 3 (AIRFLOW3), like the Data Eng. menu. */
+  openPipelines(moduleType: 'AIRFLOW' | 'AIRFLOW3'): void {
+    const target = moduleType === 'AIRFLOW3' ? naviElements.embeddedOrchestrationAirflow3 : naviElements.embeddedOrchestration;
+    this.store.dispatch(navigate({url: '/' + target.path}));
   }
 }

@@ -661,5 +661,6 @@
   "@Turn off": "Ausschalten",
   "@Pipeline status": "Pipeline-Status",
   "@Pipeline status empty": "Noch keine Pipelines in dieser Datendomäne.",
-  "@Open pipelines": "Pipelines öffnen"
+  "@Open Airflow 2": "Airflow 2 öffnen",
+  "@Open Airflow 3": "Airflow 3 öffnen"
 }

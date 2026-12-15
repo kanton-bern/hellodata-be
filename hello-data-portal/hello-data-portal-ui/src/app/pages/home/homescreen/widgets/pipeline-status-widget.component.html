@@ -44,8 +44,10 @@
   }
   @if (canOpenPipelines()) {
     <div class="widget-footer">
-      <p-button [label]="'@Open pipelines' | transloco" icon="fa-solid fa-diagram-project" size="small" severity="secondary"
-                (onClick)="openPipelines()" data-testid="pipeline-status-open"/>
+      <p-button [label]="'@Open Airflow 2' | transloco" icon="fa-solid fa-diagram-project" size="small" severity="secondary"
+                (onClick)="openPipelines('AIRFLOW')" data-testid="pipeline-status-open-airflow2"/>
+      <p-button [label]="'@Open Airflow 3' | transloco" icon="fa-solid fa-diagram-project" size="small" severity="secondary"
+                (onClick)="openPipelines('AIRFLOW3')" data-testid="pipeline-status-open-airflow3"/>
     </div>
   }
 </div>

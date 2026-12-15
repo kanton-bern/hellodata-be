@@ -664,5 +664,6 @@
   "@Turn off": "Désactiver",
   "@Pipeline status": "Statut des pipelines",
   "@Pipeline status empty": "Pas encore de pipelines dans ce domaine de données.",
-  "@Open pipelines": "Ouvrir les pipelines"
+  "@Open Airflow 2": "Ouvrir Airflow 2",
+  "@Open Airflow 3": "Ouvrir Airflow 3"
 }
