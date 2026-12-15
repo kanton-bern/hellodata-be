@@ -113,6 +113,9 @@ hello-data:
     template-location: /storage/pdf-template
     # Logo in the PDF header, a classpath resource (an on-disk branding/logo.png in template-location wins).
     logo-classpath: /pdfexport/branding/logo.png
+  homescreen:
+    # Pinned charts shown at once on a homescreen; each one loads a live Superset chart. More can be pinned when hidden.
+    max-visible-charts: 4
 
 #spring props
 spring:

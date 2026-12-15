@@ -62,9 +62,9 @@ final class HomescreenTestData {
         return new HomescreenWidget(id, WidgetType.CHART, x, y, 6, 4, false, new PinnedChart(INSTANCE, dashboardId, chartId));
     }
 
-    /** A pinned chart with a refresh interval in minutes. */
-    static HomescreenWidget chart(String id, long dashboardId, long chartId, int x, int y, Integer refreshMinutes) {
-        return new HomescreenWidget(id, WidgetType.CHART, x, y, 6, 4, false, new PinnedChart(INSTANCE, dashboardId, chartId, refreshMinutes));
+    /** A pinned chart of the default size on {@link #INSTANCE} that the user has hidden. */
+    static HomescreenWidget hiddenChart(String id, long dashboardId, long chartId, int x, int y) {
+        return new HomescreenWidget(id, WidgetType.CHART, x, y, 6, 4, true, new PinnedChart(INSTANCE, dashboardId, chartId));
     }
 
     static HomescreenLayout layout(HomescreenWidget... widgets) {

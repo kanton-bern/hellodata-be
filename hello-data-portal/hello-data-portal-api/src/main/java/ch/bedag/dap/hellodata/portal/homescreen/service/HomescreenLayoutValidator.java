@@ -42,15 +42,20 @@ public final class HomescreenLayoutValidator {
 
     static final int MAX_WIDGETS = 30;
     static final int MAX_ROW = 500;
-    /** Each chart is rendered on every home visit, so their number is capped (D16). */
+    /** Pinned charts in total, hidden ones included. */
     public static final int MAX_PINNED_CHARTS = 8;
+    /** Default for visible charts: each one loads a live Superset chart on every home visit. */
+    public static final int DEFAULT_MAX_VISIBLE_CHARTS = 4;
     private static final Pattern WIDGET_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
     private HomescreenLayoutValidator() {
     }
 
-    /** @param requiredTypes mandatory widget types the user may use; each must be present and visible */
-    public static void validate(HomescreenLayout layout, Set<WidgetType> requiredTypes) {
+    /**
+     * @param requiredTypes    mandatory widget types the user may use; each must be present and visible
+     * @param maxVisibleCharts how many charts may be shown at once; more may be pinned when hidden
+     */
+    public static void validate(HomescreenLayout layout, Set<WidgetType> requiredTypes, int maxVisibleCharts) {
         List<HomescreenWidget> widgets = layout.widgets();
         require(widgets != null, "Layout has no widget list");
         require(widgets.size() <= MAX_WIDGETS, "Layout has more than " + MAX_WIDGETS + " widgets");
@@ -70,6 +75,8 @@ public final class HomescreenLayoutValidator {
         }
         List<PinnedChart> charts = widgets.stream().filter(w -> w.type() == WidgetType.CHART).map(HomescreenWidget::chart).toList();
         require(charts.size() <= MAX_PINNED_CHARTS, "At most " + MAX_PINNED_CHARTS + " charts can be pinned");
+        long visibleCharts = widgets.stream().filter(w -> w.type() == WidgetType.CHART && !w.hidden()).count();
+        require(visibleCharts <= maxVisibleCharts, "At most " + maxVisibleCharts + " charts can be shown on the homescreen");
         for (int i = 0; i < charts.size(); i++) {
             for (int j = i + 1; j < charts.size(); j++) {
                 require(!charts.get(i).sameAs(charts.get(j)), "Chart is pinned twice: " + charts.get(i).chartId());
@@ -89,7 +96,6 @@ public final class HomescreenLayoutValidator {
         PinnedChart chart = widget.chart();
         require(chart != null && chart.instanceName() != null && !chart.instanceName().isBlank() && chart.instanceName().length() <= 255
                 && chart.dashboardId() > 0 && chart.chartId() > 0, "Chart widget has no valid chart: " + widget.id());
-        require(chart.refreshMinutes() == null || PinnedChart.REFRESH_MINUTES.contains(chart.refreshMinutes()), "Chart refresh interval is not allowed: " + widget.id());
     }
 
     private static void requireNoOverlap(List<HomescreenWidget> widgets) {

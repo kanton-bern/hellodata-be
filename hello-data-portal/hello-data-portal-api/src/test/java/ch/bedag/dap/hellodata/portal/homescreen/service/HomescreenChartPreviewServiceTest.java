@@ -107,21 +107,15 @@ class HomescreenChartPreviewServiceTest {
     }
 
     @Test
-    void preview_forcesAFreshRender_onlyWhenRefreshIsAskedFor_andTheChartHasAnInterval() {
-        given(homescreenService.findPinnedChart("c1")).willReturn(chart("c1", 5, 10, 0, 0, 60));
-        given(homescreenService.findPinnedChart("c2")).willReturn(chart("c2", 5, 10, 0, 0));
+    void preview_neverForcesAFreshRender() {
+        service.preview("c1");
 
-        service.preview("c1", true);
-        verify(screenshotClient).fetchScreenshots(eq(INSTANCE), anyString(), anyList(), any(), eq(true));
-
-        service.preview("c1", false);
-        service.preview("c2", true);
-        verify(screenshotClient, times(2)).fetchScreenshots(eq(INSTANCE), anyString(), anyList(), any(), eq(false));
+        verify(screenshotClient).fetchScreenshots(eq(INSTANCE), anyString(), anyList(), any(), eq(false));
     }
 
     @Test
     void preview_rendersAsTheCurrentUser_inTheShapeOfTheTile_withAShortTimeout() {
-        ChartPreviewDto preview = service.preview("c1", false);
+        ChartPreviewDto preview = service.preview("c1");
 
         assertThat(preview.chartName()).isEqualTo("Revenue");
         assertThat(Base64.getDecoder().decode(preview.image())).isEqualTo(PNG);
@@ -140,7 +134,7 @@ class HomescreenChartPreviewServiceTest {
     void preview_withASize_rendersForThatSize_insteadOfTheStoredOne() {
         given(screenshotClient.fetchScreenshots(eq(INSTANCE), anyString(), anyList(), any(), anyBoolean())).willReturn(Map.of("home-10-12x4", PNG));
 
-        ChartPreviewDto preview = service.preview("c1", false, WidgetSize.WIDE);
+        ChartPreviewDto preview = service.preview("c1", WidgetSize.WIDE);
 
         assertThat(Base64.getDecoder().decode(preview.image())).isEqualTo(PNG);
         @SuppressWarnings("unchecked")
@@ -156,7 +150,7 @@ class HomescreenChartPreviewServiceTest {
     void preview_chartNoLongerOnTheDashboard_isForbidden_andNothingIsRendered() {
         willThrow(new ResponseStatusException(HttpStatus.FORBIDDEN)).given(chartAccessGuard).assertMayRenderChart(INSTANCE, 5, 10);
 
-        assertThatThrownBy(() -> service.preview("c1", false))
+        assertThatThrownBy(() -> service.preview("c1"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
         verifyNoInteractions(screenshotClient);
     }
@@ -166,7 +160,7 @@ class HomescreenChartPreviewServiceTest {
         given(screenshotClient.fetchScreenshots(eq(INSTANCE), anyString(), anyList(), any(), anyBoolean())).willThrow(new ScreenshotsUnavailableException("off"));
 
         for (int i = 0; i < 2; i++) {
-            assertThatThrownBy(() -> service.preview("c1", false))
+            assertThatThrownBy(() -> service.preview("c1"))
                     .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
         }
         verify(screenshotClient, times(1)).fetchScreenshots(anyString(), anyString(), anyList(), any(), anyBoolean());
@@ -177,7 +171,7 @@ class HomescreenChartPreviewServiceTest {
     void preview_emptyImage_isABadGateway() {
         given(screenshotClient.fetchScreenshots(eq(INSTANCE), anyString(), anyList(), any(), anyBoolean())).willReturn(Map.of());
 
-        assertThatThrownBy(() -> service.preview("c1", false))
+        assertThatThrownBy(() -> service.preview("c1"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY));
     }
 
@@ -185,7 +179,7 @@ class HomescreenChartPreviewServiceTest {
     void preview_unexpectedFailure_isABadGateway_withoutLeakingDetails() {
         given(screenshotClient.fetchScreenshots(eq(INSTANCE), anyString(), anyList(), any(), anyBoolean())).willThrow(new IllegalStateException("secret internals"));
 
-        assertThatThrownBy(() -> service.preview("c1", false))
+        assertThatThrownBy(() -> service.preview("c1"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
                     assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
                     assertThat(e.getReason()).doesNotContain("secret");
@@ -197,7 +191,7 @@ class HomescreenChartPreviewServiceTest {
         ExecutorService full = mock(ExecutorService.class);
         given(full.submit(any(java.util.concurrent.Callable.class))).willThrow(new RejectedExecutionException());
 
-        assertThatThrownBy(() -> previewService(full).preview("c1", false))
+        assertThatThrownBy(() -> previewService(full).preview("c1"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
     }
 
@@ -209,7 +203,7 @@ class HomescreenChartPreviewServiceTest {
         ExecutorService pool = mock(ExecutorService.class);
         given(pool.submit(any(java.util.concurrent.Callable.class))).willReturn(slow);
 
-        assertThatThrownBy(() -> previewService(pool).preview("c1", false))
+        assertThatThrownBy(() -> previewService(pool).preview("c1"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.GATEWAY_TIMEOUT));
         verify(slow).cancel(true);
     }
@@ -218,7 +212,7 @@ class HomescreenChartPreviewServiceTest {
     void preview_unknownWidget_isNotFound_beforeAnythingIsRendered() {
         given(homescreenService.findPinnedChart("nope")).willThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        assertThatThrownBy(() -> service.preview("nope", false)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.preview("nope")).isInstanceOf(ResponseStatusException.class);
         verifyNoInteractions(chartAccessGuard, screenshotClient);
     }
 

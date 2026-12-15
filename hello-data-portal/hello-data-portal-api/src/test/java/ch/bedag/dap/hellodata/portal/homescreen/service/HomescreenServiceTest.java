@@ -26,6 +26,9 @@
  */
 package ch.bedag.dap.hellodata.portal.homescreen.service;
 
+import ch.bedag.dap.hellodata.commons.metainfomodel.service.MetaInfoResourceService;
+import ch.bedag.dap.hellodata.commons.sidecars.modules.ModuleType;
+import ch.bedag.dap.hellodata.commons.sidecars.resources.v1.dashboard.screenshot.DashboardPaletteResponse;
 import ch.bedag.dap.hellodata.commons.security.HellodataAuthenticationToken;
 import ch.bedag.dap.hellodata.portal.homescreen.data.*;
 import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenFavouriteEntity;
@@ -87,7 +90,7 @@ class HomescreenServiceTest {
     @Mock
     private ChartAccessGuard chartAccessGuard;
     @Mock
-    private ChartScreenshotAvailability screenshotAvailability;
+    private MetaInfoResourceService metaInfoResourceService;
 
     private final ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
     private HomescreenService service;
@@ -102,7 +105,8 @@ class HomescreenServiceTest {
             entity.setId(UUID.randomUUID());
             return entity;
         });
-        service = new HomescreenService(layoutRepository, favouriteRepository, recentRepository, recentItemRepository, accessFactory, chartAccessGuard, screenshotAvailability, objectMapper,
+        service = new HomescreenService(layoutRepository, favouriteRepository, recentRepository, recentItemRepository, accessFactory, chartAccessGuard, metaInfoResourceService,
+                HomescreenLayoutValidator.DEFAULT_MAX_VISIBLE_CHARTS, objectMapper,
                 Optional.of(Clock.fixed(NOW, ZoneOffset.UTC)));
     }
 
@@ -452,15 +456,6 @@ class HomescreenServiceTest {
     }
 
     @Test
-    void pinChart_onAnInstanceWithoutScreenshots_isUnavailable_beforeAskingSuperset() {
-        given(screenshotAvailability.isUnavailable(INSTANCE)).willReturn(true);
-
-        assertThatThrownBy(() -> service.pinChart(new PinChartRequest(INSTANCE, 5, 10)))
-                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
-        verify(chartAccessGuard, never()).assertMayRenderCharts(anyString(), anyLong(), any());
-    }
-
-    @Test
     void pinChart_alreadyPinned_changesNothing() {
         given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0),
                 chart("c1", 5, 10, 6, 0))), 4)));
@@ -475,11 +470,24 @@ class HomescreenServiceTest {
     void pinChart_overTheCap_isABadRequest() {
         List<HomescreenWidget> widgets = new ArrayList<>(List.of(widget(WidgetType.DASHBOARDS, 0, 0)));
         for (int i = 0; i < HomescreenLayoutValidator.MAX_PINNED_CHARTS; i++) {
-            widgets.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+            widgets.add(hiddenChart("c" + i, 5, 100 + i, 0, 4 + i * 4));
         }
         given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(new HomescreenLayout(1, widgets)), 4)));
 
         assertThatThrownBy(() -> service.pinChart(new PinChartRequest(INSTANCE, 5, 10))).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("At most 8");
+        verify(layoutRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void pinChart_withTheVisibleLimitReached_isABadRequest_andNothingIsStored() {
+        List<HomescreenWidget> widgets = new ArrayList<>(List.of(widget(WidgetType.DASHBOARDS, 0, 0)));
+        for (int i = 0; i < HomescreenLayoutValidator.DEFAULT_MAX_VISIBLE_CHARTS; i++) {
+            widgets.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+        }
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(new HomescreenLayout(1, widgets)), 4)));
+
+        assertThatThrownBy(() -> service.pinChart(new PinChartRequest(INSTANCE, 5, 10))).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("At most 4 charts can be shown");
         verify(layoutRepository, never()).saveAndFlush(any());
     }
 
@@ -495,16 +503,56 @@ class HomescreenServiceTest {
     }
 
     @Test
-    void saveLayout_withANewChartTheUserMayRender_storesItWithItsRefreshInterval() {
+    void saveLayout_withANewChartTheUserMayRender_storesIt() {
         given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0))), 4)));
 
-        HomescreenDto dto = service.saveLayout(new SaveLayoutRequest(4L, layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c2", 5, 11, 6, 0, 60))));
+        HomescreenDto dto = service.saveLayout(new SaveLayoutRequest(4L, layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c2", 5, 11, 6, 0))));
 
         verify(chartAccessGuard).assertMayRenderCharts(INSTANCE, 5, List.of(11L));
         ArgumentCaptor<HomescreenLayoutEntity> saved = ArgumentCaptor.forClass(HomescreenLayoutEntity.class);
         verify(layoutRepository).saveAndFlush(saved.capture());
-        assertThat(saved.getValue().getLayout()).contains("\"refreshMinutes\":60");
-        assertThat(dto.layout().widgets().get(1).chart()).isEqualTo(new PinnedChart(INSTANCE, 5, 11, 60));
+        assertThat(saved.getValue().getLayout()).doesNotContain("refreshMinutes");
+        assertThat(dto.layout().widgets().get(1).chart()).isEqualTo(new PinnedChart(INSTANCE, 5, 11));
+    }
+
+    @Test
+    void getHomescreen_storedChartWithARefreshInterval_isStillRead() {
+        String stored = "{\"schemaVersion\":1,\"widgets\":[{\"id\":\"dashboards\",\"type\":\"DASHBOARDS\",\"x\":0,\"y\":0,\"w\":6,\"h\":4,\"hidden\":false},"
+                + "{\"id\":\"c1\",\"type\":\"CHART\",\"x\":6,\"y\":0,\"w\":6,\"h\":4,\"hidden\":false,"
+                + "\"chart\":{\"instanceName\":\"" + INSTANCE + "\",\"dashboardId\":5,\"chartId\":10,\"refreshMinutes\":60}}]}";
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(stored, 4)));
+
+        HomescreenDto dto = service.getHomescreen();
+
+        assertThat(dto.layout().widgets().get(1).chart()).isEqualTo(new PinnedChart(INSTANCE, 5, 10));
+    }
+
+    @Test
+    void getHomescreen_layoutSavedWithMoreVisibleCharts_showsOnlyTheLimit_andHidesTheRest() {
+        List<HomescreenWidget> widgets = new ArrayList<>(List.of(widget(WidgetType.DASHBOARDS, 0, 0)));
+        for (int i = 0; i < 6; i++) {
+            widgets.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+        }
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(new HomescreenLayout(1, widgets)), 4)));
+
+        HomescreenDto dto = service.getHomescreen();
+
+        assertThat(dto.layout().widgets()).filteredOn(w -> w.type() == WidgetType.CHART && !w.hidden()).extracting(HomescreenWidget::id)
+                .containsExactly("c0", "c1", "c2", "c3");
+        assertThat(dto.layout().widgets()).filteredOn(HomescreenWidget::hidden).extracting(HomescreenWidget::id).containsExactly("c4", "c5");
+    }
+
+    @Test
+    void saveLayout_overTheVisibleChartLimit_isABadRequest() {
+        List<HomescreenWidget> widgets = new ArrayList<>(List.of(widget(WidgetType.DASHBOARDS, 0, 0)));
+        for (int i = 0; i <= HomescreenLayoutValidator.DEFAULT_MAX_VISIBLE_CHARTS; i++) {
+            widgets.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+        }
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0))), 4)));
+
+        assertThatThrownBy(() -> service.saveLayout(new SaveLayoutRequest(4L, new HomescreenLayout(1, widgets)))).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("At most 4 charts can be shown");
+        verify(layoutRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -519,21 +567,10 @@ class HomescreenServiceTest {
     }
 
     @Test
-    void saveLayout_withANewChartOnAnInstanceWithoutScreenshots_isUnavailable() {
-        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0))), 4)));
-        given(screenshotAvailability.isUnavailable(INSTANCE)).willReturn(true);
-        SaveLayoutRequest request = new SaveLayoutRequest(4L, layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c2", 5, 11, 6, 0)));
-
-        assertThatThrownBy(() -> service.saveLayout(request))
-                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
-        verify(layoutRepository, never()).saveAndFlush(any());
-    }
-
-    @Test
     void saveLayout_overTheChartCap_isABadRequest() {
         List<HomescreenWidget> widgets = new ArrayList<>(List.of(widget(WidgetType.DASHBOARDS, 0, 0)));
         for (int i = 0; i <= HomescreenLayoutValidator.MAX_PINNED_CHARTS; i++) {
-            widgets.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+            widgets.add(hiddenChart("c" + i, 5, 100 + i, 0, 4 + i * 4));
         }
         given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0))), 4)));
 
@@ -550,6 +587,39 @@ class HomescreenServiceTest {
             assertThatThrownBy(() -> service.findPinnedChart(widgetId)).as(widgetId)
                     .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
         }
+    }
+
+    @Test
+    void chartInfo_checksAccessAgain_andReturnsTheChartNameAndInstanceUrl() {
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0),
+                chart("c1", 5, 10, 6, 0))), 4)));
+        given(chartAccessGuard.assertMayRenderChart(INSTANCE, 5, 10)).willReturn(new DashboardPaletteResponse.ChartRef(10, "Revenue"));
+        given(metaInfoResourceService.findInstanceUrl(ModuleType.SUPERSET, INSTANCE)).willReturn("https://superset.example.ch");
+
+        ChartInfoDto info = service.chartInfo("c1");
+
+        assertThat(info).isEqualTo(new ChartInfoDto("Revenue", "https://superset.example.ch/", 5, 10));
+    }
+
+    @Test
+    void chartInfo_chartNoLongerOnTheDashboard_isForbidden() {
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0),
+                chart("c1", 5, 10, 6, 0))), 4)));
+        given(chartAccessGuard.assertMayRenderChart(INSTANCE, 5, 10)).willThrow(new ResponseStatusException(HttpStatus.FORBIDDEN));
+
+        assertThatThrownBy(() -> service.chartInfo("c1"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        verify(metaInfoResourceService, never()).findInstanceUrl(any(), anyString());
+    }
+
+    @Test
+    void chartInfo_unknownInstance_isNotFound() {
+        given(layoutRepository.findByUserId(USER_ID)).willReturn(Optional.of(storedEntity(json(layout(widget(WidgetType.DASHBOARDS, 0, 0),
+                chart("c1", 5, 10, 6, 0))), 4)));
+        given(chartAccessGuard.assertMayRenderChart(INSTANCE, 5, 10)).willReturn(new DashboardPaletteResponse.ChartRef(10, "Revenue"));
+
+        assertThatThrownBy(() -> service.chartInfo("c1"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 
     private HomescreenLayoutEntity storedEntity(String layoutJson, long version) {

@@ -26,7 +26,10 @@
  */
 package ch.bedag.dap.hellodata.portal.homescreen.service;
 
+import ch.bedag.dap.hellodata.commons.metainfomodel.service.MetaInfoResourceService;
 import ch.bedag.dap.hellodata.commons.security.SecurityUtils;
+import ch.bedag.dap.hellodata.commons.sidecars.modules.ModuleType;
+import ch.bedag.dap.hellodata.commons.sidecars.resources.v1.dashboard.screenshot.DashboardPaletteResponse;
 import ch.bedag.dap.hellodata.portal.homescreen.data.*;
 import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenFavouriteEntity;
 import ch.bedag.dap.hellodata.portal.homescreen.entity.HomescreenLayoutEntity;
@@ -42,6 +45,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,13 +82,15 @@ public class HomescreenService {
     private final HomescreenRecentItemRepository recentItemRepository;
     private final HomescreenAccessFactory accessFactory;
     private final ChartAccessGuard chartAccessGuard;
-    private final ChartScreenshotAvailability screenshotAvailability;
+    private final MetaInfoResourceService metaInfoResourceService;
+    private final int maxVisibleCharts;
     private final ObjectMapper objectMapper;
     private final ObjectReader layoutReader;
     private final Clock clock;
 
     public HomescreenService(HomescreenLayoutRepository layoutRepository, HomescreenFavouriteRepository favouriteRepository, HomescreenRecentRepository recentRepository,
-                             HomescreenRecentItemRepository recentItemRepository, HomescreenAccessFactory accessFactory, ChartAccessGuard chartAccessGuard, ChartScreenshotAvailability screenshotAvailability,
+                             HomescreenRecentItemRepository recentItemRepository, HomescreenAccessFactory accessFactory, ChartAccessGuard chartAccessGuard, MetaInfoResourceService metaInfoResourceService,
+                             @Value("${hello-data.homescreen.max-visible-charts:" + HomescreenLayoutValidator.DEFAULT_MAX_VISIBLE_CHARTS + "}") int maxVisibleCharts,
                              ObjectMapper objectMapper, Optional<Clock> clock) {
         this.layoutRepository = layoutRepository;
         this.favouriteRepository = favouriteRepository;
@@ -92,7 +98,8 @@ public class HomescreenService {
         this.recentItemRepository = recentItemRepository;
         this.accessFactory = accessFactory;
         this.chartAccessGuard = chartAccessGuard;
-        this.screenshotAvailability = screenshotAvailability;
+        this.metaInfoResourceService = metaInfoResourceService;
+        this.maxVisibleCharts = maxVisibleCharts;
         this.objectMapper = objectMapper;
         // a widget type removed from the catalogue must not break the stored layout; it is dropped on read
         this.layoutReader = objectMapper.readerFor(HomescreenLayout.class).with(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL)
@@ -110,7 +117,7 @@ public class HomescreenService {
     public HomescreenDto saveLayout(SaveLayoutRequest request) {
         HomescreenAccess access = accessFactory.forCurrentUser();
         HomescreenLayout layout = HomescreenLayouts.withoutUnusable(request.layout(), access);
-        HomescreenLayoutValidator.validate(layout, requiredTypes(access));
+        HomescreenLayoutValidator.validate(layout, requiredTypes(access), maxVisibleCharts);
         HomescreenLayoutEntity entity = layoutRepository.findByUserId(SecurityUtils.getCurrentUserId()).orElse(null);
         Long currentVersion = entity == null ? null : entity.getVersion();
         if (!Objects.equals(currentVersion, request.version())) {
@@ -166,7 +173,7 @@ public class HomescreenService {
         requireMayPin(chart, access);
         HomescreenLayoutEntity entity = layoutRepository.findByUserId(SecurityUtils.getCurrentUserId()).orElse(null);
         HomescreenLayout stored = entity == null ? null : readLayout(entity);
-        HomescreenLayout current = stored == null ? HomescreenLayouts.defaultLayout(access) : HomescreenLayouts.forDisplay(stored, access);
+        HomescreenLayout current = stored == null ? HomescreenLayouts.defaultLayout(access) : HomescreenLayouts.forDisplay(stored, access, maxVisibleCharts);
         List<PinnedChart> pinned = pinnedCharts(current);
         if (pinned.stream().anyMatch(chart::sameAs)) {
             return toDto(entity, access);
@@ -174,8 +181,12 @@ public class HomescreenService {
         if (pinned.size() >= HomescreenLayoutValidator.MAX_PINNED_CHARTS) {
             throw new IllegalArgumentException("At most " + HomescreenLayoutValidator.MAX_PINNED_CHARTS + " charts can be pinned. Remove one from the homescreen first.");
         }
+        long visibleCharts = current.widgets().stream().filter(w -> w.type() == WidgetType.CHART && !w.hidden()).count();
+        if (visibleCharts >= maxVisibleCharts) {
+            throw new IllegalArgumentException("At most " + maxVisibleCharts + " charts can be shown on the homescreen. Hide or remove one first.");
+        }
         HomescreenLayout updated = HomescreenLayouts.withPinnedChart(current, chart, "chart-" + UUID.randomUUID().toString().substring(0, 8));
-        HomescreenLayoutValidator.validate(updated, requiredTypes(access));
+        HomescreenLayoutValidator.validate(updated, requiredTypes(access), maxVisibleCharts);
         if (entity == null) {
             entity = newEntity();
             entity.setPreviousLayout(write(HomescreenLayouts.defaultLayout(access)));
@@ -198,6 +209,20 @@ public class HomescreenService {
                         .findFirst())
                 .filter(access::mayUse)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No such pinned chart"));
+    }
+
+    /**
+     * What the homescreen needs to load one pinned chart live from Superset (US-02). Checks again that the user may
+     * open the dashboard and that the chart is on it (D11); 404 when the widget is gone or the instance is unknown.
+     */
+    public ChartInfoDto chartInfo(String widgetId) {
+        PinnedChart chart = findPinnedChart(widgetId).chart();
+        DashboardPaletteResponse.ChartRef ref = chartAccessGuard.assertMayRenderChart(chart.instanceName(), chart.dashboardId(), chart.chartId());
+        String instanceUrl = metaInfoResourceService.findInstanceUrl(ModuleType.SUPERSET, chart.instanceName());
+        if (instanceUrl == null || instanceUrl.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown Superset instance");
+        }
+        return new ChartInfoDto(ref == null ? null : ref.getName(), instanceUrl.endsWith("/") ? instanceUrl : instanceUrl + "/", chart.dashboardId(), chart.chartId());
     }
 
     @Transactional
@@ -304,7 +329,7 @@ public class HomescreenService {
 
     private HomescreenDto toDto(HomescreenLayoutEntity entity, HomescreenAccess access) {
         HomescreenLayout stored = entity == null ? null : readLayout(entity);
-        HomescreenLayout layout = stored == null ? HomescreenLayouts.defaultLayout(access) : HomescreenLayouts.forDisplay(stored, access);
+        HomescreenLayout layout = stored == null ? HomescreenLayouts.defaultLayout(access) : HomescreenLayouts.forDisplay(stored, access, maxVisibleCharts);
         HomescreenSettings settings = entity == null ? HomescreenSettings.defaults() : readSettings(entity);
         List<WidgetCatalogueEntryDto> catalogue = Arrays.stream(WidgetType.values()).filter(access::mayUse).map(WidgetCatalogueEntryDto::of).toList();
         return new HomescreenDto(layout, entity == null ? null : entity.getVersion(), stored != null, entity != null && entity.getPreviousLayout() != null,
@@ -355,13 +380,10 @@ public class HomescreenService {
         }
     }
 
-    /** The checks for a chart that is new on the homescreen (D11): chart permission, screenshots available, the user may render it. */
+    /** The checks for a chart that is new on the homescreen (D11): chart permission and the user may open it. */
     private void requireMayPin(PinnedChart chart, HomescreenAccess access) {
         if (!access.mayUse(WidgetType.CHART)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Charts cannot be pinned without access to dashboards");
-        }
-        if (screenshotAvailability.isUnavailable(chart.instanceName())) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, HomescreenChartPreviewService.UNAVAILABLE);
         }
         chartAccessGuard.assertMayRenderCharts(chart.instanceName(), chart.dashboardId(), List.of(chart.chartId()));
     }

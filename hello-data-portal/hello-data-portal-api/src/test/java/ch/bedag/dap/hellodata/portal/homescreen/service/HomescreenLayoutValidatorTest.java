@@ -41,6 +41,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenTestData.chart;
+import static ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenTestData.hiddenChart;
 import static ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenTestData.layout;
 import static ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenTestData.widget;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -49,6 +50,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class HomescreenLayoutValidatorTest {
 
     private static final Set<WidgetType> DASHBOARDS_REQUIRED = Set.of(WidgetType.DASHBOARDS);
+    private static final int MAX_VISIBLE = HomescreenLayoutValidator.DEFAULT_MAX_VISIBLE_CHARTS;
 
     static Stream<Arguments> invalidLayouts() {
         List<HomescreenWidget> tooMany = new ArrayList<>();
@@ -58,15 +60,19 @@ class HomescreenLayoutValidatorTest {
         HomescreenWidget dashboards = widget(WidgetType.DASHBOARDS, 0, 0);
         List<HomescreenWidget> tooManyCharts = new ArrayList<>(List.of(dashboards));
         for (int i = 0; i <= HomescreenLayoutValidator.MAX_PINNED_CHARTS; i++) {
-            tooManyCharts.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+            tooManyCharts.add(hiddenChart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+        }
+        List<HomescreenWidget> tooManyVisibleCharts = new ArrayList<>(List.of(dashboards));
+        for (int i = 0; i <= MAX_VISIBLE; i++) {
+            tooManyVisibleCharts.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
         }
         return Stream.of(
                 Arguments.of("too many charts", new HomescreenLayout(1, tooManyCharts), "At most 8 charts"),
+                Arguments.of("too many visible charts", new HomescreenLayout(1, tooManyVisibleCharts), "At most 4 charts can be shown"),
                 Arguments.of("same chart twice", layout(dashboards, chart("c1", 5, 10, 6, 0), chart("c2", 5, 10, 0, 4)), "pinned twice"),
                 Arguments.of("chart widget without chart", layout(dashboards, new HomescreenWidget("c1", WidgetType.CHART, 6, 0, 6, 4, false)), "no valid chart"),
                 Arguments.of("chart without ids", layout(dashboards, new HomescreenWidget("c1", WidgetType.CHART, 6, 0, 6, 4, false,
                         new PinnedChart(" ", 0, 10))), "no valid chart"),
-                Arguments.of("chart refresh interval not offered", layout(dashboards, chart("c1", 5, 10, 6, 0, 7)), "refresh interval"),
                 Arguments.of("chart on another widget", layout(dashboards, new HomescreenWidget("faq", WidgetType.FAQ, 6, 0, 6, 4, false,
                         new PinnedChart("bd01", 5, 10))), "Only chart widgets"),
                 Arguments.of("no widget list", new HomescreenLayout(1, null), "no widget list"),
@@ -87,16 +93,9 @@ class HomescreenLayoutValidatorTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidLayouts")
     void validate_rejectsInvalidLayouts(String name, HomescreenLayout layout, String message) {
-        assertThatThrownBy(() -> HomescreenLayoutValidator.validate(layout, DASHBOARDS_REQUIRED))
+        assertThatThrownBy(() -> HomescreenLayoutValidator.validate(layout, DASHBOARDS_REQUIRED, MAX_VISIBLE))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining(message);
-    }
-
-    @Test
-    void validate_acceptsEveryOfferedRefreshInterval_andNone() {
-        for (Integer minutes : java.util.Arrays.asList(null, 15, 60, 240, 1440)) {
-            HomescreenLayoutValidator.validate(layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("c1", 5, 10, 6, 0, minutes)), DASHBOARDS_REQUIRED);
-        }
     }
 
     @Test
@@ -107,21 +106,35 @@ class HomescreenLayoutValidatorTest {
                 new HomescreenWidget("lineage", WidgetType.LINEAGE, 0, 0, 12, 4, true),
                 new HomescreenWidget("recent", WidgetType.RECENT, 0, 6, 4, 3, false));
 
-        assertThatCode(() -> HomescreenLayoutValidator.validate(valid, DASHBOARDS_REQUIRED)).doesNotThrowAnyException();
+        assertThatCode(() -> HomescreenLayoutValidator.validate(valid, DASHBOARDS_REQUIRED, MAX_VISIBLE)).doesNotThrowAnyException();
     }
 
     @Test
-    void validate_acceptsSeveralPinnedCharts_upToTheCap() {
+    void validate_acceptsPinnedChartsUpToTheCap_withOnlyTheVisibleLimitShown() {
         List<HomescreenWidget> widgets = new ArrayList<>(List.of(widget(WidgetType.DASHBOARDS, 0, 0)));
         for (int i = 0; i < HomescreenLayoutValidator.MAX_PINNED_CHARTS; i++) {
-            widgets.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+            widgets.add(i < MAX_VISIBLE ? chart("c" + i, 5, 100 + i, 0, 4 + i * 4) : hiddenChart("c" + i, 5, 100 + i, 0, 4 + i * 4));
         }
 
-        assertThatCode(() -> HomescreenLayoutValidator.validate(new HomescreenLayout(1, widgets), DASHBOARDS_REQUIRED)).doesNotThrowAnyException();
+        assertThatCode(() -> HomescreenLayoutValidator.validate(new HomescreenLayout(1, widgets), DASHBOARDS_REQUIRED, MAX_VISIBLE)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void validate_visibleChartLimit_followsTheGivenValue() {
+        List<HomescreenWidget> widgets = new ArrayList<>(List.of(widget(WidgetType.DASHBOARDS, 0, 0)));
+        for (int i = 0; i < 6; i++) {
+            widgets.add(chart("c" + i, 5, 100 + i, 0, 4 + i * 4));
+        }
+        HomescreenLayout sixVisible = new HomescreenLayout(1, widgets);
+
+        assertThatCode(() -> HomescreenLayoutValidator.validate(sixVisible, DASHBOARDS_REQUIRED, 6)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> HomescreenLayoutValidator.validate(sixVisible, DASHBOARDS_REQUIRED, 5))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("At most 5 charts can be shown");
     }
 
     @Test
     void validate_userWithoutAccessToMandatoryWidget_mayHaveItMissing() {
-        assertThatCode(() -> HomescreenLayoutValidator.validate(layout(widget(WidgetType.FAQ, 0, 0)), Set.of())).doesNotThrowAnyException();
+        assertThatCode(() -> HomescreenLayoutValidator.validate(layout(widget(WidgetType.FAQ, 0, 0)), Set.of(), MAX_VISIBLE)).doesNotThrowAnyException();
     }
 }

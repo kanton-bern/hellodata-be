@@ -40,6 +40,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class HomescreenLayoutsTest {
 
+    private static final int MAX_VISIBLE = HomescreenLayoutValidator.DEFAULT_MAX_VISIBLE_CHARTS;
+
     @Test
     void defaultLayout_isTodaysHomeTilesInTodaysOrder_twoPerRow() {
         HomescreenLayout layout = HomescreenLayouts.defaultLayout(access("DASHBOARDS", "DATA_MARTS", "DATA_LINEAGE"));
@@ -77,7 +79,7 @@ class HomescreenLayoutsTest {
                 widget(WidgetType.DATA_MARTS, 6, 0),
                 widget(WidgetType.FAQ, 0, 4));
 
-        HomescreenLayout shown = HomescreenLayouts.forDisplay(stored, access("DASHBOARDS"));
+        HomescreenLayout shown = HomescreenLayouts.forDisplay(stored, access("DASHBOARDS"), MAX_VISIBLE);
 
         assertThat(types(shown)).containsExactly(WidgetType.DASHBOARDS, WidgetType.FAQ);
         assertThat(shown.widgets().get(0).hidden()).isFalse();
@@ -85,7 +87,7 @@ class HomescreenLayoutsTest {
 
     @Test
     void forDisplay_appendsAMissingMandatoryWidgetBelowTheVisibleOnes() {
-        HomescreenLayout shown = HomescreenLayouts.forDisplay(layout(widget(WidgetType.FAQ, 0, 4)), access("DASHBOARDS"));
+        HomescreenLayout shown = HomescreenLayouts.forDisplay(layout(widget(WidgetType.FAQ, 0, 4)), access("DASHBOARDS"), MAX_VISIBLE);
 
         assertThat(types(shown)).containsExactly(WidgetType.FAQ, WidgetType.DASHBOARDS);
         assertThat(shown.widgets().get(1).y()).isEqualTo(8);
@@ -96,10 +98,25 @@ class HomescreenLayoutsTest {
     void forDisplay_dropsPinnedChartsOfDashboardsTheUserCanNoLongerOpen() {
         HomescreenLayout stored = layout(widget(WidgetType.DASHBOARDS, 0, 0), chart("kept", 5, 10, 6, 0), chart("lost", 6, 11, 0, 4));
 
-        HomescreenLayout shown = HomescreenLayouts.forDisplay(stored, access("DASHBOARDS"));
+        HomescreenLayout shown = HomescreenLayouts.forDisplay(stored, access("DASHBOARDS"), MAX_VISIBLE);
 
         assertThat(shown.widgets()).extracting(HomescreenWidget::id).containsExactly("dashboards", "kept");
         assertThat(shown.widgets().get(1).chart()).isEqualTo(new PinnedChart(INSTANCE, 5, 10));
+    }
+
+    @Test
+    void forDisplay_hidesTheChartsBeyondTheVisibleLimit_fromTheTopThenLeft() {
+        HomescreenLayout stored = layout(widget(WidgetType.DASHBOARDS, 0, 0),
+                chart("row2-right", 5, 13, 6, 4), chart("row1", 5, 10, 6, 0), chart("row2-left", 5, 12, 0, 4),
+                chart("row3", 5, 14, 0, 8), chart("row4", 5, 15, 0, 12), hiddenChart("was-hidden", 5, 16, 6, 8));
+
+        HomescreenLayout shown = HomescreenLayouts.forDisplay(stored, access("DASHBOARDS"), 4);
+
+        assertThat(shown.widgets()).filteredOn(w -> w.type() == WidgetType.CHART && !w.hidden()).extracting(HomescreenWidget::id)
+                .containsExactlyInAnyOrder("row1", "row2-left", "row2-right", "row3");
+        assertThat(shown.widgets()).filteredOn(HomescreenWidget::hidden).extracting(HomescreenWidget::id)
+                .containsExactlyInAnyOrder("row4", "was-hidden");
+        assertThat(shown.widgets()).hasSize(stored.widgets().size());
     }
 
     @Test

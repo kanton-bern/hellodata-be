@@ -89,19 +89,15 @@ public class HomescreenChartPreviewService {
         this.clock = clock.orElse(Clock.systemUTC());
     }
 
-    /**
-     * @param refresh ask Superset for a fresh render instead of a cached one; only honoured for charts that have a refresh interval,
-     *                so a client cannot force re-renders of any chart
-     */
-    public ChartPreviewDto preview(String widgetId, boolean refresh) {
-        return preview(widgetId, refresh, null);
+    public ChartPreviewDto preview(String widgetId) {
+        return preview(widgetId, null);
     }
 
     /**
      * @param size render for this size instead of the stored one (a resize in the edit mode, not saved yet); null: the
      *             stored size.
      */
-    public ChartPreviewDto preview(String widgetId, boolean refresh, WidgetSize size) {
+    public ChartPreviewDto preview(String widgetId, WidgetSize size) {
         HomescreenWidget stored = homescreenService.findPinnedChart(widgetId);
         HomescreenWidget widget = size == null ? stored
                 : new HomescreenWidget(stored.id(), stored.type(), stored.x(), stored.y(), size.cols(), size.rows(), stored.hidden(), stored.chart());
@@ -111,7 +107,7 @@ public class HomescreenChartPreviewService {
         }
         Future<ChartPreviewDto> render;
         try {
-            render = executor.submit(() -> render(widget, refresh));
+            render = executor.submit(() -> render(widget));
         } catch (RejectedExecutionException e) {
             log.warn("Pinned chart render queue is full, refusing widget {}", widgetId);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Too many charts are being rendered. Try again in a moment.");
@@ -131,12 +127,12 @@ public class HomescreenChartPreviewService {
         }
     }
 
-    private ChartPreviewDto render(HomescreenWidget widget, boolean refresh) {
+    private ChartPreviewDto render(HomescreenWidget widget) {
         PinnedChart chart = widget.chart();
         DashboardPaletteResponse.ChartRef ref = chartAccessGuard.assertMayRenderChart(chart.instanceName(), chart.dashboardId(), chart.chartId());
         String specId = "home-" + chart.chartId() + "-" + widget.w() + "x" + widget.h();
         ChartSpec spec = new ChartSpec(specId, chart.chartId(), widget.w() * PX_PER_COLUMN, widget.h() * PX_PER_ROW);
-        Map<String, byte[]> pngs = screenshotClient.fetchScreenshots(chart.instanceName(), SecurityUtils.getCurrentUserEmail(), List.of(spec), RENDER_TIMEOUT, refresh && chart.refreshMinutes() != null);
+        Map<String, byte[]> pngs = screenshotClient.fetchScreenshots(chart.instanceName(), SecurityUtils.getCurrentUserEmail(), List.of(spec), RENDER_TIMEOUT, false);
         byte[] png = pngs.get(specId);
         if (png == null || png.length == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Superset returned no image for the chart.");

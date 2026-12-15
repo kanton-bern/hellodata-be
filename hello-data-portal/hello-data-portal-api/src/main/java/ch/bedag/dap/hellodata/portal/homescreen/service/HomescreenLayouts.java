@@ -74,9 +74,13 @@ public final class HomescreenLayouts {
         return new HomescreenLayout(layout.schemaVersion(), widgets);
     }
 
-    /** For display: also puts back mandatory widgets that are missing or hidden, below everything else. */
-    public static HomescreenLayout forDisplay(HomescreenLayout layout, HomescreenAccess access) {
-        HomescreenLayout usable = withoutUnusable(layout, access);
+    /**
+     * For display: also puts back mandatory widgets that are missing or hidden, below everything else, and hides the
+     * charts beyond {@code maxVisibleCharts} (from the top, then left), so a layout saved under a higher limit still
+     * shows and saves. Hidden charts stay pinned and can be shown again by hiding another.
+     */
+    public static HomescreenLayout forDisplay(HomescreenLayout layout, HomescreenAccess access, int maxVisibleCharts) {
+        HomescreenLayout usable = withChartLimit(withoutUnusable(layout, access), maxVisibleCharts);
         List<HomescreenWidget> widgets = new ArrayList<>();
         for (HomescreenWidget widget : usable.widgets()) {
             widgets.add(widget.type().mandatory() && widget.hidden() ? widget.withHidden(false) : widget);
@@ -91,6 +95,20 @@ public final class HomescreenLayouts {
             }
         }
         return new HomescreenLayout(HomescreenLayout.CURRENT_SCHEMA_VERSION, widgets);
+    }
+
+    /** Hides the visible charts beyond {@code maxVisibleCharts}, keeping the first ones from the top, then left. */
+    static HomescreenLayout withChartLimit(HomescreenLayout layout, int maxVisibleCharts) {
+        Set<String> keep = layout.widgets().stream()
+                .filter(w -> w.type() == WidgetType.CHART && !w.hidden())
+                .sorted(Comparator.comparingInt(HomescreenWidget::y).thenComparingInt(HomescreenWidget::x))
+                .limit(Math.max(0, maxVisibleCharts))
+                .map(HomescreenWidget::id)
+                .collect(Collectors.toSet());
+        List<HomescreenWidget> widgets = layout.widgets().stream()
+                .map(w -> w.type() == WidgetType.CHART && !w.hidden() && !keep.contains(w.id()) ? w.withHidden(true) : w)
+                .toList();
+        return new HomescreenLayout(layout.schemaVersion(), widgets);
     }
 
     /** Adds a chart widget of the default size at the first free place, scanning rows from the top. */
