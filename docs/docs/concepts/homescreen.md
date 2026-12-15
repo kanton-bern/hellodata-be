@@ -59,10 +59,14 @@ queries in its cache, so the data is as fresh as the cache timeout of the chart:
   then the default of the instance.
 - To show fresher data on the homescreen, the dashboard creator sets a shorter **cache timeout** on the chart or on its
   dataset in Superset. The same chart in its dashboard then shows the same fresh data.
-- Reloading the browser page loads the charts again; it does not force Superset to run the query again before the
-  cache timeout is over.
+- Reloading the browser page loads the charts again, but Superset answers from its cache until the cache timeout is
+  over.
+- The **reload** button at the top right of a tile loads only that chart again, without reloading the page. It
+  follows the same cache: new data shows up once the cache timeout of the chart is over. It never makes Superset skip
+  its cache. Every user who can see the chart can use it.
 
-The homescreen has no refresh interval of its own.
+The homescreen has no refresh interval of its own. To show fresher data, set a shorter cache timeout on the chart or
+its dataset.
 
 ### At most 4 charts
 

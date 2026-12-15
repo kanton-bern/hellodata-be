@@ -32,6 +32,7 @@ import {HttpErrorResponse} from "@angular/common/http";
 import {DomSanitizer, SafeResourceUrl} from "@angular/platform-browser";
 import {Store} from "@ngrx/store";
 import {Button} from "primeng/button";
+import {Tooltip} from "primeng/tooltip";
 import {TranslocoPipe, TranslocoService} from "@jsverse/transloco";
 import {AppState} from "../../../../store/app/app.state";
 import {navigate} from "../../../../store/app/app.action";
@@ -52,14 +53,16 @@ export function problemOf(error: unknown): ChartProblem {
 
 /**
  * The Superset page that shows only the chart, in the portal language. Null for an instance URL that is not http(s),
- * so nothing but a Superset page can end up in the frame.
+ * so nothing but a Superset page can end up in the frame. A reload number makes each reload a new URL, so the frame
+ * loads again; Superset still answers from its cache until the chart's cache timeout is over.
  */
-export function chartFrameUrl(info: ChartInfo, lang: string): string | null {
+export function chartFrameUrl(info: ChartInfo, lang: string, reload = 0): string | null {
   if (!/^https?:\/\//i.test(info.instanceUrl)) {
     return null;
   }
   const base = info.instanceUrl.endsWith('/') ? info.instanceUrl : info.instanceUrl + '/';
-  return `${base}explore/?slice_id=${encodeURIComponent(info.chartId)}&standalone=1&_l_=${encodeURIComponent(lang.slice(0, 2))}`;
+  const url = `${base}explore/?slice_id=${encodeURIComponent(info.chartId)}&standalone=1&_l_=${encodeURIComponent(lang.slice(0, 2))}`;
+  return reload > 0 ? `${url}&_r_=${reload}` : url;
 }
 
 /**
@@ -71,7 +74,7 @@ export function chartFrameUrl(info: ChartInfo, lang: string): string | null {
   selector: "app-pinned-chart-widget",
   templateUrl: "./pinned-chart-widget.component.html",
   styleUrls: ["./homescreen-widget.scss", "./pinned-chart-widget.component.scss"],
-  imports: [Button, TranslocoPipe]
+  imports: [Button, Tooltip, TranslocoPipe]
 })
 export class PinnedChartWidgetComponent {
   protected readonly icons = ICON_REGISTRY;
@@ -89,6 +92,8 @@ export class PinnedChartWidgetComponent {
   readonly sessionReady = signal(false);
   readonly frameLoaded = signal(false);
   readonly problem = signal<ChartProblem | null>(null);
+  /** How often the user reloaded the chart. */
+  readonly reloads = signal(0);
 
   private readonly lang = toSignal(inject(TranslocoService).langChanges$, {initialValue: 'de'});
 
@@ -114,7 +119,7 @@ export class PinnedChartWidgetComponent {
   /** A new language loads the chart again, so Superset shows it in that language. */
   readonly frameUrl = computed<SafeResourceUrl | null>(() => {
     const info = this.info();
-    const url = info && this.sessionReady() ? chartFrameUrl(info, this.lang()) : null;
+    const url = info && this.sessionReady() ? chartFrameUrl(info, this.lang(), this.reloads()) : null;
     return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
   });
 
@@ -153,6 +158,16 @@ export class PinnedChartWidgetComponent {
       next: () => this.sessionReady.set(true),
       error: error => this.problem.set(problemOf(error))
     });
+  }
+
+  /**
+   * Loads the chart again, so new data shows up without reloading the page once Superset's cache of the chart has
+   * expired (the cache is never skipped). Only once the chart has loaded, so clicks cannot pile up.
+   */
+  reload(): void {
+    if (this.frameUrl() && this.frameLoaded()) {
+      this.reloads.update(count => count + 1);
+    }
   }
 
   openDashboard(): void {

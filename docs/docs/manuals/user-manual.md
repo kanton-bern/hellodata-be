@@ -38,7 +38,8 @@ widgets such as **Favourites**, **Recently used**, **Pipeline status** or **Pinn
 changes or **Cancel** to discard them. **Undo last change** and **Reset to default** are in the same edit mode.
 
 With **Pin a chart** you put one chart of a Superset dashboard on your homescreen. The chart is shown live from
-Superset, with your own data permissions, and its data is as fresh as the chart's cache setting in Superset. Up to 4
+Superset, with your own data permissions, and its data is as fresh as the chart's cache setting in Superset. The
+reload button at the top right of the tile loads the chart again without reloading the page. Up to 4
 charts can be shown, to keep the home page fast. More about how this works is in the
 [Homescreen concept](../concepts/homescreen.md).
 

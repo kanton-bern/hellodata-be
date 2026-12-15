@@ -57,6 +57,10 @@ describe('chartFrameUrl', () => {
     expect(chartFrameUrl({...info, instanceUrl: 'https://superset-bd01.example.ch'}, 'fr')).toBe('https://superset-bd01.example.ch/explore/?slice_id=10&standalone=1&_l_=fr');
   });
 
+  it('gives each reload a new URL, without skipping Superset\'s cache', () => {
+    expect(chartFrameUrl(info, 'en', 2)).toBe('https://superset-bd01.example.ch/explore/?slice_id=10&standalone=1&_l_=en&_r_=2');
+  });
+
   it('never puts anything but an http(s) page into the frame', () => {
     expect(chartFrameUrl({...info, instanceUrl: 'javascript:alert(1)//'}, 'en')).toBeNull();
     expect(chartFrameUrl({...info, instanceUrl: '//evil.example/'}, 'en')).toBeNull();
@@ -194,6 +198,40 @@ describe('PinnedChartWidgetComponent', () => {
     expect(element.querySelector('[data-testid="pinned-chart-problem-failed"]')).not.toBeNull();
     expect(ready).not.toHaveBeenCalled();
     expect(frame(element)).toBeNull();
+  });
+
+  it('reloads the chart once it has loaded, without asking the portal or logging in again', () => {
+    chartInfo.mockReturnValue(of(info));
+    const {fixture, element} = create();
+    const reloadButton = () => element.querySelector('[data-testid="pinned-chart-reload"] button') as HTMLButtonElement;
+
+    expect(reloadButton().disabled).toBe(true);
+    frame(element)!.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    reloadButton().click();
+    fixture.detectChanges();
+
+    expect(frame(element)?.getAttribute('src')).toMatch(/&_l_=en&_r_=1$/);
+    // loading again: the button waits, so clicks cannot pile up queries
+    expect(element.querySelector('[data-testid="pinned-chart-loading"]')).not.toBeNull();
+    expect(reloadButton().disabled).toBe(true);
+    expect(chartInfo).toHaveBeenCalledTimes(1);
+    expect(ready).toHaveBeenCalledTimes(1);
+
+    frame(element)!.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    reloadButton().click();
+    fixture.detectChanges();
+
+    expect(frame(element)?.getAttribute('src')).toMatch(/&_l_=en&_r_=2$/);
+  });
+
+  it('has no reload button for a chart that cannot be shown', () => {
+    chartInfo.mockReturnValue(throwError(() => new HttpErrorResponse({status: 403})));
+
+    const {element} = create();
+
+    expect(element.querySelector('[data-testid="pinned-chart-reload"]')).toBeNull();
   });
 
   it('does not load the chart again when the tile is moved or resized', () => {

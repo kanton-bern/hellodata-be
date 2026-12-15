@@ -31,6 +31,21 @@
   height: 100%;
 }
 
+.pinned-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+  min-height: 2rem;
+
+  .widget-title {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .pinned-chart-body {
   // the frame and the loading hint sit on top of each other, so the frame never stretches the tile
   position: relative;

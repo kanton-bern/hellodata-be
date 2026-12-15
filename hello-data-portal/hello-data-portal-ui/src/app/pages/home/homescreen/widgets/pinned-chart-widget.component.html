@@ -1,5 +1,12 @@
 <div class="widget pinned-chart" data-testid="pinned-chart">
-  <h5 class="widget-title" data-testid="pinned-chart-title">{{ info()?.chartName || ('@Pinned chart' | transloco) }}</h5>
+  <div class="pinned-chart-header">
+    <h5 class="widget-title" data-testid="pinned-chart-title">{{ info()?.chartName || ('@Pinned chart' | transloco) }}</h5>
+    @if (frameUrl() && !otherDomain() && !problem()) {
+      <p-button [icon]="icons.ACTION_REFRESH.class" [text]="true" [rounded]="true" size="small" severity="secondary"
+                [disabled]="!frameLoaded()" (onClick)="reload()" [ariaLabel]="'@Reload chart' | transloco"
+                [pTooltip]="'@Reload chart hint' | transloco" tooltipPosition="left" data-testid="pinned-chart-reload"/>
+    }
+  </div>
   <div class="pinned-chart-body">
     @if (otherDomain()) {
       <p class="widget-empty" data-testid="pinned-chart-other-domain">{{ '@Chart in other domain' | transloco: {domain: domainName()} }}</p>
