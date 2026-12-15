@@ -66,8 +66,8 @@ test.describe('Homescreen', () => {
     await expect(page.getByTestId('homescreen-customise')).toBeVisible();
   });
 
-  // a pinned chart is an image the Superset worker renders as the user
-  test('a chart pinned from the dialog shows its image on the homescreen with its dashboard, and can be removed while customising',
+  // a pinned chart is shown live from Superset in a frame, as the user
+  test('a chart pinned from the dialog shows the live chart on the homescreen with its dashboard, and can be removed while customising',
     async ({page, request}) => {
       test.setTimeout(180_000);
       await openPortalAs(page, USER.username, USER.password);
@@ -85,14 +85,14 @@ test.describe('Homescreen', () => {
       // a new chart lands at the first free spot, often below the fold, and its tile only loads once in view
       await tile.scrollIntoViewIfNeeded();
       await expect(tile.getByTestId('pinned-chart-dashboard')).toHaveText(SHOWCASE_DASHBOARD);
-      // the Superset worker's first screenshot can take longer than the portal waits: the tile then offers a retry
-      await expect(async () => {
-        const retry = tile.getByTestId('pinned-chart-retry');
-        if (await retry.isVisible()) {
-          await retry.click();
-        }
-        await expect(tile.getByTestId('pinned-chart-image')).toBeVisible({timeout: 20_000});
-      }).toPass({timeout: 90_000});
+      // only the chart of Superset's Explore page, after the shared Superset login of the instance
+      const frame = tile.getByTestId('pinned-chart-frame');
+      await expect(frame).toHaveAttribute('src', new RegExp(`/explore/\\?slice_id=${chart.id}&standalone=1&_l_=`));
+      await expect(tile.getByTestId('pinned-chart-loading')).toBeHidden({timeout: 60_000});
+      await expect(frame).toBeVisible();
+      // the chart itself, not Superset's login page
+      await expect(tile.frameLocator('[data-testid="pinned-chart-frame"]').locator('[data-test="slice-container"]').first())
+        .toBeVisible({timeout: 60_000});
 
       await page.reload();
       await waitForHomescreen(page);

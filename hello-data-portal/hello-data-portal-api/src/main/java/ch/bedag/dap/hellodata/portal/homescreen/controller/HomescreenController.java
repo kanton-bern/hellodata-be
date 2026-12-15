@@ -27,7 +27,6 @@
 package ch.bedag.dap.hellodata.portal.homescreen.controller;
 
 import ch.bedag.dap.hellodata.portal.homescreen.data.*;
-import ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenChartPreviewService;
 import ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -49,7 +48,6 @@ import java.util.UUID;
 public class HomescreenController {
 
     private final HomescreenService homescreenService;
-    private final HomescreenChartPreviewService chartPreviewService;
 
     @GetMapping
     public HomescreenDto getHomescreen() {
@@ -83,17 +81,6 @@ public class HomescreenController {
     @GetMapping("/charts/{widgetId}")
     public ResponseEntity<ChartInfoDto> chartInfo(@PathVariable @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String widgetId) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(homescreenService.chartInfo(widgetId));
-    }
-
-    /**
-     * Image of one pinned chart, kept until the homescreen shows charts live (then removed). Never cached by the
-     * browser: data, permissions and RLS can change. With a size, the chart is rendered for that size instead of the
-     * stored one, so the edit mode can show a resized chart before the save.
-     */
-    @GetMapping("/charts/{widgetId}/preview")
-    public ResponseEntity<ChartPreviewDto> chartPreview(@PathVariable @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String widgetId,
-                                                         @RequestParam(required = false) WidgetSize size) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(chartPreviewService.preview(widgetId, size));
     }
 
     @PostMapping("/favourites")

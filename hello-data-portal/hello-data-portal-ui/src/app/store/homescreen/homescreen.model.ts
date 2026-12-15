@@ -30,8 +30,8 @@ export type WidgetType = 'DASHBOARDS' | 'EXTERNAL_DASHBOARDS' | 'DATA_MARTS' | '
 
 export type WidgetCategory = 'CONTENT' | 'HELP' | 'PERSONAL' | 'DATA_STATUS' | 'CHARTS';
 
-/** Same cap as the backend: each pinned chart is rendered on every home visit. */
-export const MAX_PINNED_CHARTS = 8;
+/** Fallback for Homescreen.maxVisibleCharts: each shown chart loads a live Superset chart on every home visit. */
+export const DEFAULT_MAX_VISIBLE_CHARTS = 4;
 
 export type WidgetSize = 'SMALL' | 'MEDIUM' | 'TALL' | 'WIDE';
 
@@ -57,23 +57,20 @@ export interface HomescreenWidget {
   chart?: PinnedChart | null;
 }
 
-/** A chart pinned to the homescreen; the name and image are fetched as the viewing user. */
+/** A chart pinned to the homescreen; it is shown live from Superset, as the viewing user. */
 export interface PinnedChart {
   instanceName: string;
   dashboardId: number;
   chartId: number;
-  /** How often the image is rendered again, in minutes; null or missing: never, only on a page load. */
-  refreshMinutes?: number | null;
 }
 
-/** The refresh intervals a pinned chart can have, in minutes; the server accepts these only. */
-export const CHART_REFRESH_MINUTES = [15, 60, 240, 1440] as const;
-
-export interface ChartPreview {
+/** What a pinned chart tile needs to load the chart from Superset, after the server checked access again. */
+export interface ChartInfo {
   chartName: string | null;
-  /** PNG, base64 encoded */
-  image: string;
-  renderedAt: string;
+  /** base URL of the Superset instance, ending with a slash */
+  instanceUrl: string;
+  dashboardId: number;
+  chartId: number;
 }
 
 export interface HomescreenLayout {
@@ -140,6 +137,8 @@ export interface Homescreen {
   favourites: Favourite[];
   recents: RecentItem[];
   settings: HomescreenSettings;
+  /** how many pinned charts can be shown at once */
+  maxVisibleCharts: number;
 }
 
 export function pinnedCharts(homescreen: Homescreen | null): PinnedChart[] {

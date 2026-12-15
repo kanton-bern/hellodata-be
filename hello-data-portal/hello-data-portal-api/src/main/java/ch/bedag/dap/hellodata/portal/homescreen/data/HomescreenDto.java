@@ -31,6 +31,7 @@ import java.util.List;
 /**
  * Everything the homescreen needs in one call. {@code version} is null until the user saved a layout;
  * send it back unchanged with the next save. {@code customised} is false while the default layout is shown.
+ * {@code maxVisibleCharts} is how many pinned charts can be shown at once.
  */
 public record HomescreenDto(HomescreenLayout layout,
                             Long version,
@@ -39,5 +40,6 @@ public record HomescreenDto(HomescreenLayout layout,
                             List<WidgetCatalogueEntryDto> catalogue,
                             List<FavouriteDto> favourites,
                             List<RecentItemDto> recents,
-                            HomescreenSettings settings) {
+                            HomescreenSettings settings,
+                            int maxVisibleCharts) {
 }

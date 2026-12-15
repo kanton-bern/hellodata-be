@@ -32,6 +32,11 @@
                 (onClick)="startEditing()" data-testid="homescreen-customise"/>
     }
   </div>
+  @if (editing() && hiddenCharts() > 0) {
+    <p class="hidden-charts-note" data-testid="homescreen-hidden-charts">
+      {{ '@Pinned charts hidden' | transloco: {count: hiddenCharts(), max: maxVisibleCharts()} }}
+    </p>
+  }
 
   @if (homescreen()) {
     <!-- gridster resets its own style attribute and fills its parent, so the height goes on a wrapper -->
@@ -41,8 +46,7 @@
           <gridster-item [item]="cell" [attr.data-testid]="'homescreen-widget-' + cell.widget.type">
             <app-widget-host [widget]="cell.widget" [entry]="entryFor(cell.widget)" [editing]="editing()" [stored]="isStored(cell.widget)"
                              [moves]="movesOf(cell.widget)" (move)="move(cell.widget, $event)"
-                             (remove)="removeWidget(cell.widget)" (sizeChange)="resize(cell.widget, $event)"
-                             (refreshChange)="setRefresh(cell.widget, $event)"/>
+                             (remove)="removeWidget(cell.widget)" (sizeChange)="resize(cell.widget, $event)"/>
           </gridster-item>
         }
       </gridster>
@@ -52,7 +56,7 @@
   }
 </div>
 
-<app-pin-chart-dialog [(visible)]="pinDialogOpen" [pinned]="draftCharts()" (pin)="addPinnedChart($event)"/>
+<app-pin-chart-dialog [(visible)]="pinDialogOpen" [pinned]="draftCharts()" [max]="maxVisibleCharts()" (pin)="addPinnedChart($event)"/>
 
 <p-confirmDialog key="resetHomescreen" [style]="{width: '32rem'}"/>
 

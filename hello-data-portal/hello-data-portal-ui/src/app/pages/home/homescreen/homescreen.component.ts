@@ -47,6 +47,7 @@ import {
 } from "../../../store/homescreen/homescreen.action";
 import {selectHomescreen, selectHomescreenConflict, selectHomescreenSaving} from "../../../store/homescreen/homescreen.selector";
 import {
+  DEFAULT_MAX_VISIBLE_CHARTS,
   GRID_COLUMNS,
   HomescreenLayout,
   HomescreenWidget,
@@ -107,6 +108,13 @@ export class HomescreenComponent implements OnInit {
     return Math.max(0, rows * ROW_HEIGHT_PX + (rows - 1) * MARGIN_PX);
   });
   readonly pinDialogOpen = signal(false);
+  /** How many pinned charts can be shown at once; the server says so. */
+  readonly maxVisibleCharts = computed(() => this.homescreen()?.maxVisibleCharts ?? DEFAULT_MAX_VISIBLE_CHARTS);
+  /**
+   * Charts the server hid because of that limit (a layout from before it). The draft holds only shown widgets, so a save
+   * drops them; the edit mode says so.
+   */
+  readonly hiddenCharts = computed(() => (this.homescreen()?.layout.widgets ?? []).filter(widget => widget.type === 'CHART' && widget.hidden).length);
   /** The charts on the draft, saved or not, so the pin dialog does not offer one twice. */
   readonly draftCharts = computed(() => this.cells().map(cell => cell.widget.chart).filter((chart): chart is PinnedChart => !!chart));
   /** The widgets of the stored layout; the others on the draft are new and only work after a save. */
@@ -232,12 +240,6 @@ export class HomescreenComponent implements OnInit {
     if (current) {
       this.cells.set(toCells(resizeWidget(current, size, widgets)));
     }
-  }
-
-  /** A new refresh interval for a pinned chart; saved with the layout. */
-  setRefresh(widget: HomescreenWidget, refreshMinutes: number | null): void {
-    this.cells.set(toCells(this.draftWidgets().map(candidate => candidate.id === widget.id && candidate.chart
-      ? {...candidate, chart: {...candidate.chart, refreshMinutes}} : candidate)));
   }
 
   /** The directions the widget can still move in, for the move pad. */

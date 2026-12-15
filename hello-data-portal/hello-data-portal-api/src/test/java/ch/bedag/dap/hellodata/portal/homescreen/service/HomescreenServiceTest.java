@@ -121,6 +121,7 @@ class HomescreenServiceTest {
 
         assertThat(dto.customised()).isFalse();
         assertThat(dto.version()).isNull();
+        assertThat(dto.maxVisibleCharts()).isEqualTo(HomescreenLayoutValidator.DEFAULT_MAX_VISIBLE_CHARTS);
         assertThat(types(dto.layout())).startsWith(WidgetType.DASHBOARDS, WidgetType.EXTERNAL_DASHBOARDS);
         assertThat(dto.catalogue()).extracting(WidgetCatalogueEntryDto::type).contains(WidgetType.RECENT).doesNotContain(WidgetType.DATA_MARTS);
     }

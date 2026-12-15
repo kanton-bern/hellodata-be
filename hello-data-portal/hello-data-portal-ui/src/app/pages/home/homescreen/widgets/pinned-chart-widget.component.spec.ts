@@ -30,26 +30,36 @@ import {TestBed} from '@angular/core/testing';
 import {HttpErrorResponse} from '@angular/common/http';
 import {MockStore, provideMockStore} from '@ngrx/store/testing';
 import {TranslocoTestingModule} from '@jsverse/transloco';
-import {Observable, of, throwError} from 'rxjs';
-import {PinnedChartWidgetComponent, problemOf} from './pinned-chart-widget.component';
+import {Observable, of, Subject, throwError} from 'rxjs';
+import {chartFrameUrl, PinnedChartWidgetComponent, problemOf} from './pinned-chart-widget.component';
 import {HomescreenService} from '../../../../store/homescreen/homescreen.service';
-import {ChartPreview, HomescreenWidget} from '../../../../store/homescreen/homescreen.model';
+import {ChartInfo, HomescreenWidget} from '../../../../store/homescreen/homescreen.model';
 import {MenuService} from '../../../../store/menu/menu.service';
+import {SupersetSessionService} from '../../../../shared/services/superset-session.service';
 
 const widget: HomescreenWidget = {id: 'chart-1', type: 'CHART', x: 0, y: 0, w: 6, h: 4, hidden: false, chart: {instanceName: 'BD01', dashboardId: 5, chartId: 10}};
-const preview: ChartPreview = {chartName: 'Revenue', image: 'AQID', renderedAt: '2026-12-03T10:00:00Z'};
+const info: ChartInfo = {chartName: 'Revenue', instanceUrl: 'https://superset-bd01.example.ch/', dashboardId: 5, chartId: 10};
 
 describe('problemOf', () => {
-  it('tells retryable problems from final ones', () => {
-    const status = (code: number, detail?: string) => new HttpErrorResponse({status: code, error: detail ? {detail} : null});
+  it('tells a chart the user lost from one that failed to load', () => {
+    const status = (code: number) => new HttpErrorResponse({status: code});
 
-    expect(problemOf(status(503, 'Chart previews are not available on this Superset instance.'))).toBe('unavailable');
-    expect(problemOf(status(503, 'Too many charts are being rendered.'))).toBe('busy');
-    expect(problemOf(status(504))).toBe('busy');
     expect(problemOf(status(403))).toBe('forbidden');
     expect(problemOf(status(404))).toBe('forbidden');
     expect(problemOf(status(502))).toBe('failed');
     expect(problemOf(new Error('boom'))).toBe('failed');
+  });
+});
+
+describe('chartFrameUrl', () => {
+  it('opens only the chart, in the portal language', () => {
+    expect(chartFrameUrl(info, 'de-CH')).toBe('https://superset-bd01.example.ch/explore/?slice_id=10&standalone=1&_l_=de');
+    expect(chartFrameUrl({...info, instanceUrl: 'https://superset-bd01.example.ch'}, 'fr')).toBe('https://superset-bd01.example.ch/explore/?slice_id=10&standalone=1&_l_=fr');
+  });
+
+  it('never puts anything but an http(s) page into the frame', () => {
+    expect(chartFrameUrl({...info, instanceUrl: 'javascript:alert(1)//'}, 'en')).toBeNull();
+    expect(chartFrameUrl({...info, instanceUrl: '//evil.example/'}, 'en')).toBeNull();
   });
 });
 
@@ -67,10 +77,12 @@ function storeState(selectedDataDomain: typeof domainOne | null) {
 }
 
 describe('PinnedChartWidgetComponent', () => {
-  let chartPreview: jest.Mock<(widgetId: string, refresh?: boolean, size?: string) => Observable<ChartPreview>>;
+  let chartInfo: jest.Mock<(widgetId: string) => Observable<ChartInfo>>;
+  let ready: jest.Mock<(instanceUrl: string) => Observable<void>>;
 
   beforeEach(() => {
-    chartPreview = jest.fn();
+    chartInfo = jest.fn();
+    ready = jest.fn<(instanceUrl: string) => Observable<void>>().mockReturnValue(of(undefined));
     TestBed.configureTestingModule({
       imports: [
         PinnedChartWidgetComponent,
@@ -78,145 +90,121 @@ describe('PinnedChartWidgetComponent', () => {
       ],
       providers: [
         provideMockStore({initialState: storeState(null)}),
-        {provide: HomescreenService, useValue: {chartPreview}},
+        {provide: HomescreenService, useValue: {chartInfo}},
+        {provide: SupersetSessionService, useValue: {ready}},
         {provide: MenuService, useValue: {createDashboardLink: () => '/my-dashboards/detail/bd01/5'}}
       ]
     });
   });
 
-  function render(shown = widget) {
+  function create(shown = widget) {
     const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
     fixture.componentRef.setInput('widget', shown);
     fixture.detectChanges();
-    return fixture.nativeElement as HTMLElement;
+    return {fixture, element: fixture.nativeElement as HTMLElement};
   }
 
-  it('shows the image with the chart name and the source dashboard', () => {
-    chartPreview.mockReturnValue(of(preview));
+  const frame = (element: HTMLElement) => element.querySelector('[data-testid="pinned-chart-frame"]') as HTMLIFrameElement | null;
 
-    const element = render();
+  it('loads the chart live from Superset after the session of its instance is there, with the chart name and dashboard', () => {
+    chartInfo.mockReturnValue(of(info));
 
-    expect(chartPreview).toHaveBeenCalledWith('chart-1', false, 'MEDIUM');
+    const {element} = create();
+
+    expect(chartInfo).toHaveBeenCalledWith('chart-1');
+    expect(ready).toHaveBeenCalledWith('https://superset-bd01.example.ch/');
+    expect(frame(element)?.getAttribute('src')).toBe('https://superset-bd01.example.ch/explore/?slice_id=10&standalone=1&_l_=en');
     expect(element.querySelector('[data-testid="pinned-chart-title"]')?.textContent).toContain('Revenue');
-    expect(element.querySelector('[data-testid="pinned-chart-image"]')?.getAttribute('src')).toBe('data:image/png;base64,AQID');
     expect(element.querySelector('[data-testid="pinned-chart-dashboard"]')?.textContent).toContain('Sales');
     expect(element.querySelector('[data-testid="pinned-chart-domain"]')?.textContent).toContain('Domain One');
   });
 
-  it('is not rendered while another data domain is picked, and is rendered once its domain is picked', () => {
-    chartPreview.mockReturnValue(of(preview));
+  it('waits for the Superset session before it loads the frame', () => {
+    chartInfo.mockReturnValue(of(info));
+    const session = new Subject<void>();
+    ready.mockReturnValue(session);
+
+    const {fixture, element} = create();
+
+    expect(frame(element)).toBeNull();
+    expect(element.querySelector('[data-testid="pinned-chart-loading"]')).not.toBeNull();
+
+    session.next();
+    session.complete();
+    fixture.detectChanges();
+
+    expect(frame(element)).not.toBeNull();
+  });
+
+  it('shows the loading hint until Superset has loaded the chart', () => {
+    chartInfo.mockReturnValue(of(info));
+    const {fixture, element} = create();
+
+    expect(element.querySelector('[data-testid="pinned-chart-loading"]')).not.toBeNull();
+    frame(element)!.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+
+    expect(element.querySelector('[data-testid="pinned-chart-loading"]')).toBeNull();
+    expect(frame(element)?.classList).toContain('loaded');
+  });
+
+  it('is not loaded while another data domain is picked, and is loaded once its domain is picked', () => {
+    chartInfo.mockReturnValue(of(info));
     const store = TestBed.inject(MockStore);
     store.setState(storeState(domainTwo));
-    const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
-    fixture.componentRef.setInput('widget', widget);
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
+    const {fixture, element} = create();
 
-    expect(chartPreview).not.toHaveBeenCalled();
+    expect(chartInfo).not.toHaveBeenCalled();
     expect(element.querySelector('[data-testid="pinned-chart-other-domain"]')).not.toBeNull();
 
     store.setState(storeState(domainOne));
     fixture.detectChanges();
 
-    expect(chartPreview).toHaveBeenCalledTimes(1);
-    expect(element.querySelector('[data-testid="pinned-chart-image"]')).not.toBeNull();
+    expect(chartInfo).toHaveBeenCalledTimes(1);
+    expect(frame(element)).not.toBeNull();
   });
 
-  it('offers a retry while Superset is slow, and shows the chart once it is ready', () => {
-    chartPreview.mockReturnValueOnce(throwError(() => new HttpErrorResponse({status: 504}))).mockReturnValueOnce(of(preview));
-    const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
-    fixture.componentRef.setInput('widget', widget);
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
+  it('says a chart the user may no longer open is gone, without a retry and without asking Superset', () => {
+    chartInfo.mockReturnValue(throwError(() => new HttpErrorResponse({status: 403})));
 
-    expect(element.querySelector('[data-testid="pinned-chart-problem-busy"]')).not.toBeNull();
+    const {element} = create();
+
+    expect(element.querySelector('[data-testid="pinned-chart-problem-forbidden"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="pinned-chart-retry"]')).toBeNull();
+    expect(ready).not.toHaveBeenCalled();
+    expect(frame(element)).toBeNull();
+  });
+
+  it('offers a retry when the chart could not be loaded, and shows it once that works', () => {
+    chartInfo.mockReturnValueOnce(throwError(() => new HttpErrorResponse({status: 502}))).mockReturnValueOnce(of(info));
+    const {fixture, element} = create();
+
     (element.querySelector('[data-testid="pinned-chart-retry"] button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(chartPreview).toHaveBeenCalledTimes(2);
-    expect(element.querySelector('[data-testid="pinned-chart-image"]')).not.toBeNull();
+    expect(chartInfo).toHaveBeenCalledTimes(2);
+    expect(frame(element)).not.toBeNull();
   });
 
-  it('does not offer a retry when the instance cannot render images at all', () => {
-    chartPreview.mockReturnValue(throwError(() => new HttpErrorResponse({status: 503, error: {detail: 'Chart previews are not available on this Superset instance.'}})));
+  it('refuses an instance URL that is not http(s)', () => {
+    chartInfo.mockReturnValue(of({...info, instanceUrl: 'javascript:alert(1)//'}));
 
-    const element = render();
+    const {element} = create();
 
-    expect(element.querySelector('[data-testid="pinned-chart-problem-unavailable"]')).not.toBeNull();
-    expect(element.querySelector('[data-testid="pinned-chart-retry"]')).toBeNull();
+    expect(element.querySelector('[data-testid="pinned-chart-problem-failed"]')).not.toBeNull();
+    expect(ready).not.toHaveBeenCalled();
+    expect(frame(element)).toBeNull();
   });
 
-  it('renders a chart with an interval again, with fresh data, each time the interval is over', () => {
-    jest.useFakeTimers();
-    try {
-      chartPreview.mockReturnValue(of(preview));
-      const element = render({...widget, chart: {...widget.chart!, refreshMinutes: 15}});
+  it('does not load the chart again when the tile is moved or resized', () => {
+    chartInfo.mockReturnValue(of(info));
+    const {fixture, element} = create();
+    const first = frame(element);
 
-      jest.advanceTimersByTime(15 * 60_000);
-
-      expect(chartPreview).toHaveBeenNthCalledWith(1, 'chart-1', false, 'MEDIUM');
-      expect(chartPreview).toHaveBeenNthCalledWith(2, 'chart-1', true, 'MEDIUM');
-      expect(element.querySelector('[data-testid="pinned-chart-refresh"]')).not.toBeNull();
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-
-  it('renders a chart without an interval only once', () => {
-    jest.useFakeTimers();
-    try {
-      chartPreview.mockReturnValue(of(preview));
-      render();
-
-      jest.advanceTimersByTime(24 * 60 * 60_000);
-
-      expect(chartPreview).toHaveBeenCalledTimes(1);
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-
-  it('renders the chart again right away for a new size, also a draft one, at that size', () => {
-    chartPreview.mockReturnValue(of(preview));
-    const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
-    fixture.componentRef.setInput('widget', widget);
+    fixture.componentRef.setInput('widget', {...widget, x: 6, y: 4, w: 12});
     fixture.detectChanges();
 
-    fixture.componentRef.setInput('widget', {...widget, w: 12});
-    fixture.detectChanges();
-
-    expect(chartPreview).toHaveBeenCalledTimes(2);
-    expect(chartPreview).toHaveBeenLastCalledWith('chart-1', false, 'WIDE');
-  });
-
-  it('does not render again when only the position or the interval changes', () => {
-    chartPreview.mockReturnValue(of(preview));
-    const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
-    fixture.componentRef.setInput('widget', widget);
-    fixture.detectChanges();
-
-    fixture.componentRef.setInput('widget', {...widget, x: 6, y: 4, chart: {...widget.chart!, refreshMinutes: 60}});
-    fixture.detectChanges();
-
-    expect(chartPreview).toHaveBeenCalledTimes(1);
-  });
-
-  it('follows a new interval', () => {
-    jest.useFakeTimers();
-    try {
-      chartPreview.mockReturnValue(of(preview));
-      const fixture = TestBed.createComponent(PinnedChartWidgetComponent);
-      fixture.componentRef.setInput('widget', {...widget, chart: {...widget.chart!, refreshMinutes: 1440}});
-      fixture.detectChanges();
-
-      fixture.componentRef.setInput('widget', {...widget, chart: {...widget.chart!, refreshMinutes: 15}});
-      fixture.detectChanges();
-      jest.advanceTimersByTime(15 * 60_000);
-
-      expect(chartPreview).toHaveBeenCalledTimes(2);
-      expect(chartPreview).toHaveBeenLastCalledWith('chart-1', true, 'MEDIUM');
-    } finally {
-      jest.useRealTimers();
-    }
+    expect(chartInfo).toHaveBeenCalledTimes(1);
+    expect(frame(element)).toBe(first);
   });
 });

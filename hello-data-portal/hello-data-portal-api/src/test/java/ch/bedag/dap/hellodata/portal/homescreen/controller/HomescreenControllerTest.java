@@ -28,7 +28,6 @@ package ch.bedag.dap.hellodata.portal.homescreen.controller;
 
 import ch.bedag.dap.hellodata.portal.base.HDControllerTest;
 import ch.bedag.dap.hellodata.portal.homescreen.data.*;
-import ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenChartPreviewService;
 import ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -56,8 +55,6 @@ class HomescreenControllerTest extends HDControllerTest {
 
     @MockitoBean
     private HomescreenService homescreenService;
-    @MockitoBean
-    private HomescreenChartPreviewService chartPreviewService;
 
     @Test
     void getHomescreen_withoutToken_isRejected() throws Exception {
@@ -68,7 +65,7 @@ class HomescreenControllerTest extends HDControllerTest {
     @Test
     void getHomescreen_anyLoggedInUser_mayReadTheirOwnHomescreen() throws Exception {
         when(homescreenService.getHomescreen()).thenReturn(new HomescreenDto(new HomescreenLayout(1, List.of()), null, false, false, List.of(), List.of(),
-                List.of(), HomescreenSettings.defaults()));
+                List.of(), HomescreenSettings.defaults(), 4));
 
         mockMvc.perform(get("/homescreen").header("authorization", generateToken(Set.of()))).andExpect(status().isOk());
     }
@@ -189,39 +186,5 @@ class HomescreenControllerTest extends HDControllerTest {
         mockMvc.perform(get("/homescreen/charts/a b").header("authorization", generateToken(Set.of("DASHBOARDS"))))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(homescreenService);
-    }
-
-    @Test
-    void chartPreview_isNeverCachedByTheBrowser() throws Exception {
-        when(chartPreviewService.preview("chart-1", null)).thenReturn(new ChartPreviewDto("Revenue", "AQID", java.time.Instant.parse("2026-12-03T10:00:00Z")));
-
-        mockMvc.perform(get("/homescreen/charts/chart-1/preview").header("authorization", generateToken(Set.of("DASHBOARDS"))))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(jsonPath("$.chartName").value("Revenue"));
-    }
-
-    @Test
-    void chartPreview_oldRefreshParameter_isIgnored() throws Exception {
-        when(chartPreviewService.preview("chart-1", null)).thenReturn(new ChartPreviewDto("Revenue", "AQID", java.time.Instant.parse("2026-12-03T10:00:00Z")));
-
-        mockMvc.perform(get("/homescreen/charts/chart-1/preview?refresh=true").header("authorization", generateToken(Set.of("DASHBOARDS"))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.chartName").value("Revenue"));
-    }
-
-    @Test
-    void chartPreview_invalidWidgetId_isABadRequest() throws Exception {
-        mockMvc.perform(get("/homescreen/charts/a b/preview").header("authorization", generateToken(Set.of("DASHBOARDS"))))
-                .andExpect(status().isBadRequest());
-        verifyNoInteractions(chartPreviewService);
-    }
-
-    @Test
-    void chartPreview_supersetWithoutScreenshots_isServiceUnavailable() throws Exception {
-        when(chartPreviewService.preview("chart-1", null)).thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "off"));
-
-        mockMvc.perform(get("/homescreen/charts/chart-1/preview").header("authorization", generateToken(Set.of("DASHBOARDS"))))
-                .andExpect(status().isServiceUnavailable());
     }
 }

@@ -26,65 +26,71 @@
 ///
 
 import {Component, computed, DestroyRef, effect, inject, input, signal, untracked} from "@angular/core";
-import {takeUntilDestroyed, toObservable, toSignal} from "@angular/core/rxjs-interop";
-import {EMPTY, interval, Subscription, switchMap} from "rxjs";
+import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
+import {map, Subscription, switchMap} from "rxjs";
 import {HttpErrorResponse} from "@angular/common/http";
-import {DatePipe} from "@angular/common";
+import {DomSanitizer, SafeResourceUrl} from "@angular/platform-browser";
 import {Store} from "@ngrx/store";
 import {Button} from "primeng/button";
-import {TranslocoPipe} from "@jsverse/transloco";
+import {TranslocoPipe, TranslocoService} from "@jsverse/transloco";
 import {AppState} from "../../../../store/app/app.state";
 import {navigate} from "../../../../store/app/app.action";
 import {MenuService} from "../../../../store/menu/menu.service";
 import {HomescreenService} from "../../../../store/homescreen/homescreen.service";
 import {selectAllDataDomainNames, selectAllMyDashboards, selectSelectedDomainKey} from "../../../../store/homescreen/homescreen.selector";
-import {ChartPreview, HomescreenWidget} from "../../../../store/homescreen/homescreen.model";
+import {ChartInfo, HomescreenWidget} from "../../../../store/homescreen/homescreen.model";
 import {ICON_REGISTRY} from "../../../../shared/icons";
-import {sizeOf} from "../homescreen-grid";
+import {SupersetSessionService} from "../../../../shared/services/superset-session.service";
 
-/** Why a chart image is missing: busy and failed can be retried, the others cannot. */
-export type ChartProblem = "busy" | "unavailable" | "forbidden" | "failed";
+/** Why a chart is missing: a failed load can be retried, a forbidden chart cannot. */
+export type ChartProblem = "forbidden" | "failed";
 
 export function problemOf(error: unknown): ChartProblem {
   const status = error instanceof HttpErrorResponse ? error.status : 0;
-  switch (status) {
-    case 503:
-      // 503 is also a full render queue; only the THUMBNAILS message means "never"
-      return isUnavailableMessage(error) ? "unavailable" : "busy";
-    case 504:
-      return "busy";
-    case 403:
-    case 404:
-      return "forbidden";
-    default:
-      return "failed";
+  return status === 403 || status === 404 ? "forbidden" : "failed";
+}
+
+/**
+ * The Superset page that shows only the chart, in the portal language. Null for an instance URL that is not http(s),
+ * so nothing but a Superset page can end up in the frame.
+ */
+export function chartFrameUrl(info: ChartInfo, lang: string): string | null {
+  if (!/^https?:\/\//i.test(info.instanceUrl)) {
+    return null;
   }
+  const base = info.instanceUrl.endsWith('/') ? info.instanceUrl : info.instanceUrl + '/';
+  return `${base}explore/?slice_id=${encodeURIComponent(info.chartId)}&standalone=1&_l_=${encodeURIComponent(lang.slice(0, 2))}`;
 }
 
-function isUnavailableMessage(error: unknown): boolean {
-  const body = error instanceof HttpErrorResponse ? error.error : null;
-  return typeof body?.detail === "string" && body.detail.includes("not available");
-}
-
-/** One pinned chart (US-02): its image, rendered as the user, with the source dashboard and render time. */
+/**
+ * One pinned chart (US-02), shown live from Superset in a frame, so the data is as fresh as the chart's own cache
+ * setting in Superset and the user's row level security applies. The server checks access again first (D11); the
+ * frame loads after the Superset session of the instance is there.
+ */
 @Component({
   selector: "app-pinned-chart-widget",
   templateUrl: "./pinned-chart-widget.component.html",
   styleUrls: ["./homescreen-widget.scss", "./pinned-chart-widget.component.scss"],
-  imports: [Button, DatePipe, TranslocoPipe]
+  imports: [Button, TranslocoPipe]
 })
 export class PinnedChartWidgetComponent {
   protected readonly icons = ICON_REGISTRY;
   private readonly store = inject<Store<AppState>>(Store);
   private readonly homescreenService = inject(HomescreenService);
+  private readonly supersetSession = inject(SupersetSessionService);
   private readonly menuService = inject(MenuService);
+  private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly widget = input.required<HomescreenWidget>();
 
-  readonly preview = signal<ChartPreview | null>(null);
-  readonly loading = signal(false);
+  readonly info = signal<ChartInfo | null>(null);
+  /** The Superset session of the chart's instance is there (or waiting for it gave up). */
+  readonly sessionReady = signal(false);
+  readonly frameLoaded = signal(false);
   readonly problem = signal<ChartProblem | null>(null);
+
+  private readonly lang = toSignal(inject(TranslocoService).langChanges$, {initialValue: 'de'});
 
   private readonly dashboards = toSignal(this.store.select(selectAllMyDashboards), {initialValue: []});
   readonly dashboard = computed(() => {
@@ -98,55 +104,54 @@ export class PinnedChartWidgetComponent {
     const dashboard = this.dashboard();
     return dashboard ? this.domainNames().get(dashboard.contextKey) ?? dashboard.contextName ?? dashboard.contextKey : null;
   });
-  /** The chart is from another data domain than the one picked at the top of the page; it is then not rendered. */
+  /** The chart is from another data domain than the one picked at the top of the page; it is then not loaded. */
   readonly otherDomain = computed(() => {
     const domainKey = this.domainKey();
     const dashboard = this.dashboard();
     return !!domainKey && !!dashboard && dashboard.contextKey !== domainKey;
   });
-  readonly imageUrl = computed(() => {
-    const preview = this.preview();
-    return preview ? "data:image/png;base64," + preview.image : null;
+
+  /** A new language loads the chart again, so Superset shows it in that language. */
+  readonly frameUrl = computed<SafeResourceUrl | null>(() => {
+    const info = this.info();
+    const url = info && this.sessionReady() ? chartFrameUrl(info, this.lang()) : null;
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
   });
 
-  readonly refreshMinutes = computed(() => this.widget().chart?.refreshMinutes ?? null);
-
-  /** The image is rendered for the size of the tile, so a new size needs a new render, also a draft one in the edit mode. */
-  private readonly size = computed(() => sizeOf(this.widget()));
+  /** Moving or resizing the tile keeps its id, so the chart is not loaded again; the frame just takes the new size. */
+  private readonly widgetId = computed(() => this.widget().id);
   private loading$?: Subscription;
 
   constructor() {
     effect(() => {
-      this.size();
+      this.widgetId();
       if (!this.otherDomain()) {
         untracked(() => this.load());
       }
     });
-    // Superset renders the chart again, with fresh data; the old image stays until the new one is there
-    toObservable(this.refreshMinutes).pipe(
-      switchMap(minutes => minutes ? interval(minutes * 60_000) : EMPTY),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => {
-      if (!this.otherDomain()) {
-        this.load(true);
-      }
+    // a new frame URL (another language) is a new page load
+    effect(() => {
+      this.frameUrl();
+      untracked(() => this.frameLoaded.set(false));
     });
   }
 
-  load(refresh = false): void {
-    // a newer size wins over a render still running for the old one
+  load(): void {
     this.loading$?.unsubscribe();
-    this.loading.set(true);
     this.problem.set(null);
-    this.loading$ = this.homescreenService.chartPreview(this.widget().id, refresh, this.size()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: preview => {
-        this.preview.set(preview);
-        this.loading.set(false);
-      },
-      error: error => {
-        this.problem.set(problemOf(error));
-        this.loading.set(false);
-      }
+    this.sessionReady.set(false);
+    this.loading$ = this.homescreenService.chartInfo(this.widgetId()).pipe(
+      switchMap(info => {
+        this.info.set(info);
+        if (!chartFrameUrl(info, this.lang())) {
+          throw new Error("Superset instance URL is not http(s): " + info.instanceUrl);
+        }
+        return this.supersetSession.ready(info.instanceUrl).pipe(map(() => info));
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: () => this.sessionReady.set(true),
+      error: error => this.problem.set(problemOf(error))
     });
   }
 

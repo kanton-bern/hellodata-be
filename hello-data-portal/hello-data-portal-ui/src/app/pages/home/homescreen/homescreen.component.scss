@@ -55,6 +55,12 @@
   }
 }
 
+// charts beyond the limit, which a save drops
+.hidden-charts-note {
+  margin: 0 0 .75rem;
+  color: var(--p-text-muted-color);
+}
+
 .homescreen-grid {
   min-height: 20rem;
 }

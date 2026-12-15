@@ -35,23 +35,15 @@ import {Select} from "primeng/select";
 import {TranslocoPipe} from "@jsverse/transloco";
 import {AppState} from "../../../store/app/app.state";
 import {selectAllMyDashboards} from "../../../store/homescreen/homescreen.selector";
-import {CHART_REFRESH_MINUTES, isSameChart, MAX_PINNED_CHARTS, PinnedChart} from "../../../store/homescreen/homescreen.model";
+import {DEFAULT_MAX_VISIBLE_CHARTS, isSameChart, PinnedChart} from "../../../store/homescreen/homescreen.model";
 import {PdfExportService} from "../../../store/pdf-export/pdf-export.service";
 import {PdfChartRef} from "../../../store/pdf-export/pdf-export.model";
 import {SupersetDashboard} from "../../../store/my-dashboards/my-dashboards.model";
 import {ICON_REGISTRY} from "../../../shared/icons";
 
-interface RefreshOption {
-  minutes: number | null;
-  label: string;
-}
-
-/** How often a newly pinned chart is rendered again, unless the user picks another interval. */
-const DEFAULT_REFRESH_MINUTES = 60;
-
 /**
- * Picks a dashboard, one of its charts and how often it is rendered again, and hands that chart to the edit mode,
- * which adds it to the draft; it is stored with the next save (US-02).
+ * Picks a dashboard and one of its charts and hands that chart to the edit mode, which adds it to the draft; it is
+ * stored with the next save (US-02). The chart is shown live from Superset.
  */
 @Component({
   selector: "app-pin-chart-dialog",
@@ -60,7 +52,6 @@ const DEFAULT_REFRESH_MINUTES = 60;
 })
 export class PinChartDialogComponent {
   protected readonly icons = ICON_REGISTRY;
-  protected readonly maxCharts = MAX_PINNED_CHARTS;
   private readonly store = inject<Store<AppState>>(Store);
   private readonly pdfExportService = inject(PdfExportService);
   private readonly destroyRef = inject(DestroyRef);
@@ -68,18 +59,11 @@ export class PinChartDialogComponent {
   readonly visible = model(false);
   /** The charts already on the draft, pinned or not yet saved. */
   readonly pinned = input<PinnedChart[]>([]);
+  /** How many charts can be shown at once. */
+  readonly max = input(DEFAULT_MAX_VISIBLE_CHARTS);
   readonly pin = output<PinnedChart>();
 
   readonly dashboards = toSignal(this.store.select(selectAllMyDashboards), {initialValue: []});
-  /**
-   * The same intervals as the clock button of a pinned chart. Objects, as the select cannot hold a null option
-   * (null: never rendered again, only on a page load).
-   */
-  readonly refreshOptions: RefreshOption[] = [...CHART_REFRESH_MINUTES, null]
-    .map(minutes => ({minutes, label: '@Chart refresh ' + (minutes ?? 'never')}));
-  readonly refreshMinutes = signal<number | null>(DEFAULT_REFRESH_MINUTES);
-  readonly refreshOption = computed(() => this.refreshOptions.find(option => option.minutes === this.refreshMinutes()) ?? null);
-
   readonly dashboard = signal<SupersetDashboard | null>(null);
   readonly charts = signal<PdfChartRef[]>([]);
   readonly chartsLoading = signal(false);
@@ -88,7 +72,7 @@ export class PinChartDialogComponent {
 
   readonly sortedDashboards = computed(() => [...this.dashboards()]
     .sort((a, b) => (a.contextName + a.dashboardTitle).localeCompare(b.contextName + b.dashboardTitle)));
-  readonly full = computed(() => this.pinned().length >= MAX_PINNED_CHARTS);
+  readonly full = computed(() => this.pinned().length >= this.max());
   readonly alreadyPinned = computed(() => {
     const candidate = this.candidate();
     return !!candidate && this.pinned().some(chart => isSameChart(chart, candidate));
@@ -106,7 +90,6 @@ export class PinChartDialogComponent {
     effect(() => {
       if (this.visible()) {
         this.selectDashboard(null);
-        this.refreshMinutes.set(DEFAULT_REFRESH_MINUTES);
       }
     });
   }
@@ -137,7 +120,7 @@ export class PinChartDialogComponent {
   confirm(): void {
     const candidate = this.candidate();
     if (candidate && this.canPin()) {
-      this.pin.emit({...candidate, refreshMinutes: this.refreshMinutes()});
+      this.pin.emit(candidate);
       this.visible.set(false);
     }
   }

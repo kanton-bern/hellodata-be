@@ -1,21 +1,24 @@
 <div class="widget pinned-chart" data-testid="pinned-chart">
-  <h5 class="widget-title" data-testid="pinned-chart-title">{{ preview()?.chartName || ('@Pinned chart' | transloco) }}</h5>
+  <h5 class="widget-title" data-testid="pinned-chart-title">{{ info()?.chartName || ('@Pinned chart' | transloco) }}</h5>
   <div class="pinned-chart-body">
     @if (otherDomain()) {
       <p class="widget-empty" data-testid="pinned-chart-other-domain">{{ '@Chart in other domain' | transloco: {domain: domainName()} }}</p>
-    } @else if (imageUrl(); as url) {
-      <button type="button" class="pinned-chart-image" (click)="openDashboard()" [disabled]="!dashboard()"
-              [attr.aria-label]="'@Open dashboard' | transloco">
-        <img [src]="url" [alt]="preview()?.chartName || ('@Pinned chart' | transloco)" data-testid="pinned-chart-image"/>
-      </button>
-    } @else if (loading()) {
-      <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
-      <span class="widget-hint">{{ '@Chart rendering' | transloco }}</span>
     } @else if (problem(); as problem) {
       <p class="widget-empty" [attr.data-testid]="'pinned-chart-problem-' + problem">{{ '@Chart problem ' + problem | transloco }}</p>
-      @if (problem === 'busy' || problem === 'failed') {
+      @if (problem === 'failed') {
         <p-button [label]="'@Retry' | transloco" [icon]="icons.ACTION_REFRESH.class" size="small" severity="secondary"
                   (onClick)="load()" data-testid="pinned-chart-retry"/>
+      }
+    } @else {
+      @if (frameUrl(); as url) {
+        <iframe class="pinned-chart-frame" [class.loaded]="frameLoaded()" [src]="url" (load)="frameLoaded.set(true)"
+                [title]="info()?.chartName || ('@Pinned chart' | transloco)" data-testid="pinned-chart-frame"></iframe>
+      }
+      @if (!frameLoaded()) {
+        <div class="pinned-chart-loading" data-testid="pinned-chart-loading">
+          <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+          <span class="widget-hint">{{ '@Chart loading' | transloco }}</span>
+        </div>
       }
     }
   </div>
@@ -23,15 +26,6 @@
     @if (dashboard(); as dashboard) {
       <a class="widget-link" href="" (click)="$event.preventDefault(); openDashboard()" data-testid="pinned-chart-dashboard">{{ dashboard.dashboardTitle }}</a>
       <span class="widget-meta" data-testid="pinned-chart-domain">{{ domainName() }}</span>
-    }
-    @if (preview(); as preview) {
-      <span class="widget-meta">{{ '@Chart rendered at' | transloco }} {{ preview.renderedAt | date: 'dd.MM.yyyy HH:mm' }}</span>
-    }
-    @if (loading() && imageUrl()) {
-      <i class="fa-solid fa-spinner fa-spin widget-meta" [attr.aria-label]="'@Chart rendering' | transloco" data-testid="pinned-chart-rerendering"></i>
-    }
-    @if (refreshMinutes(); as minutes) {
-      <span class="widget-meta" data-testid="pinned-chart-refresh">{{ '@Chart refresh ' + minutes | transloco }}</span>
     }
   </div>
 </div>

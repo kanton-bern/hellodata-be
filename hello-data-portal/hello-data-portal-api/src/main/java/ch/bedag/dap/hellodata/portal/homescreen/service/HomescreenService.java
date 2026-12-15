@@ -333,7 +333,7 @@ public class HomescreenService {
         HomescreenSettings settings = entity == null ? HomescreenSettings.defaults() : readSettings(entity);
         List<WidgetCatalogueEntryDto> catalogue = Arrays.stream(WidgetType.values()).filter(access::mayUse).map(WidgetCatalogueEntryDto::of).toList();
         return new HomescreenDto(layout, entity == null ? null : entity.getVersion(), stored != null, entity != null && entity.getPreviousLayout() != null,
-                catalogue, favourites(access), recents(access, settings), settings);
+                catalogue, favourites(access), recents(access, settings), settings, maxVisibleCharts);
     }
 
     private List<FavouriteDto> favourites(HomescreenAccess access) {

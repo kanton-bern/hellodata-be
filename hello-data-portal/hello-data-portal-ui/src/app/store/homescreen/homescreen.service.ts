@@ -30,14 +30,13 @@ import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {environment} from "../../../environments/environment";
 import {
-  ChartPreview,
+  ChartInfo,
   Favourite,
   FavouriteRequest,
   Homescreen,
   HomescreenLayout,
   HomescreenSettings,
-  RecentVisitRequest,
-  WidgetSize
+  RecentVisitRequest
 } from "./homescreen.model";
 
 /** The current user's own homescreen; the API never takes a user id. */
@@ -65,17 +64,9 @@ export class HomescreenService {
     return this.httpClient.post<Homescreen>(`${this.baseUrl}/layout/undo`, {});
   }
 
-  /** The chart image; with refresh, Superset renders it again instead of returning its cached one (charts with an interval only). */
-  /** @param size render for this size instead of the stored one, for a widget resized in the edit mode */
-  chartPreview(widgetId: string, refresh = false, size?: WidgetSize): Observable<ChartPreview> {
-    const params: Record<string, string | boolean> = {};
-    if (refresh) {
-      params['refresh'] = true;
-    }
-    if (size) {
-      params['size'] = size;
-    }
-    return this.httpClient.get<ChartPreview>(`${this.baseUrl}/charts/${encodeURIComponent(widgetId)}/preview`, {params});
+  /** What a pinned chart tile needs to show the chart live from Superset; checks access again on the server. */
+  chartInfo(widgetId: string): Observable<ChartInfo> {
+    return this.httpClient.get<ChartInfo>(`${this.baseUrl}/charts/${encodeURIComponent(widgetId)}`);
   }
 
   addFavourite(request: FavouriteRequest): Observable<Favourite> {
