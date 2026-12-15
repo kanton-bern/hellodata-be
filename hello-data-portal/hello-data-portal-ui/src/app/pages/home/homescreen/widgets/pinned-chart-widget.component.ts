@@ -147,7 +147,8 @@ export class PinnedChartWidgetComponent {
     });
   }
 
-  load(): void {
+  /** With renewSession (the Retry button), it logs in to Superset again instead of counting on the last login. */
+  load(renewSession = false): void {
     this.lastRenew = 0;
     this.loading$?.unsubscribe();
     this.problem.set(null);
@@ -158,7 +159,8 @@ export class PinnedChartWidgetComponent {
         if (!chartFrameUrl(info, this.lang())) {
           throw new Error("Superset instance URL is not http(s): " + info.instanceUrl);
         }
-        return this.supersetSession.ready(info.instanceUrl).pipe(map(() => info));
+        const session$ = renewSession ? this.supersetSession.renew(info.instanceUrl) : this.supersetSession.ready(info.instanceUrl);
+        return session$.pipe(map(() => info));
       }),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
@@ -192,13 +194,21 @@ export class PinnedChartWidgetComponent {
 
   /**
    * Loads the chart again with the latest data: Superset runs its query instead of answering from its cache, the same
-   * as "Force refresh" on a dashboard chart. Only once the chart has loaded, so clicks cannot pile up queries.
+   * as "Force refresh" on a dashboard chart. Only once the chart has loaded, so clicks cannot pile up queries. It logs in
+   * to Superset again first (a quick redirect), so a reload also brings back a chart whose session ended.
    */
   reload(): void {
-    if (this.frameUrl() && this.frameLoaded()) {
-      this.reloads.update(count => count + 1);
-      this.store.dispatch(homescreenEvent('[Reload chart]'));
+    const info = this.info();
+    if (!info || !this.frameUrl() || !this.frameLoaded()) {
+      return;
     }
+    this.store.dispatch(homescreenEvent('[Reload chart]'));
+    this.loading$?.unsubscribe();
+    this.sessionReady.set(false);
+    this.reloads.update(count => count + 1);
+    this.loading$ = this.supersetSession.renew(info.instanceUrl).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.sessionReady.set(true));
   }
 
   openDashboard(): void {

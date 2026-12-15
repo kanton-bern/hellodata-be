@@ -203,7 +203,7 @@ describe('PinnedChartWidgetComponent', () => {
     expect(frame(element)).toBeNull();
   });
 
-  it('reloads the chart with fresh data once it has loaded, without asking the portal or logging in again', () => {
+  it('reloads the chart with fresh data once it has loaded, logging in to Superset again first but not asking the portal', () => {
     chartInfo.mockReturnValue(of(info));
     const {fixture, element} = create();
     const reloadButton = () => element.querySelector('[data-testid="pinned-chart-reload"] button') as HTMLButtonElement;
@@ -220,6 +220,7 @@ describe('PinnedChartWidgetComponent', () => {
     expect(reloadButton().disabled).toBe(true);
     expect(chartInfo).toHaveBeenCalledTimes(1);
     expect(ready).toHaveBeenCalledTimes(1);
+    expect(renew).toHaveBeenCalledWith('https://superset-bd01.example.ch/');
 
     frame(element)!.dispatchEvent(new Event('load'));
     fixture.detectChanges();
@@ -273,10 +274,12 @@ describe('PinnedChartWidgetComponent', () => {
 
     (element.querySelector('[data-testid="pinned-chart-retry"] button') as HTMLButtonElement).click();
     fixture.detectChanges();
+    // Retry logs in again, and the chart can log in again by itself after that
+    expect(renew).toHaveBeenCalledTimes(2);
     loadFrame();
     loadFrame();
 
-    expect(renew).toHaveBeenCalledTimes(2);
+    expect(renew).toHaveBeenCalledTimes(3);
   });
 
   it('logs in again by itself when the session ends again later', () => {

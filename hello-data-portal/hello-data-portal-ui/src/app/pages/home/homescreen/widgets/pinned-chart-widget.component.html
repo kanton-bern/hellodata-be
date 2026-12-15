@@ -14,7 +14,7 @@
       <p class="widget-empty" [attr.data-testid]="'pinned-chart-problem-' + problem">{{ '@Chart problem ' + problem | transloco }}</p>
       @if (problem === 'failed') {
         <p-button [label]="'@Retry' | transloco" [icon]="icons.ACTION_REFRESH.class" size="small" severity="secondary"
-                  (onClick)="load()" data-testid="pinned-chart-retry"/>
+                  (onClick)="load(true)" data-testid="pinned-chart-retry"/>
       }
     } @else {
       @if (frameUrl(); as url) {
