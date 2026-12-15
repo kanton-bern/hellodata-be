@@ -34,8 +34,9 @@ import {navigate} from '../../../../store/app/app.action';
 
 const domainOne = {id: '1', name: 'Domain One', key: 'dd01'};
 
-function storeState(selectedDataDomain: typeof domainOne | null) {
+function storeState(selectedDataDomain: typeof domainOne | null, permissions: string[] = ['DASHBOARDS', 'DATA_ENG']) {
   return {
+    auth: {permissions},
     myDashboards: {selectedDataDomain},
     summary: {
       pipelines: [
@@ -97,5 +98,14 @@ describe('PipelineStatusWidgetComponent', () => {
     (element.querySelector('[data-testid="pipeline-status-open"] button') as HTMLButtonElement).click();
 
     expect(dispatch).toHaveBeenCalledWith(navigate({url: '/embedded-orchestration'}));
+  });
+
+  it('shows the status but no button to the orchestration without DATA_ENG', () => {
+    store.setState(storeState(null, ['DASHBOARDS']));
+
+    const element = render();
+
+    expect(element.querySelectorAll('[data-testid="pipeline-status-row"]')).toHaveLength(3);
+    expect(element.querySelector('[data-testid="pipeline-status-open"]')).toBeNull();
   });
 });

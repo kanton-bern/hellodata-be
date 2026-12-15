@@ -42,7 +42,8 @@ public enum WidgetType {
     FAVOURITES(WidgetCategory.PERSONAL, null, false),
     /** Dashboards need DASHBOARDS, but data marts, lineage and documentation show up too, each filtered by its own permission. */
     RECENT(WidgetCategory.PERSONAL, null, false),
-    PIPELINE_STATUS(WidgetCategory.DATA_STATUS, "DATA_ENG", false),
+    /** Every user with a data domain role sees the status; only DATA_ENG gets the button to the orchestration (UI). */
+    PIPELINE_STATUS(WidgetCategory.DATA_STATUS, null, false),
     /** A pinned chart (US-02). Added by pinning a chart, not from the catalogue, and may appear several times. */
     CHART(WidgetCategory.CHARTS, "DASHBOARDS", false);
 

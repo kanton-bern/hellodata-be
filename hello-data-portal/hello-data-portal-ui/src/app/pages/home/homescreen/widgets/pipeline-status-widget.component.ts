@@ -25,7 +25,7 @@
 /// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ///
 
-import {Component, inject, OnInit} from '@angular/core';
+import {Component, computed, inject, OnInit} from '@angular/core';
 import {toSignal} from "@angular/core/rxjs-interop";
 import {DatePipe} from "@angular/common";
 import {Store} from "@ngrx/store";
@@ -39,8 +39,9 @@ import {loadPipelines} from "../../../../store/summary/summary.actions";
 import {selectPipelines} from "../../../../store/summary/summary.selector";
 import {Pipeline} from "../../../../store/summary/summary.model";
 import {ICON_REGISTRY} from "../../../../shared/icons";
+import {selectCurrentUserPermissions} from "../../../../store/auth/auth.selector";
 
-/** The last run of each pipeline of the picked data domain, as on the summary page, with a link to the orchestration. */
+/** The last run of each pipeline of the picked data domain, as on the summary page, with a link to the orchestration for data engineers. */
 @Component({
   selector: 'app-pipeline-status-widget',
   templateUrl: './pipeline-status-widget.component.html',
@@ -52,6 +53,9 @@ export class PipelineStatusWidgetComponent implements OnInit {
   private readonly store = inject<Store<AppState>>(Store);
 
   readonly pipelines = toSignal(this.store.select(selectPipelines), {initialValue: [] as Pipeline[]});
+  private readonly permissions = toSignal(this.store.select(selectCurrentUserPermissions), {initialValue: [] as string[]});
+  /** Everyone with a data domain role sees the status, but only data engineers may open the orchestration. */
+  readonly canOpenPipelines = computed(() => this.permissions().includes('DATA_ENG'));
 
   ngOnInit(): void {
     // the summary loads them at login; fetch again so the home shows the current runs

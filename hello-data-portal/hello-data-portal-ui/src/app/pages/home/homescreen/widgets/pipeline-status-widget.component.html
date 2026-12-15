@@ -42,8 +42,10 @@
       }
     </ul>
   }
-  <div class="widget-footer">
-    <p-button [label]="'@Open pipelines' | transloco" icon="fa-solid fa-diagram-project" size="small" severity="secondary"
-              (onClick)="openPipelines()" data-testid="pipeline-status-open"/>
-  </div>
+  @if (canOpenPipelines()) {
+    <div class="widget-footer">
+      <p-button [label]="'@Open pipelines' | transloco" icon="fa-solid fa-diagram-project" size="small" severity="secondary"
+                (onClick)="openPipelines()" data-testid="pipeline-status-open"/>
+    </div>
+  }
 </div>
