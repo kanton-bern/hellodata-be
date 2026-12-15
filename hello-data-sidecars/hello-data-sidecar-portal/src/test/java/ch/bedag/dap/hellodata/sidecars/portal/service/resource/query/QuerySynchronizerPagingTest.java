@@ -93,6 +93,8 @@ class QuerySynchronizerPagingTest {
     private Runnable afterFirstRequest = () -> {
     };
     private int nextQueryId = 1;
+    // simulates the superset sidecar cutting pages to stay below the NATS max payload
+    private int maxQueriesPerReply = Integer.MAX_VALUE;
 
     private QuerySynchronizer synchronizer;
 
@@ -191,6 +193,38 @@ class QuerySynchronizerPagingTest {
     }
 
     @Test
+    void followsPagesCutToFitMaxPayload() {
+        maxQueriesPerReply = 70;
+        addQueries(DATA_DOMAIN, start, 2_500);
+
+        synchronizer.synchronizeQueriesFromSupersets();
+
+        assertThat(queriesOf(DATA_DOMAIN)).hasSize(2_500);
+    }
+
+    @Test
+    void limitsCutPagesByQueriesPerRunNotByPages() {
+        maxQueriesPerReply = 70;
+        addQueries(DATA_DOMAIN, start, 45_000);
+
+        synchronizer.synchronizeQueriesFromSupersets();
+        assertThat(queriesOf(DATA_DOMAIN)).hasSizeBetween(40_000, 40_100);
+
+        synchronizer.synchronizeQueriesFromSupersets();
+        assertThat(queriesOf(DATA_DOMAIN)).hasSize(45_000);
+    }
+
+    @Test
+    void stopsRunWhenMoreQueriesShareChangedOnThanFitIntoCutPage() {
+        maxQueriesPerReply = 70;
+        addQueriesAt(DATA_DOMAIN, start.plusSeconds(1), 100);
+
+        synchronizer.synchronizeQueriesFromSupersets();
+
+        assertThat(requestsFor(DATA_DOMAIN)).hasSize(2);
+    }
+
+    @Test
     void startsInitialSyncWithinRetentionPeriod() {
         addQueries(DATA_DOMAIN, start.minusDays(400), 1);
         addQueries(DATA_DOMAIN, start, 1);
@@ -267,10 +301,12 @@ class QuerySynchronizerPagingTest {
                 .filter(query -> after.isEmpty() || query.getChangedOn().isAfter(after.get()))
                 .sorted(Comparator.comparing(SupersetQuery::getChangedOn))
                 .toList();
-        List<SupersetQuery> queryPage = matching.stream().skip((long) page * pageSize).limit(pageSize).toList();
+        List<SupersetQuery> fullPage = matching.stream().skip((long) page * pageSize).limit(pageSize).toList();
+        List<SupersetQuery> queryPage = fullPage.stream().limit(maxQueriesPerReply).toList();
         ObjectNode response = objectMapper.createObjectNode();
         response.set("result", objectMapper.valueToTree(queryPage));
         response.put("count", matching.size());
+        response.put("truncated", queryPage.size() < fullPage.size());
         return reply(objectMapper.writeValueAsBytes(response));
     }
 
