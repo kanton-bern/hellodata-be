@@ -34,8 +34,9 @@
   margin: 20px 40px;
 }
 
+// while editing, the hint and the buttons need the whole row, so the title gets a row of its own
 .editing .homescreen-toolbar .homescreen-title {
-  margin-right: 1rem;
+  flex-basis: 100%;
 }
 
 .homescreen-toolbar {
