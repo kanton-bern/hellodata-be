@@ -86,6 +86,11 @@ export function pinChart(request: APIRequestContext, api: PortalApi, chart: {ins
   });
 }
 
+/** What a pinned chart tile loads the live chart with; the server checks access again for it. */
+export function chartInfo(request: APIRequestContext, api: PortalApi, widgetId: string) {
+  return request.get(`${api.url}/homescreen/charts/${encodeURIComponent(widgetId)}`, {headers: {Authorization: api.authorization}});
+}
+
 /** Picks the first option that contains the text; the dashboard options also show their data domain. */
 export async function pickOption(select: Locator, text: string) {
   const option = select.page().getByRole('option').filter({hasText: text}).first();

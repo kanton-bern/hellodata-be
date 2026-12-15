@@ -3,10 +3,12 @@ import {SHOWCASE_DASHBOARD} from '../superset';
 import {portalApiOf} from '../user-audit';
 import {
   addWidget,
+  chartInfo,
   dashboardCharts,
   homescreenWidget,
   myDashboards,
   pickOption,
+  pinChart,
   pinChartFromDialog,
   resetHomescreen,
   saveHomescreen,
@@ -114,6 +116,38 @@ test.describe('Homescreen', () => {
       expect((await saveHomescreen(page)).status()).toBe(200);
       await expect(homescreenWidget(page, 'CHART')).toHaveCount(0);
     });
+
+  // each shown chart loads Superset on every home visit, so the server keeps it to 4 shown charts
+  test('at most 4 charts can be shown, and each one tells the tile where to load the live chart from', async ({page, request}) => {
+    await openPortalAs(page, USER.username, USER.password);
+    await waitForHomescreen(page);
+    const api = await portalApiOf(page);
+    const showcase = (await myDashboards(request, api)).find(dashboard => dashboard.dashboardTitle === SHOWCASE_DASHBOARD);
+    expect(showcase, SHOWCASE_DASHBOARD).toBeDefined();
+    const charts = await dashboardCharts(request, api, showcase!);
+    test.skip(charts.length < 5, `${SHOWCASE_DASHBOARD} has fewer than 5 charts`);
+    const pin = (chartId: number) => pinChart(request, api, {instanceName: showcase!.instanceName, dashboardId: showcase!.id, chartId});
+
+    for (const chart of charts.slice(0, 4)) {
+      expect((await pin(chart.id)).status()).toBe(200);
+    }
+    const full = await pin(charts[4].id);
+    expect(full.status()).toBe(400);
+
+    const homescreen = await (await request.get(`${api.url}/homescreen`, {headers: {Authorization: api.authorization}})).json();
+    expect(homescreen.maxVisibleCharts).toBe(4);
+    const [first] = homescreen.layout.widgets.filter((widget: {type: string}) => widget.type === 'CHART');
+    const info = await chartInfo(request, api, first.id);
+    expect(info.status()).toBe(200);
+    expect(info.headers()['cache-control']).toContain('no-store');
+    const body = await info.json();
+    expect(body.chartId).toBe(first.chart.chartId);
+    expect(body.instanceUrl).toMatch(/^https?:\/\/.+\/$/);
+
+    await page.reload();
+    await waitForHomescreen(page);
+    await expect(homescreenWidget(page, 'CHART')).toHaveCount(4);
+  });
 
   test('a starred dashboard shows up in the favourites widget and opens from there', async ({page}) => {
     await openPortalAs(page, USER.username, USER.password);

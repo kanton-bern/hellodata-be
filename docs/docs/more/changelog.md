@@ -5,6 +5,12 @@ the [releases page](https://github.com/kanton-bern/hellodata-be/releases).
 
 ## Documentation changes:
 
+## 2026-12-15 Homescreen
+
+- Added the [Homescreen](../concepts/homescreen.md) concept: widgets, editing, and live pinned charts with their cache
+  and the limit of 4 charts.
+- Updated the [user manual](../manuals/user-manual.md#homescreen).
+
 ## 2026-03-31 Updated documentation
 
 - Updated [user manual](../manuals/user-manual.md).

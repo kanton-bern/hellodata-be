@@ -28,7 +28,19 @@ The portal is organized into three areas:
     - **Monitoring** – workspaces and subsystem users
     - **DevTools** – queries, mailbox and file browser
 2. **Top bar** – the data-domain switcher (`All Data Domains`), the language switcher (`DE | EN | FR`) and the user menu.
-3. **Home page** – an overview of your dashboards, external dashboards, data marts, lineage docs, FAQ and documentation.
+3. **Home page** – your personal homescreen. By default it shows your dashboards, external dashboards, data marts,
+   lineage docs, FAQ and documentation. You can arrange it yourself, see [Homescreen](#homescreen).
+
+#### Homescreen
+
+Click **Customise** on the home page to arrange it: drag a widget by its title, pick its size, and add or remove
+widgets such as **Favourites**, **Recently used**, **Pipeline status** or **Pinned chart**. Click **Save** to keep your
+changes or **Cancel** to discard them. **Undo last change** and **Reset to default** are in the same edit mode.
+
+With **Pin a chart** you put one chart of a Superset dashboard on your homescreen. The chart is shown live from
+Superset, with your own data permissions, and its data is as fresh as the chart's cache setting in Superset. Up to 4
+charts can be shown, to keep the home page fast. More about how this works is in the
+[Homescreen concept](../concepts/homescreen.md).
 
 #### User menu
 
