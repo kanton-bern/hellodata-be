@@ -106,3 +106,38 @@ the rows of the Superset subframes.
 - Tables and pivot tables need space: a medium, tall or wide tile works better than a small one.
 - Give charts a clear name. The tile shows the chart name, and below it the dashboard it comes from, which opens the
   whole dashboard.
+
+## Web analytics (Matomo)
+
+When Matomo is enabled for the portal (`matomoConfig` in the portal UI environment), the homescreen sends these events.
+They all use the category **Homescreen**. The action names only what was done and the kind of item, such as a widget
+type or a favourite type. Chart, dashboard and user names are never sent.
+
+| Where           | Action                                                                  | When                                           |
+|-----------------|-------------------------------------------------------------------------|------------------------------------------------|
+| Edit mode       | `[Click] - Customise`                                                   | The edit mode is opened.                       |
+| Edit mode       | `[Click] - Save` / `[Click] - Cancel`                                   | The changes are saved or discarded.            |
+| Edit mode       | `[Click] - Undo last change`                                            | The last save is undone.                       |
+| Edit mode       | `[Click] - Reset to default`                                            | The reset is confirmed.                        |
+| Edit mode       | `[Add widget] - <TYPE>` / `[Remove widget] - <TYPE>`                    | A widget is added or removed, e.g. `FAVOURITES`. |
+| Edit mode       | `[Resize widget] - <TYPE> <SIZE>`                                       | A widget gets another size, e.g. `CHART WIDE`. |
+| Edit mode       | `[Pin chart]`                                                           | A chart is pinned from the pin dialog.         |
+| Pinned chart    | `[Reload chart]`                                                        | The reload button of a chart is clicked.       |
+| Pinned chart    | `[Open dashboard from chart]`                                           | The dashboard below a chart is opened.         |
+| Favourites      | `[Open favourite] - <TYPE>` / `[Remove favourite] - <TYPE>`             | A favourite is opened or removed, e.g. `DASHBOARD`. |
+| Recently used   | `[Open recently used] - <TYPE>`                                         | An item is opened, e.g. `DATA_MART`.           |
+| Recently used   | `[Click] - Clear recently used`                                         | The list is cleared.                           |
+| Recently used   | `[Click] - Turn off recently used` / `[Click] - Turn on recently used`  | The user turns the list off or on.             |
+| Pipeline status | `[Open pipelines] - Airflow 2` / `[Open pipelines] - Airflow 3`         | The pipelines of an Airflow are opened.        |
+
+Edit mode events are sent when the user does something in the draft, also when the draft is cancelled later. Count
+`[Click] - Save` to see how many layouts are really stored.
+
+Some widgets send the events they sent on the former home page, under their own categories:
+
+- **Dashboards**: `Dashboard` (a dashboard is opened, with its title and data domain) and `Dashboard (Home Page)`
+  (paging and search, with the search text).
+- **External dashboards**: `External Dashboard (Home Page)` (opening, paging and search, with the title or search text).
+- **FAQ**: `FAQ` (a question is opened).
+
+Every visit of the home page is also counted as a page view, like every other page of the portal.

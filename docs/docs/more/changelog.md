@@ -9,6 +9,7 @@ the [releases page](https://github.com/kanton-bern/hellodata-be/releases).
 
 - Added the [Homescreen](../concepts/homescreen.md) concept: widgets, editing, and live pinned charts with their cache,
   the reload button and the limit of 4 charts.
+- Listed the Matomo events of the [homescreen](../concepts/homescreen.md#web-analytics-matomo).
 - Updated the [user manual](../manuals/user-manual.md#homescreen).
 
 ## 2026-03-31 Updated documentation
