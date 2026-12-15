@@ -617,7 +617,7 @@
   "@Pinned chart": "Diagramm",
   "@Chart loading": "Diagramm wird geladen...",
   "@Reload chart": "Diagramm neu laden",
-  "@Reload chart hint": "Diagramm erneut laden. Neue Daten erscheinen, sobald der Cache des Diagramms in Superset abgelaufen ist.",
+  "@Reload chart hint": "Die neusten Daten dieses Diagramms aus der Datenbank holen",
   "@Open dashboard": "Dashboard öffnen",
   "@Chart problem forbidden": "Dieses Diagramm ist für Sie nicht mehr verfügbar.",
   "@Chart problem failed": "Das Diagramm konnte nicht geladen werden.",

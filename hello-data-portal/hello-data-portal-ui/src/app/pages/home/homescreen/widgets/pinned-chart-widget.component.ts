@@ -53,8 +53,9 @@ export function problemOf(error: unknown): ChartProblem {
 
 /**
  * The Superset page that shows only the chart, in the portal language. Null for an instance URL that is not http(s),
- * so nothing but a Superset page can end up in the frame. A reload number makes each reload a new URL, so the frame
- * loads again; Superset still answers from its cache until the chart's cache timeout is over.
+ * so nothing but a Superset page can end up in the frame. With a reload number, Superset runs the query again instead
+ * of answering from its cache, like "Force refresh" on a dashboard chart; the number makes each reload a new URL, so
+ * the frame loads again.
  */
 export function chartFrameUrl(info: ChartInfo, lang: string, reload = 0): string | null {
   if (!/^https?:\/\//i.test(info.instanceUrl)) {
@@ -62,7 +63,7 @@ export function chartFrameUrl(info: ChartInfo, lang: string, reload = 0): string
   }
   const base = info.instanceUrl.endsWith('/') ? info.instanceUrl : info.instanceUrl + '/';
   const url = `${base}explore/?slice_id=${encodeURIComponent(info.chartId)}&standalone=1&_l_=${encodeURIComponent(lang.slice(0, 2))}`;
-  return reload > 0 ? `${url}&_r_=${reload}` : url;
+  return reload > 0 ? `${url}&force=1&_r_=${reload}` : url;
 }
 
 /**
@@ -161,8 +162,8 @@ export class PinnedChartWidgetComponent {
   }
 
   /**
-   * Loads the chart again, so new data shows up without reloading the page once Superset's cache of the chart has
-   * expired (the cache is never skipped). Only once the chart has loaded, so clicks cannot pile up.
+   * Loads the chart again with the latest data: Superset runs its query instead of answering from its cache, the same
+   * as "Force refresh" on a dashboard chart. Only once the chart has loaded, so clicks cannot pile up queries.
    */
   reload(): void {
     if (this.frameUrl() && this.frameLoaded()) {

@@ -620,7 +620,7 @@
   "@Pinned chart": "Chart",
   "@Chart loading": "Loading the chart...",
   "@Reload chart": "Reload chart",
-  "@Reload chart hint": "Load the chart again. New data shows up once the chart's cache in Superset has expired.",
+  "@Reload chart hint": "Get the latest data for this chart from the database",
   "@Open dashboard": "Open dashboard",
   "@Chart problem forbidden": "This chart is no longer available to you.",
   "@Chart problem failed": "The chart could not be loaded.",

@@ -620,7 +620,7 @@
   "@Pinned chart": "Graphique",
   "@Chart loading": "Chargement du graphique...",
   "@Reload chart": "Recharger le graphique",
-  "@Reload chart hint": "Recharger le graphique. Les nouvelles données apparaissent dès que le cache du graphique dans Superset a expiré.",
+  "@Reload chart hint": "Obtenir les données les plus récentes de ce graphique depuis la base de données",
   "@Open dashboard": "Ouvrir le tableau de bord",
   "@Chart problem forbidden": "Ce graphique n'est plus disponible pour vous.",
   "@Chart problem failed": "Le graphique n'a pas pu être chargé.",

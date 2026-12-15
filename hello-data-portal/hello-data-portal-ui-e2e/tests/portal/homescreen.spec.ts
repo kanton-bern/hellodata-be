@@ -95,9 +95,9 @@ test.describe('Homescreen', () => {
       // the chart itself, not Superset's login page
       await expect(tile.frameLocator('[data-testid="pinned-chart-frame"]').locator('[data-test="slice-container"]').first())
         .toBeVisible({timeout: 60_000});
-      // the reload button loads the chart again (Superset's cache is not skipped)
+      // the reload button gets fresh data: Superset runs the query again instead of using its cache
       await tile.getByTestId('pinned-chart-reload').click();
-      await expect(frame).toHaveAttribute('src', /&_r_=1$/);
+      await expect(frame).toHaveAttribute('src', /&force=1&_r_=1$/);
       await expect(tile.getByTestId('pinned-chart-loading')).toBeHidden({timeout: 60_000});
       await expect(tile.frameLocator('[data-testid="pinned-chart-frame"]').locator('[data-test="slice-container"]').first())
         .toBeVisible({timeout: 60_000});
