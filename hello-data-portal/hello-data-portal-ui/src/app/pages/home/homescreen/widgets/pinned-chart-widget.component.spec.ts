@@ -36,6 +36,7 @@ import {HomescreenService} from '../../../../store/homescreen/homescreen.service
 import {ChartInfo, HomescreenWidget} from '../../../../store/homescreen/homescreen.model';
 import {MenuService} from '../../../../store/menu/menu.service';
 import {SupersetSessionService} from '../../../../shared/services/superset-session.service';
+import {navigate, trackEvent} from '../../../../store/app/app.action';
 
 const widget: HomescreenWidget = {id: 'chart-1', type: 'CHART', x: 0, y: 0, w: 6, h: 4, hidden: false, chart: {instanceName: 'BD01', dashboardId: 5, chartId: 10}};
 const info: ChartInfo = {chartName: 'Revenue', instanceUrl: 'https://superset-bd01.example.ch/', dashboardId: 5, chartId: 10};
@@ -224,6 +225,21 @@ describe('PinnedChartWidgetComponent', () => {
     fixture.detectChanges();
 
     expect(frame(element)?.getAttribute('src')).toMatch(/&_l_=en&force=1&_r_=2$/);
+  });
+
+  it('tells Matomo about a reload and about opening the dashboard, without the chart or dashboard name', () => {
+    chartInfo.mockReturnValue(of(info));
+    const dispatch = jest.spyOn(TestBed.inject(MockStore), 'dispatch');
+    const {fixture, element} = create();
+    frame(element)!.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+
+    (element.querySelector('[data-testid="pinned-chart-reload"] button') as HTMLButtonElement).click();
+    (element.querySelector('[data-testid="pinned-chart-dashboard"]') as HTMLAnchorElement).click();
+
+    expect(dispatch).toHaveBeenCalledWith(trackEvent({eventCategory: 'Homescreen', eventAction: '[Reload chart]'}));
+    expect(dispatch).toHaveBeenCalledWith(trackEvent({eventCategory: 'Homescreen', eventAction: '[Open dashboard from chart]'}));
+    expect(dispatch).toHaveBeenCalledWith(navigate({url: '/my-dashboards/detail/bd01/5'}));
   });
 
   it('has no reload button for a chart that cannot be shown', () => {

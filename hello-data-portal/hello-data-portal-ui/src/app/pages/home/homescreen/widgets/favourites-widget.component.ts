@@ -47,6 +47,7 @@ import {navigate} from "../../../../store/app/app.action";
 import {MenuService} from "../../../../store/menu/menu.service";
 import {ICON_REGISTRY} from "../../../../shared/icons";
 import {DATA_MARTS_LINK, externalUrl, ItemLink, lineageLink} from "./homescreen-links";
+import {homescreenEvent} from "../homescreen-tracking";
 
 export interface FavouriteView {
   favourite: Favourite;
@@ -91,6 +92,7 @@ export class FavouritesWidgetComponent implements OnInit {
   }
 
   open(item: FavouriteView): void {
+    this.store.dispatch(homescreenEvent('[Open favourite] - ' + item.favourite.type));
     if (item.link?.kind === 'route') {
       this.store.dispatch(navigate({url: item.link.url}));
     } else if (item.link?.kind === 'external') {
@@ -99,6 +101,7 @@ export class FavouritesWidgetComponent implements OnInit {
   }
 
   remove(item: FavouriteView): void {
+    this.store.dispatch(homescreenEvent('[Remove favourite] - ' + item.favourite.type));
     this.store.dispatch(removeFavourite({id: item.favourite.id}));
   }
 

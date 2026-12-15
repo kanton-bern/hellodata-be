@@ -42,6 +42,7 @@ import {selectAllDataDomainNames, selectAllMyDashboards, selectSelectedDomainKey
 import {ChartInfo, HomescreenWidget} from "../../../../store/homescreen/homescreen.model";
 import {ICON_REGISTRY} from "../../../../shared/icons";
 import {SupersetSessionService} from "../../../../shared/services/superset-session.service";
+import {homescreenEvent} from "../homescreen-tracking";
 
 /** Why a chart is missing: a failed load can be retried, a forbidden chart cannot. */
 export type ChartProblem = "forbidden" | "failed";
@@ -168,12 +169,14 @@ export class PinnedChartWidgetComponent {
   reload(): void {
     if (this.frameUrl() && this.frameLoaded()) {
       this.reloads.update(count => count + 1);
+      this.store.dispatch(homescreenEvent('[Reload chart]'));
     }
   }
 
   openDashboard(): void {
     const dashboard = this.dashboard();
     if (dashboard) {
+      this.store.dispatch(homescreenEvent('[Open dashboard from chart]'));
       this.store.dispatch(navigate({url: this.menuService.createDashboardLink(dashboard)}));
     }
   }

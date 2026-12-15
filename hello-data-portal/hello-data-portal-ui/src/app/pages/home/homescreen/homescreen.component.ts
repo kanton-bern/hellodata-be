@@ -46,6 +46,7 @@ import {
   undoHomescreenLayout
 } from "../../../store/homescreen/homescreen.action";
 import {selectHomescreen, selectHomescreenConflict, selectHomescreenSaving} from "../../../store/homescreen/homescreen.selector";
+import {homescreenEvent} from "./homescreen-tracking";
 import {
   DEFAULT_MAX_VISIBLE_CHARTS,
   GRID_COLUMNS,
@@ -196,14 +197,17 @@ export class HomescreenComponent implements OnInit {
   startEditing(): void {
     this.cells.set(toCells(this.homescreen()?.layout.widgets ?? []));
     this.editing.set(true);
+    this.store.dispatch(homescreenEvent('[Click] - Customise'));
   }
 
   cancelEditing(): void {
+    this.store.dispatch(homescreenEvent('[Click] - Cancel'));
     this.stopEditing();
     this.cells.set(toCells(this.homescreen()?.layout.widgets ?? []));
   }
 
   save(): void {
+    this.store.dispatch(homescreenEvent('[Click] - Save'));
     this.store.dispatch(saveHomescreenLayout({layout: this.draftLayout()}));
   }
 
@@ -212,6 +216,7 @@ export class HomescreenComponent implements OnInit {
     if (entry) {
       this.cells.update(cells => [...cells, ...toCells([newWidget(entry, this.draftWidgets())])]);
       this.widgetToAdd.set(null);
+      this.store.dispatch(homescreenEvent('[Add widget] - ' + entry.type));
     }
   }
 
@@ -226,11 +231,13 @@ export class HomescreenComponent implements OnInit {
     const id = 'chart-' + crypto.randomUUID().substring(0, 8);
     const widget: HomescreenWidget = {id, type: 'CHART', ...findFreeSpot(widgets, cols, rows), w: cols, h: rows, hidden: false, chart};
     this.cells.update(cells => [...cells, toCell(widget)]);
+    this.store.dispatch(homescreenEvent('[Pin chart]'));
   }
 
   removeWidget(widget: HomescreenWidget): void {
     if (!this.entryFor(widget)?.mandatory) {
       this.cells.update(cells => cells.filter(cell => cell.widget.id !== widget.id));
+      this.store.dispatch(homescreenEvent('[Remove widget] - ' + widget.type));
     }
   }
 
@@ -239,6 +246,7 @@ export class HomescreenComponent implements OnInit {
     const current = widgets.find(candidate => candidate.id === widget.id);
     if (current) {
       this.cells.set(toCells(resizeWidget(current, size, widgets)));
+      this.store.dispatch(homescreenEvent('[Resize widget] - ' + widget.type + ' ' + size));
     }
   }
 
@@ -266,11 +274,15 @@ export class HomescreenComponent implements OnInit {
       icon: this.icons.DIALOG_WARNING.class,
       acceptLabel: this.transloco.translate('@Yes'),
       rejectLabel: this.transloco.translate('@No'),
-      accept: () => this.store.dispatch(resetHomescreenLayout()),
+      accept: () => {
+        this.store.dispatch(homescreenEvent('[Click] - Reset to default'));
+        this.store.dispatch(resetHomescreenLayout());
+      },
     });
   }
 
   undo(): void {
+    this.store.dispatch(homescreenEvent('[Click] - Undo last change'));
     this.store.dispatch(undoHomescreenLayout());
   }
 

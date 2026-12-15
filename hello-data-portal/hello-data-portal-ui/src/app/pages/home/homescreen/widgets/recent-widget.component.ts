@@ -46,6 +46,7 @@ import {navigate} from "../../../../store/app/app.action";
 import {MenuService} from "../../../../store/menu/menu.service";
 import {ICON_REGISTRY} from "../../../../shared/icons";
 import {DATA_MART_STATE_KEY, DATA_MARTS_LINK, lineageLink} from "./homescreen-links";
+import {homescreenEvent} from "../homescreen-tracking";
 
 export interface RecentView {
   recent: RecentItem;
@@ -88,15 +89,18 @@ export class RecentWidgetComponent {
 
   open(item: RecentView): void {
     if (item.url) {
+      this.store.dispatch(homescreenEvent('[Open recently used] - ' + item.recent.type));
       this.store.dispatch(navigate({url: item.url, extras: item.extras}));
     }
   }
 
   clear(): void {
+    this.store.dispatch(homescreenEvent('[Click] - Clear recently used'));
     this.store.dispatch(clearRecents());
   }
 
   setOptOut(recentOptOut: boolean): void {
+    this.store.dispatch(homescreenEvent(recentOptOut ? '[Click] - Turn off recently used' : '[Click] - Turn on recently used'));
     this.store.dispatch(setRecentOptOut({recentOptOut}));
   }
 

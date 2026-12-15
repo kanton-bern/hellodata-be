@@ -32,7 +32,7 @@ import {TranslocoTestingModule} from '@jsverse/transloco';
 import {RecentWidgetComponent} from './recent-widget.component';
 import {RecentItem} from '../../../../store/homescreen/homescreen.model';
 import {MenuService} from '../../../../store/menu/menu.service';
-import {navigate} from '../../../../store/app/app.action';
+import {navigate, trackEvent} from '../../../../store/app/app.action';
 import {DATA_MART_STATE_KEY} from './homescreen-links';
 
 const domainOne = {id: '1', name: 'Domain One', key: 'dd01'};
@@ -105,6 +105,8 @@ describe('RecentWidgetComponent', () => {
     component.open(component.items()[2]);
 
     expect(dispatch).toHaveBeenCalledWith(navigate({url: '/embedded-dm-viewer', extras: {state: {[DATA_MART_STATE_KEY]: 'dd02'}}}));
+    // only the kind of item goes to Matomo, never its name
+    expect(dispatch).toHaveBeenCalledWith(trackEvent({eventCategory: 'Homescreen', eventAction: '[Open recently used] - DATA_MART'}));
   });
 
   it('lists a lineage project that is no longer loaded without a link', () => {

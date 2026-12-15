@@ -40,6 +40,7 @@ import {selectPipelines} from "../../../../store/summary/summary.selector";
 import {Pipeline} from "../../../../store/summary/summary.model";
 import {ICON_REGISTRY} from "../../../../shared/icons";
 import {selectCurrentUserPermissions} from "../../../../store/auth/auth.selector";
+import {homescreenEvent} from "../homescreen-tracking";
 
 /** The last run of each pipeline of the picked data domain, as on the summary page, with a link to the orchestration for data engineers. */
 @Component({
@@ -69,6 +70,7 @@ export class PipelineStatusWidgetComponent implements OnInit {
   /** Opens the orchestration of Airflow 2 (AIRFLOW) or Airflow 3 (AIRFLOW3), like the Data Eng. menu. */
   openPipelines(moduleType: 'AIRFLOW' | 'AIRFLOW3'): void {
     const target = moduleType === 'AIRFLOW3' ? naviElements.embeddedOrchestrationAirflow3 : naviElements.embeddedOrchestration;
+    this.store.dispatch(homescreenEvent('[Open pipelines] - ' + (moduleType === 'AIRFLOW3' ? 'Airflow 3' : 'Airflow 2')));
     this.store.dispatch(navigate({url: '/' + target.path}));
   }
 }

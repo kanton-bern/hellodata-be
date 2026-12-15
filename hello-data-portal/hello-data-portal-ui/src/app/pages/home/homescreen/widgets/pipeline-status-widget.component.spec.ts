@@ -30,7 +30,7 @@ import {MockStore, provideMockStore} from '@ngrx/store/testing';
 import {TranslocoTestingModule} from '@jsverse/transloco';
 import {PipelineStatusWidgetComponent} from './pipeline-status-widget.component';
 import {loadPipelines} from '../../../../store/summary/summary.actions';
-import {navigate} from '../../../../store/app/app.action';
+import {navigate, trackEvent} from '../../../../store/app/app.action';
 
 const domainOne = {id: '1', name: 'Domain One', key: 'dd01'};
 
@@ -100,6 +100,8 @@ describe('PipelineStatusWidgetComponent', () => {
 
     (element.querySelector('[data-testid="pipeline-status-open-airflow3"] button') as HTMLButtonElement).click();
     expect(dispatch).toHaveBeenCalledWith(navigate({url: '/embedded-orchestration-airflow3'}));
+    expect(dispatch).toHaveBeenCalledWith(trackEvent({eventCategory: 'Homescreen', eventAction: '[Open pipelines] - Airflow 2'}));
+    expect(dispatch).toHaveBeenCalledWith(trackEvent({eventCategory: 'Homescreen', eventAction: '[Open pipelines] - Airflow 3'}));
   });
 
   it('shows the status but no buttons to the orchestration without DATA_ENG', () => {
