@@ -6,20 +6,26 @@ import {
   DATA_DOMAIN_EDITOR,
   DATA_DOMAIN_VIEWER,
   expect,
+  EXTRA_DATA_DOMAIN_ADMIN,
   openPortalAs,
   test,
   User,
 } from '../fixtures';
+import {Page} from '@playwright/test';
 import {
+  CLOUDBEAVER_FOLDER,
   cloudbeaverConnection,
   DM_CONNECTION,
   DWH_CONNECTION,
   expandConnectionsFolder,
   expectNoDataEngEntry,
+  EXTRA_DM_CONNECTION,
   openDataMartsViewer,
   openDwhViewer,
   routeCloudbeaver,
+  subsystemFrame,
 } from '../data-eng';
+import {setDefaultDataDomainRoleAsAdmin} from '../superset';
 
 // What each role gets in CloudBeaver: the DWH Viewer needs the portal permission DATA_DWH, the DataMarts Viewer
 // DATA_MARTS (both embed the same CloudBeaver). Inside CloudBeaver the sidecar gives HELLODATA_ADMIN the admin team,
@@ -34,6 +40,30 @@ const ROLES: {role: string, user: User, dwhViewer: boolean, connections: string[
 ];
 
 const ALL_CONNECTIONS = [DM_CONNECTION, DWH_CONNECTION];
+
+// the role reaches the CloudBeaver sidecar through NATS, so the new connections show up after a few reloads
+const ROLE_SYNC_TIMEOUT = 3 * 60_000;
+
+/**
+ * Reloads the DataMarts Viewer (the same browser, so with the CloudBeaver session cookie of before) until CloudBeaver
+ * lists the connection of the default data domain, or no longer lists it. The DataMarts connection of the extra data
+ * domain stays listed all the time; it is checked first, so the missing connection is not checked on a navigator that
+ * has not loaded its connections yet.
+ */
+async function expectDataMartsConnectionAfterReload(page: Page, listed: boolean) {
+  await expect(async () => {
+    await page.reload();
+    const cloudbeaver = subsystemFrame(page);
+    const extraConnection = cloudbeaverConnection(cloudbeaver, EXTRA_DM_CONNECTION);
+    // CloudBeaver may open the folder again by itself, as it was before the reload
+    await expect(extraConnection.or(cloudbeaver.locator(`[title="${CLOUDBEAVER_FOLDER}"]`)).first()).toBeVisible({timeout: 60_000});
+    if (!await extraConnection.isVisible()) {
+      await expandConnectionsFolder(cloudbeaver);
+    }
+    await expect(extraConnection).toHaveCount(1, {timeout: 10_000});
+    await expect(cloudbeaverConnection(cloudbeaver, DM_CONNECTION)).toHaveCount(listed ? 1 : 0, {timeout: 10_000});
+  }).toPass({timeout: ROLE_SYNC_TIMEOUT, intervals: [5_000, 10_000]});
+}
 
 // the DWH Viewer and the DataMarts Viewer (CloudBeaver) of each role: who gets them, which connections are visible
 test.describe('DWH Viewer', () => {
@@ -114,6 +144,37 @@ test.describe('DWH Viewer', () => {
       await expectNoDataEngEntry(page, 'DWH Viewer');
       await page.goto('data-warehouse-viewer');
       await expect(page).toHaveURL(/\/forbidden$/);
+    });
+  });
+
+  // HELLODATA-4254: CloudBeaver takes the teams of a user only when its session logs in, and the session lasts 12 hours
+  // (the DataMarts Viewer renews it while it is open). So a user whose role had changed kept the connections of the old
+  // role in CloudBeaver, even after reloading the page. The gateway now starts a new CloudBeaver session when the page
+  // is loaded with other teams than before, so a reload shows the connections of the new role.
+  test.describe('role change', () => {
+    // the admin of the extra data domain has the DataMarts Viewer open, the admin gives it the editor role in the
+    // default data domain and it sees the DataMarts connection of the default data domain after reloading the page;
+    // after the role is taken away again (NONE, as before the test) the connection is gone after the next reload
+    test(`${EXTRA_DATA_DOMAIN_ADMIN.username} sees the DataMarts connections of a changed role after a reload`, async ({page, browser}) => {
+      test.setTimeout(3 * ROLE_SYNC_TIMEOUT);
+      const user = EXTRA_DATA_DOMAIN_ADMIN;
+      try {
+        await openPortalAs(page, user.username, user.password);
+        await routeCloudbeaver(page.context(), new URL(page.url()).origin);
+        const cloudbeaver = await openDataMartsViewer(page);
+        await expandConnectionsFolder(cloudbeaver);
+        await expect(cloudbeaverConnection(cloudbeaver, EXTRA_DM_CONNECTION)).toHaveCount(1);
+        await expect(cloudbeaverConnection(cloudbeaver, DM_CONNECTION)).toHaveCount(0);
+
+        await setDefaultDataDomainRoleAsAdmin(browser, user, 'DATA DOMAIN EDITOR');
+        await expectDataMartsConnectionAfterReload(page, true);
+
+        await setDefaultDataDomainRoleAsAdmin(browser, user, 'NONE');
+        await expectDataMartsConnectionAfterReload(page, false);
+      } finally {
+        // leave the user as the other tests expect it, even when a check above failed
+        await setDefaultDataDomainRoleAsAdmin(browser, user, 'NONE');
+      }
     });
   });
 });
