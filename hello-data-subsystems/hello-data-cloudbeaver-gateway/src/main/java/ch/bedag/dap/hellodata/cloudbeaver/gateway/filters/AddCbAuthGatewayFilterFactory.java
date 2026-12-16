@@ -93,7 +93,9 @@ public class AddCbAuthGatewayFilterFactory extends AbstractGatewayFilterFactory<
                     h.remove(SecurityConfig.AUTHORIZATION_HEADER_NAME);
                 })
                 .build();
-        return exchange.mutate().request(serverHttpRequest).build();
+        ServerWebExchange authenticatedExchange = exchange.mutate().request(serverHttpRequest).build();
+        // CloudBeaver takes the teams only when a session logs in, so a page load with changed teams needs a new session
+        return CbSessionRenewal.renewSessionIfTeamsChanged(authenticatedExchange, email, cbRolesHeader);
     }
 
 

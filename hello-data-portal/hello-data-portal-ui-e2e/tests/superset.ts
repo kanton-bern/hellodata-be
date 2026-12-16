@@ -1,5 +1,6 @@
 import {Browser, BrowserContext, FrameLocator, Page} from '@playwright/test';
-import {ADMIN, dismissToasts, expandMenuGroup, expect, navigate, openMenu, openPortalAs, User} from './fixtures';
+import {ADMIN, dismissToasts, expandMenuGroup, expect, navigate, openMenu, openPortalAs, selectOption, User} from './fixtures';
+import {CONTEXT_KEY} from './instance';
 
 // the Superset instance of the default data domain and the dashboard its database init script creates
 export const DATA_DOMAIN = 'Default Data Domain';
@@ -100,6 +101,15 @@ export async function setDashboardAccess(page: Page, user: User, granted: boolea
 /** Logs the admin in in a separate browser context and changes the dashboard access of a user. */
 export async function changeDashboardAccessAsAdmin(browser: Browser, user: User, granted: boolean) {
   await withUser(browser, ADMIN, page => setDashboardAccess(page, user, granted));
+}
+
+/** Logs the admin in in a separate browser context and sets the role of a user in the default data domain. */
+export async function setDefaultDataDomainRoleAsAdmin(browser: Browser, user: User, role: 'DATA DOMAIN EDITOR' | 'NONE') {
+  await withUser(browser, ADMIN, async page => {
+    await openUserEdit(page, user);
+    await selectOption(page.locator(`p-select#dataDomain-${CONTEXT_KEY}`), role);
+    await saveUserEdit(page);
+  });
 }
 
 /** Runs the callback with another user logged in, in a browser context of its own. */
