@@ -6,7 +6,7 @@
     <ul class="widget-list" data-testid="pipeline-status-list">
       @for (pipeline of pipelines(); track pipeline.moduleType + '/' + pipeline.id) {
         <li class="widget-row" data-testid="pipeline-status-row">
-          <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
+          <i [class]="icons.CONTENT_PIPELINE.class" aria-hidden="true"></i>
           <span class="widget-link">
             <span [pTooltip]="pipeline.description || pipeline.id" tooltipPosition="top">{{ pipeline.id }}</span>
             @if (pipeline.moduleType) {
@@ -44,9 +44,9 @@
   }
   @if (canOpenPipelines()) {
     <div class="widget-footer">
-      <p-button [label]="'@Open Airflow 2' | transloco" icon="fa-solid fa-diagram-project" size="small" severity="secondary"
+      <p-button [label]="'@Open Airflow 2' | transloco" [icon]="icons.CONTENT_PIPELINE.class" size="small" severity="secondary"
                 (onClick)="openPipelines('AIRFLOW')" data-testid="pipeline-status-open-airflow2"/>
-      <p-button [label]="'@Open Airflow 3' | transloco" icon="fa-solid fa-diagram-project" size="small" severity="secondary"
+      <p-button [label]="'@Open Airflow 3' | transloco" [icon]="icons.CONTENT_PIPELINE.class" size="small" severity="secondary"
                 (onClick)="openPipelines('AIRFLOW3')" data-testid="pipeline-status-open-airflow3"/>
     </div>
   }

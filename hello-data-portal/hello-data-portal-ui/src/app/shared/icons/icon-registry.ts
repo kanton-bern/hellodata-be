@@ -426,6 +426,12 @@ export const CONTENT_LINEAGE: IconDefinition = {
   category: 'content',
 };
 
+export const CONTENT_PIPELINE: IconDefinition = {
+  class: 'fa-solid fa-wind',
+  label: '@Pipeline status',
+  category: 'content',
+};
+
 export const CONTENT_DATAMART: IconDefinition = {
   class: 'fa-solid fa-store',
   label: '@Data Mart',
@@ -595,6 +601,7 @@ export const ICON_REGISTRY = {
   CONTENT_CHART,
   CONTENT_DATABASE,
   CONTENT_LINEAGE,
+  CONTENT_PIPELINE,
   CONTENT_DATAMART,
   CONTENT_TAG,
   CONTENT_TAGS,
