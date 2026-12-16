@@ -143,12 +143,19 @@ describe('SubsystemIframeComponent', () => {
       reloading.componentRef.setInput('reloadOn', reload);
       reloading.detectChanges();
       jest.runOnlyPendingTimers();
+      reloading.detectChanges();
       const iframeComponent = reloading.componentInstance;
-      expect(iframeComponent.frameUrl).toBe('https://example.com/cloudbeaver/');
+      const iframeBefore = reloading.nativeElement.querySelector('iframe');
+      expect(iframeBefore).not.toBeNull();
 
+      // the portal runs without zone.js: nothing else runs the change detection, the reload has to do it itself,
+      // otherwise the iframe element stays and CloudBeaver is not loaded again
       reload.next();
-      expect(iframeComponent.frameUrl).toBeUndefined();
+      expect(reloading.nativeElement.querySelector('iframe')).toBeNull();
       jest.runOnlyPendingTimers();
+      const iframeAfter = reloading.nativeElement.querySelector('iframe');
+      expect(iframeAfter).not.toBeNull();
+      expect(iframeAfter).not.toBe(iframeBefore);
       expect(iframeComponent.frameUrl).toBe('https://example.com/cloudbeaver/');
       reloading.destroy();
     } finally {
