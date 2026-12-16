@@ -427,7 +427,7 @@ export const CONTENT_LINEAGE: IconDefinition = {
 };
 
 export const CONTENT_PIPELINE: IconDefinition = {
-  class: 'fa-solid fa-wind',
+  class: 'fa-solid fa-dice-d6',
   label: '@Pipeline status',
   category: 'content',
 };

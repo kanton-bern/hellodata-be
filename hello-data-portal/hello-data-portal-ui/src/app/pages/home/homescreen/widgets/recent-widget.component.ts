@@ -122,11 +122,11 @@ export class RecentWidgetComponent {
       }
       case 'LINEAGE': {
         const doc = this.lineageDocs().find(candidate => candidate.contextKey === recent.contextKey && candidate.name === recent.refId);
-        return {...view, icon: 'fa-solid fa-diagram-project', url: doc ? lineageLink(doc.contextKey, doc.name, doc.path) : null};
+        return {...view, icon: this.icons.CONTENT_LINEAGE.class, url: doc ? lineageLink(doc.contextKey, doc.name, doc.path) : null};
       }
       case 'DATA_MART':
         return {
-          ...view, title: domainName, icon: 'fa-solid fa-database', url: DATA_MARTS_LINK,
+          ...view, title: domainName, icon: this.icons.CONTENT_DATAMART.class, url: DATA_MARTS_LINK,
           extras: {state: {[DATA_MART_STATE_KEY]: recent.contextKey}}
         };
       case 'DOCUMENTATION':

@@ -129,10 +129,10 @@ export class FavouritesWidgetComponent implements OnInit {
       }
       case 'LINEAGE': {
         const doc = this.lineageDocs().find(candidate => candidate.contextKey === favourite.contextKey && candidate.name === favourite.refId);
-        return doc ? {...view, title: doc.name, icon: 'fa-solid fa-diagram-project', link: {kind: 'route', url: lineageLink(doc.contextKey, doc.name, doc.path)}} : view;
+        return doc ? {...view, title: doc.name, icon: this.icons.CONTENT_LINEAGE.class, link: {kind: 'route', url: lineageLink(doc.contextKey, doc.name, doc.path)}} : view;
       }
       case 'DATA_MART':
-        return {...view, title: domainName, icon: 'fa-solid fa-database', link: {kind: 'route', url: DATA_MARTS_LINK}};
+        return {...view, title: domainName, icon: this.icons.CONTENT_DATAMART.class, link: {kind: 'route', url: DATA_MARTS_LINK}};
       case 'DOCUMENTATION':
         return {...view, title: domainName, icon: 'fa-solid fa-book'};
     }

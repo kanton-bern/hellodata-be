@@ -85,7 +85,7 @@ describe('RecentWidgetComponent', () => {
     expect(items.map(item => [item.title, item.icon, item.url])).toEqual([
       ['Sales', expect.any(String), '/my-dashboards/detail/bd01/5'],
       ['project-a', 'fa-solid fa-diagram-project', '/lineage-docs/detail/dd01/project-a/%2Fa%2Findex.html'],
-      ['Domain Two', 'fa-solid fa-database', '/embedded-dm-viewer']
+      ['Domain Two', 'fa-solid fa-store', '/embedded-dm-viewer']
     ]);
     expect(new Set(items.map(item => item.key)).size).toBe(3);
   });
