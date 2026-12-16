@@ -26,6 +26,7 @@
 ///
 
 import {
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
@@ -91,6 +92,8 @@ export class SubsystemIframeComponent implements OnInit, OnDestroy, OnChanges {
   private readonly authService = inject(AuthService);
   private readonly transloco = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private destroyed = false;
 
   ngOnInit(): void {
     console.debug('on init', this.url(), this.delay());
@@ -173,19 +176,28 @@ export class SubsystemIframeComponent implements OnInit, OnDestroy, OnChanges {
   // oidc refresh resolves outside Angular's zone, which left the re-created iframe blank until a
   // change-detection tick (e.g. opening devtools). The re-auth still re-syncs roles from the current
   // cookie, which the open-time force-refresh already made current.
+  // The portal runs without zone.js, so a field set in a subscription or a timeout is rendered only at the next change
+  // detection: without running it here, the iframe would be shown again before it was ever removed, and the
+  // subsystem would not be loaded again.
   private reloadIframe() {
     const current = this.frameUrl;
-    if (!current) {
+    if (!current || this.destroyed) {
       return;
     }
     this.frameUrl = undefined;
+    this.changeDetector.detectChanges();
     setTimeout(() => {
+      if (this.destroyed) {
+        return;
+      }
       this.frameUrl = current;
+      this.changeDetector.detectChanges();
       setTimeout(() => this.setupIframeLoadListener(), 100);
     });
   }
 
   ngOnDestroy() {
+    this.destroyed = true;
     if (this.accessTokenSub) {
       this.accessTokenSub.unsubscribe();
     }
