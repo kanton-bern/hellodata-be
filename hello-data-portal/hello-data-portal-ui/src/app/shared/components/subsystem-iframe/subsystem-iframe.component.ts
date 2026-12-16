@@ -79,6 +79,10 @@ export class SubsystemIframeComponent implements OnInit, OnDestroy, OnChanges {
   // by the Airflow 3 embed: its index.html bootstrap maps the hd_lang cookie -> i18next locale only
   // at load time, so a running iframe must be re-navigated to pick up a new language.
   readonly reloadOnLanguageChange = input(false);
+  // Reload the iframe whenever this emits. Used by the CloudBeaver embeds: CloudBeaver takes the user's teams only
+  // when its session logs in, so a role change shows only after the page is loaded again (see
+  // CloudbeaverSessionService.rolesChanged$).
+  readonly reloadOn = input<Observable<unknown> | null>(null);
   readonly iframeSetup = output<boolean>();
   frameUrl: string | undefined;
   readonly iframe = viewChild.required<ElementRef<HTMLIFrameElement>>('iframe');
@@ -101,6 +105,8 @@ export class SubsystemIframeComponent implements OnInit, OnDestroy, OnChanges {
         .pipe(distinctUntilChanged(), skip(1), takeUntilDestroyed(this.destroyRef))
         .subscribe(() => this.reloadIframe());
     }
+
+    this.reloadOn()?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reloadIframe());
 
     this.load();
   }
