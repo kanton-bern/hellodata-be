@@ -1,4 +1,3 @@
-import {Browser} from '@playwright/test';
 import {
   ADMIN,
   DATA_DOMAIN_ADMIN,
@@ -8,12 +7,9 @@ import {
   expect,
   EXTRA_DATA_DOMAIN_ADMIN,
   openPortalAs,
-  selectOption,
   test,
-  User,
 } from '../fixtures';
 import {
-  CONTEXT_KEY,
   createFolder,
   DATA_DOMAIN_FOLDER,
   deleteFolder,
@@ -29,16 +25,7 @@ import {
   storedObjects,
   uploadFile,
 } from '../data-eng';
-import {openUserEdit, saveUserEdit, withUser} from '../superset';
-
-/** Logs the admin in in a separate browser context and sets the role of a user in the default data domain. */
-async function setDefaultDataDomainRoleAsAdmin(browser: Browser, user: User, role: 'DATA DOMAIN EDITOR' | 'NONE') {
-  await withUser(browser, ADMIN, async page => {
-    await openUserEdit(page, user);
-    await selectOption(page.locator(`p-select#dataDomain-${CONTEXT_KEY}`), role);
-    await saveUserEdit(page);
-  });
-}
+import {setDefaultDataDomainRoleAsAdmin, withUser} from '../superset';
 
 // HELLODATA-2004: the Filebrowser is SFTPGo, which shows each data domain the user has a role in as a folder.
 // Data domain admins may do everything there, editors may create and rename but not delete, viewers may only read.
