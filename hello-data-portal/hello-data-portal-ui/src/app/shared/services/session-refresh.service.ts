@@ -116,8 +116,18 @@ export class SessionRefreshService {
       .catch(e => console.debug('[SessionRefresh] subsystem logout failed', e))
       .finally(() => {
         this.isRedirectingToLogin = false;
-        this.router.navigate(['/home']);
+        if (this.isOnHome()) {
+          // the router ignores a navigation to the page it is on, so the login guard of /home would not run and the
+          // page (with its live Superset charts) would stay as if nothing happened: start the login directly
+          this.oidcSecurityService.authorize();
+        } else {
+          this.router.navigate(['/home']);
+        }
       });
+  }
+
+  private isOnHome(): boolean {
+    return (this.router.url ?? '').split(/[?#]/)[0] === '/home';
   }
 
   private rememberCurrentRouteForRedirect(): void {

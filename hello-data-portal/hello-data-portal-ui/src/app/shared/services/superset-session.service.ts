@@ -26,7 +26,7 @@
 ///
 
 import {DOCUMENT, inject, Injectable} from "@angular/core";
-import {defer, Observable, shareReplay, switchMap, take} from "rxjs";
+import {catchError, defaultIfEmpty, defer, Observable, of, shareReplay, switchMap, take, timeout} from "rxjs";
 import {AuthService} from "./auth.service";
 import {OpenedSubsystemsService} from "./opened-subsystems.service";
 import {environment} from "../../../environments/environment";
@@ -39,6 +39,8 @@ const MAX_WAIT_MS = 10_000;
 const SESSION_REUSE_MS = 30 * 60_000;
 /** A login this new is already the renewed one: the other charts of the instance lost the session at the same time. */
 const RENEW_GRACE_MS = 15_000;
+/** Log in without the portal token when it does not come (the portal session just ended): Keycloak may still know the user. */
+const TOKEN_WAIT_MS = 3_000;
 
 /**
  * One Superset session per instance for the live charts on the homescreen. The first chart of an instance starts a
@@ -96,6 +98,9 @@ export class SupersetSessionService {
   private login(base: string): Observable<void> {
     return this.authService.accessToken.pipe(
       take(1),
+      timeout(TOKEN_WAIT_MS),
+      defaultIfEmpty(''),
+      catchError(() => of('')),
       switchMap(token => {
         // the same cookie the other Superset embeds set before they load; without a token Superset falls back to the
         // Keycloak login, which still works while the Keycloak session is there

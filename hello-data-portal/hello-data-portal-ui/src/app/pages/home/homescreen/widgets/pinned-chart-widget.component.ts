@@ -204,7 +204,10 @@ export class PinnedChartWidgetComponent {
     this.sessionReady.set(false);
     this.loading$ = this.supersetSession.renew(info.instanceUrl).pipe(
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => this.sessionReady.set(true));
+    ).subscribe({
+      next: () => this.sessionReady.set(true),
+      error: () => this.problem.set("failed")
+    });
   }
 
   /**
@@ -223,7 +226,10 @@ export class PinnedChartWidgetComponent {
     this.reloads.update(count => count + 1);
     this.loading$ = this.supersetSession.renew(info.instanceUrl).pipe(
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => this.sessionReady.set(true));
+    ).subscribe({
+      next: () => this.sessionReady.set(true),
+      error: () => this.problem.set("failed")
+    });
   }
 
   openDashboard(): void {

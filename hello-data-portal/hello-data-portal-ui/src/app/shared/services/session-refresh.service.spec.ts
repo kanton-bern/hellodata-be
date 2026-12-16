@@ -40,7 +40,8 @@ describe('SessionRefreshService', () => {
   const setup = () => {
     const oidcMock = {
       forceRefreshSession: jest.fn(),
-      logoffLocal: jest.fn()
+      logoffLocal: jest.fn(),
+      authorize: jest.fn()
     };
     const routerMock = {navigate: jest.fn(), url: '/'};
     const subsystemLogoutMock = {
@@ -143,5 +144,17 @@ describe('SessionRefreshService', () => {
     service.redirectToLogin();
 
     expect(sessionStorage.getItem('redirectTo')).toBe('orchestration');
+  });
+
+  it('starts the login directly on the home page, where a navigation to /home would be ignored', async () => {
+    const {service, oidcMock, routerMock} = setup();
+    routerMock.url = '/home';
+
+    service.redirectToLogin();
+    await flushPromises();
+
+    expect(oidcMock.logoffLocal).toHaveBeenCalled();
+    expect(oidcMock.authorize).toHaveBeenCalled();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
   });
 });

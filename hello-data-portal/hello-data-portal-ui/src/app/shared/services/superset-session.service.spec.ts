@@ -27,7 +27,7 @@
 
 import {afterEach, beforeEach, describe, expect, it, jest} from '@jest/globals';
 import {TestBed} from '@angular/core/testing';
-import {of} from 'rxjs';
+import {NEVER, of} from 'rxjs';
 import {SupersetSessionService} from './superset-session.service';
 import {AuthService} from './auth.service';
 import {OpenedSubsystemsService} from './opened-subsystems.service';
@@ -134,6 +134,23 @@ describe('SupersetSessionService', () => {
     service.forget();
     service.ready('https://superset-bd01.example.ch/').subscribe();
 
+    expect(loginFrames()).toHaveLength(1);
+  });
+
+  it('still logs in when the portal token does not come, so Keycloak can log the user in', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        {provide: AuthService, useValue: {accessToken: NEVER}},
+        {provide: OpenedSubsystemsService, useValue: {rememberOpenedSubsystem}}
+      ]
+    });
+    const withoutToken = TestBed.inject(SupersetSessionService);
+
+    withoutToken.ready('https://superset-bd01.example.ch/').subscribe();
+    expect(loginFrames()).toHaveLength(0);
+
+    jest.advanceTimersByTime(3_000);
     expect(loginFrames()).toHaveLength(1);
   });
 });
