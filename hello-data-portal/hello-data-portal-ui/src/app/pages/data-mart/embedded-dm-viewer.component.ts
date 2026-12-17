@@ -48,6 +48,8 @@ export class EmbeddedDmViewerComponent {
   baseUrl = window.location.origin + '/cloudbeaver/';
   iframeUrl = this.baseUrl;
   selectedLanguage$: Observable<any>;
+  /** CloudBeaver shows the connections of the new roles only after a reload. */
+  readonly rolesChanged$ = this.cloudbeaverSessionService.rolesChanged$();
 
   constructor() {
     this.selectedLanguage$ = this.store.select(selectSelectedLanguage).pipe(tap(selectedLang => {

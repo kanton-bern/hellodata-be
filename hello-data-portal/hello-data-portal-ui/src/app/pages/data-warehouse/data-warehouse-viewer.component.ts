@@ -44,6 +44,8 @@ export class DataWarehouseViewerComponent extends BaseComponent {
   private cloudbeaverSessionService = inject(CloudbeaverSessionService);
 
   url = window.location.origin + '/cloudbeaver/';
+  /** CloudBeaver shows the connections of the new roles only after a reload. */
+  readonly rolesChanged$ = this.cloudbeaverSessionService.rolesChanged$();
 
   constructor() {
     super();
