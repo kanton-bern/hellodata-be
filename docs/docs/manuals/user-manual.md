@@ -455,6 +455,35 @@ enable/disable it or delete it. The edit icon opens the user's role and data-dom
 
 See more in [role-authorization-concept](role-authorization-concept.md).
 
+##### User history
+
+The user edit page has a collapsed **History** panel at the bottom. Open it to see the audit log of that user: every
+change to the user's account and permissions, newest first. Only users with the **User management** permission can see
+it.
+
+![](../images/portal-user-history.png)
+
+Each entry shows:
+
+- **When** - the date and time of the change.
+- **Who** - the e-mail of the admin who made the change. For automatic changes it shows the flow instead (for example
+  *Keycloak sync*).
+- **Source** - the flow that made the change: *Manual* (edited in the portal), *Bulk assignment*, *Batch* (CSV
+  invitation), *Auto provisioning* (created on first login) or *Keycloak sync*.
+- **Action** - what happened: *User created*, *User deleted*, *User enabled*, *User disabled*, *Roles changed*,
+  *Dashboard group membership changed* (the user was added to or removed from a dashboard group by editing the group)
+  or *User synchronized*.
+- **Changes** - each changed field in bold (for example *Role*, *Dashboard groups*, *Dashboards*, *RLS roles* or
+  *Comment permissions*), with its value before and after the change.
+
+Changes that belong to a business or data domain are grouped per domain. The entry then shows a short list of the
+affected domains; use the arrow on the right of the row to see the changes of each domain, or **Expand all** /
+**Collapse all** to open or close all entries at once.
+
+Use the search box to filter the history by admin, action, source, changed field or domain name (the labels are
+searched in the language you use the portal in). **Clear** resets the search. A save or an enable/disable on the edit
+page shows up in the History right away.
+
 ##### Bulk Assignments
 
 For assigning roles, dashboards, and dashboard groups to multiple users at once, use the **Bulk Assignments** wizard
