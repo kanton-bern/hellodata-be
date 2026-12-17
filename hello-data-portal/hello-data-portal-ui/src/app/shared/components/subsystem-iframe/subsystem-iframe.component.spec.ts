@@ -28,7 +28,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {SubsystemIframeComponent} from './subsystem-iframe.component';
 import {ElementRef, SimpleChanges} from '@angular/core';
-import {BehaviorSubject} from 'rxjs';
+import {BehaviorSubject, Subject} from 'rxjs';
 import {CommonModule} from '@angular/common';
 import {afterEach, beforeEach, describe, expect, it, jest} from "@jest/globals";
 import {AuthService} from "../../services";
@@ -130,5 +130,36 @@ describe('SubsystemIframeComponent', () => {
   afterEach(() => {
     // Clean up the subscription
     fixture.destroy();
+  });
+
+  // the CloudBeaver embeds reload CloudBeaver when the roles of the user changed (CloudbeaverSessionService.rolesChanged$)
+  it('reloads the iframe with the same url when reloadOn emits', () => {
+    fixture.destroy();
+    jest.useFakeTimers();
+    try {
+      const reload = new Subject<void>();
+      const reloading = TestBed.createComponent(SubsystemIframeComponent);
+      reloading.componentRef.setInput('url', 'https://example.com/cloudbeaver/');
+      reloading.componentRef.setInput('reloadOn', reload);
+      reloading.detectChanges();
+      jest.runOnlyPendingTimers();
+      reloading.detectChanges();
+      const iframeComponent = reloading.componentInstance;
+      const iframeBefore = reloading.nativeElement.querySelector('iframe');
+      expect(iframeBefore).not.toBeNull();
+
+      // the portal runs without zone.js: nothing else runs the change detection, the reload has to do it itself,
+      // otherwise the iframe element stays and CloudBeaver is not loaded again
+      reload.next();
+      expect(reloading.nativeElement.querySelector('iframe')).toBeNull();
+      jest.runOnlyPendingTimers();
+      const iframeAfter = reloading.nativeElement.querySelector('iframe');
+      expect(iframeAfter).not.toBeNull();
+      expect(iframeAfter).not.toBe(iframeBefore);
+      expect(iframeComponent.frameUrl).toBe('https://example.com/cloudbeaver/');
+      reloading.destroy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

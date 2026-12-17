@@ -26,7 +26,9 @@
 ///
 
 import {
+  ChangeDetectorRef,
   Component,
+  DestroyRef,
   ElementRef,
   HostListener,
   inject,
@@ -41,7 +43,8 @@ import {
 import {NgStyle} from "@angular/common";
 
 import {AuthService} from "../../services";
-import {Subscription} from "rxjs";
+import {Observable, Subscription} from "rxjs";
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {environment} from "../../../../environments/environment";
 import {SafePipe} from '../../pipes/safe.pipe';
 
@@ -59,15 +62,23 @@ export class SubsystemIframeComponent implements OnInit, OnDestroy, OnChanges {
     [p: string]: any;
   } | null>(null);
   readonly switchStyleOverflow = input(true);
+  // Reload the iframe whenever this emits. Used by the CloudBeaver embeds: CloudBeaver takes the user's teams only
+  // when its session logs in, so a role change shows only after the page is loaded again (see
+  // CloudbeaverSessionService.rolesChanged$).
+  readonly reloadOn = input<Observable<unknown> | null>(null);
   readonly iframeSetup = output<boolean>();
   frameUrl: string | undefined;
   readonly iframe = viewChild.required<ElementRef<HTMLIFrameElement>>('iframe');
   accessTokenSub!: Subscription;
   private readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private destroyed = false;
 
   ngOnInit(): void {
     console.debug('on init', this.url(), this.delay());
 
+    this.reloadOn()?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reloadIframe());
 
     this.accessTokenSub = this.authService.accessToken.subscribe({
       next: value => {
@@ -98,7 +109,29 @@ export class SubsystemIframeComponent implements OnInit, OnDestroy, OnChanges {
     this.notifyIframeResize();
   }
 
+  // Remove the iframe and show it again with the same url, so the subsystem is loaded again.
+  // The portal runs without zone.js, so a field set in a subscription or a timeout is rendered only at the next change
+  // detection: without running it here, the iframe would be shown again before it was ever removed, and the
+  // subsystem would not be loaded again.
+  private reloadIframe() {
+    const current = this.frameUrl;
+    if (!current || this.destroyed) {
+      return;
+    }
+    this.frameUrl = undefined;
+    this.changeDetector.detectChanges();
+    setTimeout(() => {
+      if (this.destroyed) {
+        return;
+      }
+      this.frameUrl = current;
+      this.changeDetector.detectChanges();
+      setTimeout(() => this.setupIframeLoadListener(), 100);
+    });
+  }
+
   ngOnDestroy() {
+    this.destroyed = true;
     if (this.accessTokenSub) {
       this.accessTokenSub.unsubscribe();
     }
