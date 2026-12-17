@@ -466,13 +466,12 @@ it.
 Each entry shows:
 
 - **When** - the date and time of the change.
-- **Who** - the e-mail of the admin who made the change. For automatic changes it shows the flow instead (for example
-  *Keycloak sync*).
+- **Who** - the e-mail of the user who made the change. For *Auto provisioning* this is the new user, who signed in
+  for the first time. If no e-mail is known, it shows the source instead.
 - **Source** - the flow that made the change: *Manual* (edited in the portal), *Bulk assignment*, *Batch* (CSV
-  invitation), *Auto provisioning* (created on first login) or *Keycloak sync*.
-- **Action** - what happened: *User created*, *User deleted*, *User enabled*, *User disabled*, *Roles changed*,
-  *Dashboard group membership changed* (the user was added to or removed from a dashboard group by editing the group)
-  or *User synchronized*.
+  invitation) or *Auto provisioning* (created on first login).
+- **Action** - what happened: *User created*, *User deleted*, *User enabled*, *User disabled*, *Roles changed* or
+  *Dashboard group membership changed* (the user was added to or removed from a dashboard group by editing the group).
 - **Changes** - each changed field in bold (for example *Role*, *Dashboard groups*, *Dashboards*, *RLS roles* or
   *Comment permissions*), with its value before and after the change.
 
