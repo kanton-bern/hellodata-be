@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E2E 1.7.5-rc1 msedge, Airflow 2 + 3</title>
+<style>
+  :root { --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --border: #d0d7de; --row: #f6f8fa; --link: #0969da;
+    --passed: #1a7f37; --failed: #cf222e; --flaky: #9a6700; --skipped: #656d76; --error: #8250df; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --border: #30363d;
+    --row: #161b22; --link: #4493f8; --passed: #3fb950; --failed: #f85149; --flaky: #d29922; --skipped: #8d96a0;
+    --error: #a371f7; } }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 1200px; padding: 24px 16px; background: var(--bg); color: var(--fg);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--link); text-decoration: none; } a:hover { text-decoration: underline; }
+  h1 { font-size: 24px; margin: 0 0 8px; } h2 { font-size: 18px; margin: 32px 0 8px; } h3 { font-size: 15px; margin: 20px 0 8px; }
+  .muted { color: var(--muted); font-weight: normal; } .small { font-size: 12px; }
+  .table { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; } tbody tr:hover { background: var(--row); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .links a { margin-right: 12px; white-space: nowrap; }
+  .links.small a { margin: 0 0 0 8px; }
+  .version { font-weight: 600; white-space: nowrap; }
+  .results div { white-space: nowrap; } .results div + div { margin-top: 4px; } .results a { color: var(--fg); }
+  tr.group td { background: var(--row); border-bottom: 1px solid var(--border); padding-top: 10px; }
+  .title { font-weight: 600; } .description { margin: 2px 0; max-width: 75ch; }
+  .steps { margin: 4px 0; padding-left: 20px; color: var(--muted); } .steps .failed { color: var(--failed); }
+  .badge { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    color: var(--bg); background: var(--status); }
+  pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--row); padding: 8px;
+    border-radius: 6px; margin: 6px 0 0; }
+  pre.error { border-left: 3px solid var(--error); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 16px 0 0; }
+  dt { color: var(--muted); } dd { margin: 0; }
+  code { font-size: 12px; }
+  td > code { word-break: break-all; } .nowrap { white-space: nowrap; }
+</style>
+</head>
+<body>
+
+    <nav class="links"><a href="../../">← 1.7.5-rc1</a><a href="../../../">All versions</a></nav>
+    <header><h1>1.7.5-rc1 <span class="muted">msedge, Airflow 2 + 3</span> <span class="badge" style="--status: var(--error)">error</span></h1></header>
+    
+    <dl>
+      <dt>Status</dt><dd><span class="badge" style="--status: var(--error)">error</span></dd>
+      <dt>Started</dt><dd><span class="nowrap">2026-12-15 07:53 UTC</span> (0 min)</dd>
+      <dt>Tests</dt><dd>0: 0 passed, 0 failed,
+        0 flaky, 0 skipped</dd>
+      <dt>Tests from</dt><dd>1.7.5-rc1 <a class="nowrap" href="https://github.com/kanton-bern/hellodata-be/commit/aae4273716eff8ff0ed7f1752ef474fe75ad0623"><code>aae42737</code></a></dd>
+      <dt>Links</dt><dd class="links">
+        
+        <a href="https://github.com/kanton-bern/hellodata-be/actions/runs/49487710440/attempts/1">Workflow run (logs, traces)</a></dd>
+    </dl>
+    <pre class="error">No test results (test-results/results.json): the tests did not run.</pre>
+    <h2>Features</h2>
+    <div class="table"><table>
+      <thead><tr><th>Feature</th><th class="num">Passed</th><th class="num">Failed</th><th class="num">Flaky</th>
+        <th class="num">Skipped</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <h2>Tests</h2>
+    <p>No test ran.</p>
+    <h2>Tested images</h2>
+    <div class="table"><table>
+      <thead><tr><th>Image</th><th>Digest</th></tr></thead>
+      <tbody>
+    <tr><td>bedag/hello-data-airflow:airflow3-1.7.5-rc1</td><td><code>sha256:a17b42be5d3d579ca4ed07fc9f76600afb872d31cf883b894acb1e413823e631</code></td></tr>
+    <tr><td>bedag/hello-data-cloudbeaver-gateway:1.7.5-rc1</td><td><code>sha256:018d846e6ddcdfc24781aafd890ffc63e22b817915ef4ea999288bde99f7570f</code></td></tr>
+    <tr><td>bedag/hello-data-dbt-docs:1.7.5-rc1</td><td><code>sha256:c450abd87a8aa13ed38ca07799db54fa33a95ac1f09d95cf45d1ab87aec63ff6</code></td></tr>
+    <tr><td>bedag/hello-data-dc-airflow:1.7.5-rc1</td><td><code>sha256:13babf810d3338d83123fd5f0a8644de5b9f491f5539b6f8dff23e5050a1b688</code></td></tr>
+    <tr><td>bedag/hello-data-dc-cloudbeaver:1.7.5-rc1</td><td><code>sha256:bab770c8355208924aec2c939606393a71a4d9745420d4128ffb3bf37d821819</code></td></tr>
+    <tr><td>bedag/hello-data-dc-keycloak:1.7.5-rc1</td><td><code>sha256:c3edbc490a5cf209b71277b07f1337336c76f0660c75c2f5c099485b29f273f7</code></td></tr>
+    <tr><td>bedag/hello-data-dc-portal:1.7.5-rc1</td><td><code>sha256:3fc8db06dd4abeaab83e8a85dfe2515a22b3d3dcead860cb8e2273097d4fe66a</code></td></tr>
+    <tr><td>bedag/hello-data-dc-postgres:1.7.5-rc1</td><td><code>sha256:b45aa53934160961b7b65e8871c65ecc268dc9e993eb91d5e93cfe7cfcb9fd79</code></td></tr>
+    <tr><td>bedag/hello-data-dc-superset:1.7.5-rc1</td><td><code>sha256:12024e740221606aeb08228a3889d20dfd5e4db2ce3c861a433da0137546e54b</code></td></tr>
+    <tr><td>bedag/hello-data-portal-api:1.7.5-rc1</td><td><code>sha256:94b6b2f8c3f10599f28caf19147c1606c7b2029417b27a7959cae2b6d70cbd81</code></td></tr>
+    <tr><td>bedag/hello-data-showcase:1.7.5-rc1</td><td><code>sha256:643d4b38d1509f4e4929741e1726e5932ec5ff58b61718456e02475100f0d3a5</code></td></tr>
+    <tr><td>bedag/hello-data-sidecar-airflow:1.7.5-rc1</td><td><code>sha256:15e970a7f70ded9caaf7d8580ec9b06111c130e00340c34b73af2bc03c033955</code></td></tr>
+    <tr><td>bedag/hello-data-sidecar-airflow:airflow3-1.7.5-rc1</td><td><code>sha256:69c355ee9994aa4e1b23f46c9cea0f385a4608f41310d8993dadc97bc97d7fec</code></td></tr>
+    <tr><td>bedag/hello-data-sidecar-cloudbeaver:1.7.5-rc1</td><td><code>sha256:1bb0aaa83fad8b10a981501c664fb8ccd8872288624263acbc3a25390c34af91</code></td></tr>
+    <tr><td>bedag/hello-data-sidecar-dbt-docs:1.7.5-rc1</td><td><code>sha256:54533fc78e7960ee615284300221ebbda451b439685e7e186672ab1de22a864a</code></td></tr>
+    <tr><td>bedag/hello-data-sidecar-portal:1.7.5-rc1</td><td><code>sha256:04f012b1ec2a33e996300e1ac982af2ca5196e093ff1a905d39c507dd68ac9cd</code></td></tr>
+    <tr><td>bedag/hello-data-sidecar-sftpgo:1.7.5-rc1</td><td><code>sha256:7fbf0646110d2dcb82b2209620331deeb9ea5405e9e62bdb8637d5474185f4d8</code></td></tr>
+    <tr><td>bedag/hello-data-sidecar-superset:1.7.5-rc1</td><td><code>sha256:83e414e26fb8bc2f827ae9154dfe44cdad6f3839b5017abb0cc7a7a41d0b0969</code></td></tr>
+    <tr><td>bitnamilegacy/minio-client:2025.7.21</td><td><code>sha256:1a2f12802dc75668aded6de1b7b53d67518ac2a7df823760d9f935235fb3d948</code></td></tr>
+    <tr><td>bitnamilegacy/minio:2025.7.23</td><td><code>sha256:8935e75fa5d11295c17171e4aa49efe390a1193cd7f12e4d21b92af9ffef09d7</code></td></tr>
+    <tr><td>drakkan/sftpgo:v2.7.6</td><td><code>sha256:1edd28d80de2a008863fbfc58c8ff7db47b1b410bae48d4e6076192337809b11</code></td></tr>
+    <tr><td>nats:2.10.22-alpine3.20</td><td><code>sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca</code></td></tr>
+    <tr><td>redis:8.12.0</td><td><code>sha256:56a1737794e36c3ebe8a4544a8ab421af3ab1a6488fb2238aec228c404933fed</code></td></tr>
+    <tr><td>rnwood/smtp4dev:v3.16</td><td><code>sha256:211a60c1a4f51ff7ace4a35de055797348994b0e84ab36734991235f90f9ac75</code></td></tr></tbody>
+    </table></div>
+</body>
+</html>
