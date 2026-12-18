@@ -29,9 +29,12 @@ package ch.bedag.dap.hellodata.portal.homescreen.service;
 import ch.bedag.dap.hellodata.portal.homescreen.data.FavouriteItemType;
 import ch.bedag.dap.hellodata.portal.homescreen.data.HomescreenWidget;
 import ch.bedag.dap.hellodata.portal.homescreen.data.WidgetType;
+import ch.bedag.dap.hellodata.portal.superset.service.DashboardAccessIndex;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.Set;
 
 import static ch.bedag.dap.hellodata.portal.homescreen.service.HomescreenTestData.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,6 +62,15 @@ class HomescreenAccessTest {
         HomescreenAccess access = permission.isEmpty() ? access() : access(permission);
 
         assertThat(access.maySee(type, contextKey, instance, refId)).isEqualTo(expected);
+    }
+
+    @Test
+    void maySee_dataMart_needsADataMartRoleInTheDataDomain() {
+        // a viewer of dd01 has a role there, but may not open its data marts
+        HomescreenAccess viewer = new HomescreenAccess(DashboardAccessIndex.of(), Set.of(DOMAIN), Set.of("DATA_MARTS"), Set.of(), Set.of());
+
+        assertThat(viewer.maySee(FavouriteItemType.DATA_MART, DOMAIN, null, DOMAIN)).isFalse();
+        assertThat(access("DATA_MARTS").maySee(FavouriteItemType.DATA_MART, DOMAIN, null, DOMAIN)).isTrue();
     }
 
     @Test

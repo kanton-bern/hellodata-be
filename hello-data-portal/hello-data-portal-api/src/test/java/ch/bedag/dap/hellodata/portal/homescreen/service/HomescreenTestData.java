@@ -46,11 +46,11 @@ final class HomescreenTestData {
 
     /** A user with a role in {@link #DOMAIN}, Superset dashboard 5 and the given portal permissions. */
     static HomescreenAccess access(String... permissions) {
-        return new HomescreenAccess(DashboardAccessIndex.of(new DashboardAccessIndex.Entry(INSTANCE, DOMAIN, 5)), Set.of(DOMAIN), Set.of(permissions), Set.of("ext-1"));
+        return new HomescreenAccess(DashboardAccessIndex.of(new DashboardAccessIndex.Entry(INSTANCE, DOMAIN, 5)), Set.of(DOMAIN), Set.of(permissions), Set.of("ext-1"), Set.of(DOMAIN));
     }
 
     static HomescreenAccess noDataDomain() {
-        return new HomescreenAccess(DashboardAccessIndex.of(), Set.of(), Set.of("DASHBOARDS"), Set.of());
+        return new HomescreenAccess(DashboardAccessIndex.of(), Set.of(), Set.of("DASHBOARDS"), Set.of(), Set.of());
     }
 
     static HomescreenWidget widget(WidgetType type, int x, int y) {

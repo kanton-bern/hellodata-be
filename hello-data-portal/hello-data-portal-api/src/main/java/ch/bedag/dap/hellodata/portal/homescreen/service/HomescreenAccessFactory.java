@@ -30,6 +30,7 @@ import ch.bedag.dap.hellodata.commons.security.SecurityUtils;
 import ch.bedag.dap.hellodata.portal.external_dashboard.repository.ExternalDashboardRepository;
 import ch.bedag.dap.hellodata.portal.superset.service.DashboardService;
 import ch.bedag.dap.hellodata.portal.user.service.UserService;
+import ch.bedag.dap.hellodata.commons.sidecars.context.role.HdRoleName;
 import ch.bedag.dap.hellodata.portalcommon.role.entity.relation.UserContextRoleEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -42,19 +43,28 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class HomescreenAccessFactory {
 
+    static final Set<HdRoleName> DATA_MART_ROLES = Set.of(HdRoleName.DATA_DOMAIN_ADMIN, HdRoleName.DATA_DOMAIN_EDITOR, HdRoleName.DATA_DOMAIN_BUSINESS_SPECIALIST);
+
     private final DashboardService dashboardService;
     private final UserService userService;
     private final ExternalDashboardRepository externalDashboardRepository;
 
     @Transactional(readOnly = true)
     public HomescreenAccess forCurrentUser() {
-        Set<String> contextKeys = userService.getCurrentUserDataDomainRolesWithoutNone().stream()
+        Set<UserContextRoleEntity> dataDomainRoles = userService.getCurrentUserDataDomainRolesWithoutNone();
+        Set<String> contextKeys = dataDomainRoles.stream()
+                .map(UserContextRoleEntity::getContextKey)
+                .collect(Collectors.toUnmodifiableSet());
+        // the same roles the CloudBeaver sidecar gives the data marts of a data domain to
+        Set<String> dataMartContextKeys = dataDomainRoles.stream()
+                .filter(contextRole -> contextRole.getRole() != null && DATA_MART_ROLES.contains(contextRole.getRole().getName()))
                 .map(UserContextRoleEntity::getContextKey)
                 .collect(Collectors.toUnmodifiableSet());
         Set<String> externalDashboards = externalDashboardRepository.findAll().stream()
                 .filter(external -> contextKeys.contains(external.getContextKey()))
                 .map(external -> external.getId().toString())
                 .collect(Collectors.toUnmodifiableSet());
-        return new HomescreenAccess(dashboardService.currentUserAccessIndex(), contextKeys, Set.copyOf(SecurityUtils.getCurrentUserPermissions()), externalDashboards);
+        return new HomescreenAccess(dashboardService.currentUserAccessIndex(), contextKeys, Set.copyOf(SecurityUtils.getCurrentUserPermissions()), externalDashboards,
+                dataMartContextKeys);
     }
 }

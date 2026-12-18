@@ -41,8 +41,10 @@ import java.util.Set;
  * @param contextKeys         data domains where the user has a role other than NONE
  * @param permissions         portal permissions of the user
  * @param externalDashboards  ids of external dashboards in the user's data domains
+ * @param dataMartContextKeys data domains whose data marts the user may open (admin, editor or business specialist role)
  */
-public record HomescreenAccess(DashboardAccessIndex dashboards, Set<String> contextKeys, Set<String> permissions, Set<String> externalDashboards) {
+public record HomescreenAccess(DashboardAccessIndex dashboards, Set<String> contextKeys, Set<String> permissions, Set<String> externalDashboards,
+                               Set<String> dataMartContextKeys) {
 
     /** Today's home only shows tiles to users with at least one data domain role. */
     public boolean hasAnyDataDomain() {
@@ -69,7 +71,7 @@ public record HomescreenAccess(DashboardAccessIndex dashboards, Set<String> cont
         return switch (type) {
             case DASHBOARD -> isNumeric(refId) && dashboards.contains(instanceName, Long.parseLong(refId));
             case EXTERNAL_DASHBOARD -> externalDashboards.contains(refId);
-            case DATA_MART -> permissions.contains("DATA_MARTS");
+            case DATA_MART -> permissions.contains("DATA_MARTS") && dataMartContextKeys.contains(contextKey);
             case LINEAGE -> permissions.contains("DATA_LINEAGE");
             case DOCUMENTATION -> true;
         };
