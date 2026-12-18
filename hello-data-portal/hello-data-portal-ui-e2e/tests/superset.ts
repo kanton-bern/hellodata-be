@@ -104,7 +104,7 @@ export async function changeDashboardAccessAsAdmin(browser: Browser, user: User,
 }
 
 /** Logs the admin in in a separate browser context and sets the role of a user in the default data domain. */
-export async function setDefaultDataDomainRoleAsAdmin(browser: Browser, user: User, role: 'DATA DOMAIN EDITOR' | 'NONE') {
+export async function setDefaultDataDomainRoleAsAdmin(browser: Browser, user: User, role: 'DATA DOMAIN EDITOR' | 'DATA DOMAIN VIEWER' | 'NONE') {
   await withUser(browser, ADMIN, async page => {
     await openUserEdit(page, user);
     await selectOption(page.locator(`p-select#dataDomain-${CONTEXT_KEY}`), role);
