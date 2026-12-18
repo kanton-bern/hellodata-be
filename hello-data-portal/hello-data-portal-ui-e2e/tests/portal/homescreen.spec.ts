@@ -1,7 +1,9 @@
-import {DATA_DOMAIN_ADMIN, expect, openPortalAs, test} from '../fixtures';
-import {SHOWCASE_DASHBOARD} from '../superset';
+import {DATA_DOMAIN_ADMIN, expect, EXTRA_DATA_DOMAIN_ADMIN, openPortalAs, test} from '../fixtures';
+import {DATA_DOMAIN, setDefaultDataDomainRoleAsAdmin, SHOWCASE_DASHBOARD} from '../superset';
+import {CONTEXT_KEY, EXTRA_CONTEXT_KEY} from '../instance';
 import {portalApiOf} from '../user-audit';
 import {
+  addFavourite,
   addWidget,
   chartInfo,
   dashboardCharts,
@@ -200,6 +202,40 @@ test.describe('Homescreen', () => {
       await expect(homescreenWidget(second, 'FAVOURITES')).toHaveCount(0);
     } finally {
       await Promise.all(contexts.map(context => context.close()));
+    }
+  });
+});
+
+// The data marts of a data domain are opened in CloudBeaver, which gives them only to its admins, editors and business
+// specialists: a viewer of the data domain is not offered them on the homescreen, neither in the Data Marts widget nor
+// as a favourite.
+test.describe('Homescreen data marts', () => {
+  const USER = EXTRA_DATA_DOMAIN_ADMIN;
+  const EXTRA_DATA_DOMAIN = 'Extra Data Domain';
+
+  test.beforeEach(() => {
+    resetHomescreen(USER.username);
+  });
+
+  test(`${USER.username} as a viewer of the ${DATA_DOMAIN} sees only the data marts of its own data domain`, async ({browser, page, request}) => {
+    test.setTimeout(240_000);
+    try {
+      await setDefaultDataDomainRoleAsAdmin(browser, USER, 'DATA DOMAIN VIEWER');
+
+      await openPortalAs(page, USER.username, USER.password);
+      await waitForHomescreen(page);
+      const dataMarts = homescreenWidget(page, 'DATA_MARTS');
+      await expect(dataMarts).toContainText(EXTRA_DATA_DOMAIN);
+      await expect(dataMarts).not.toContainText(DATA_DOMAIN);
+
+      const api = await portalApiOf(page);
+      const foreign = await addFavourite(request, api, {type: 'DATA_MART', contextKey: CONTEXT_KEY, refId: CONTEXT_KEY});
+      expect(foreign.status()).toBe(403);
+      const own = await addFavourite(request, api, {type: 'DATA_MART', contextKey: EXTRA_CONTEXT_KEY, refId: EXTRA_CONTEXT_KEY});
+      expect(own.ok()).toBe(true);
+    } finally {
+      await setDefaultDataDomainRoleAsAdmin(browser, USER, 'NONE');
+      resetHomescreen(USER.username);
     }
   });
 });
