@@ -107,7 +107,7 @@
     "undici": "^7.24.0",
     "router/path-to-regexp": "^8.4.0",
     "picomatch": "^4.0.4",
-    "vite": "^7.3.2",
+    "vite": "^7.3.8",
     "uuid": "^14.0.0",
     "piscina": "^5.2.0",
     "@angular-devkit/build-angular/http-proxy-middleware": "^3.0.11",
