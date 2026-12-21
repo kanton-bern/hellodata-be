@@ -89,10 +89,11 @@ spring:
     gateway:
       metrics:
         enabled: true
+      # The Netty wiretap writes every request and reply (headers included) as hex dumps into the log: keep it off
       httpserver:
-        wiretap: true
+        wiretap: false
       httpclient:
-        wiretap: true
+        wiretap: false
       globalcors:
         corsConfigurations:
           '[/**]':

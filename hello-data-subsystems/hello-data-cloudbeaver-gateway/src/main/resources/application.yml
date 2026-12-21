@@ -112,10 +112,11 @@ spring:
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
           metrics:
             enabled: true
+          # The Netty wiretap writes every request and reply (headers included) as hex dumps into the log: keep it off
           httpserver:
-            wiretap: true
+            wiretap: false
           httpclient:
-            wiretap: true
+            wiretap: false
             websocket:
               max-frame-payload-length: 65536
               proxy-ping: true
@@ -163,10 +164,10 @@ management:
 logging:
   level:
     org.springframework.cloud.gateway: INFO
-    org.springframework.cloud.gateway.filter.WebsocketRoutingFilter: DEBUG
+    org.springframework.cloud.gateway.filter.WebsocketRoutingFilter: INFO
     org.springframework.cloud.gateway.handler.RoutePredicateHandlerMapping: INFO
     org.springframework.web.HttpLogging: INFO
-    org.springframework.web.reactive.socket: DEBUG
+    org.springframework.web.reactive.socket: INFO
     reactor.netty.http.server: INFO
-    reactor.netty.http.client: DEBUG
+    reactor.netty.http.client: INFO
     org.springframework.web.filter.CommonsRequestLoggingFilter: INFO
