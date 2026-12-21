@@ -27,7 +27,7 @@
 
 import {inject, Injectable, NgZone} from '@angular/core';
 import {OidcSecurityService} from 'angular-auth-oidc-client';
-import {EMPTY, switchMap, take} from 'rxjs';
+import {EMPTY, Observable, Subject, switchMap, take} from 'rxjs';
 import {SessionRefreshService} from './session-refresh.service';
 
 /**
@@ -63,6 +63,13 @@ export class SessionRenewalService {
   // Only a session this page actually had can "expire" - this keeps the wake check away
   // from the bootstrap / OIDC callback phase, where the user is not authenticated yet.
   private wasAuthenticated = false;
+
+  private readonly ready = new Subject<void>();
+  /**
+   * Emits when the user came back to the tab and the access token is fresh (still valid or just renewed), so a poller
+   * that skips hidden tabs can run right away instead of waiting for its next tick.
+   */
+  readonly ready$: Observable<void> = this.ready.asObservable();
 
   start(): void {
     if (this.started || typeof document === 'undefined') {
@@ -136,12 +143,16 @@ export class SessionRenewalService {
         const expSeconds: number | undefined = payload?.exp;
         const secondsLeft = expSeconds ? expSeconds - Math.floor(Date.now() / 1000) : 0;
         if (secondsLeft > SessionRenewalService.RENEW_WITHIN_SECONDS) {
-          return; // token is still fresh, nothing to do
+          this.zone.run(() => this.ready.next()); // token is still fresh
+          return;
         }
         this.zone.run(() => {
           // Shares an in-flight interceptor refresh; redirects to login when it fails.
           this.sessionRefreshService.refresh().subscribe({
-            next: () => console.debug('[SessionRenewal] refreshed on wake'),
+            next: () => {
+              console.debug('[SessionRenewal] refreshed on wake');
+              this.ready.next();
+            },
             error: e => console.warn('[SessionRenewal] wake refresh failed, re-authenticating:', e)
           });
         });
