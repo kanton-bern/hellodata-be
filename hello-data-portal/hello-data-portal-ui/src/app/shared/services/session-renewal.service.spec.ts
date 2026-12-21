@@ -27,7 +27,7 @@
 
 import {TestBed} from '@angular/core/testing';
 import {OidcSecurityService} from 'angular-auth-oidc-client';
-import {of} from 'rxjs';
+import {of, throwError} from 'rxjs';
 import {beforeEach, describe, expect, it, jest} from '@jest/globals';
 import {SessionRenewalService} from './session-renewal.service';
 
@@ -107,5 +107,59 @@ describe('SessionRenewalService', () => {
     Object.defineProperty(document, 'visibilityState', {value: 'hidden', configurable: true});
     fireResume();
     expect(oidcMock.forceRefreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  describe('ready$', () => {
+    const collect = (service: SessionRenewalService) => {
+      const emitted: void[] = [];
+      service.ready$.subscribe(() => emitted.push(undefined));
+      return emitted;
+    };
+
+    it('emits on return when the access token is still fresh', () => {
+      const {service} = setup({isAuthenticated: true, exp: nowSec() + 240});
+      const emitted = collect(service);
+      fireVisibility();
+      expect(emitted).toHaveLength(1);
+    });
+
+    it('emits on return once the expired access token is renewed', () => {
+      const {service, oidcMock} = setup({isAuthenticated: true, exp: nowSec() - 10});
+      const emitted = collect(service);
+      fireVisibility();
+      expect(oidcMock.forceRefreshSession).toHaveBeenCalledTimes(1);
+      expect(emitted).toHaveLength(1);
+    });
+
+    it('does NOT emit when the renewal leaves the user logged out', () => {
+      const {service, oidcMock} = setup({isAuthenticated: true, exp: nowSec() - 10});
+      oidcMock.forceRefreshSession.mockReturnValue(of({isAuthenticated: false}));
+      const emitted = collect(service);
+      fireVisibility();
+      expect(emitted).toHaveLength(0);
+    });
+
+    it('does NOT emit when the renewal fails', () => {
+      const {service, oidcMock} = setup({isAuthenticated: true, exp: nowSec() - 10});
+      oidcMock.forceRefreshSession.mockReturnValue(throwError(() => new Error('refresh failed')));
+      const emitted = collect(service);
+      fireVisibility();
+      expect(emitted).toHaveLength(0);
+    });
+
+    it('does NOT emit when the user is logged out', () => {
+      const {service} = setup({isAuthenticated: false});
+      const emitted = collect(service);
+      fireVisibility();
+      expect(emitted).toHaveLength(0);
+    });
+
+    it('does NOT emit while the tab is hidden', () => {
+      const {service} = setup({isAuthenticated: true, exp: nowSec() + 240});
+      const emitted = collect(service);
+      Object.defineProperty(document, 'visibilityState', {value: 'hidden', configurable: true});
+      fireVisibility();
+      expect(emitted).toHaveLength(0);
+    });
   });
 });
