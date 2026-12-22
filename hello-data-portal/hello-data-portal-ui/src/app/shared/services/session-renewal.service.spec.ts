@@ -27,7 +27,7 @@
 
 import {TestBed} from '@angular/core/testing';
 import {OidcSecurityService} from 'angular-auth-oidc-client';
-import {BehaviorSubject, of} from 'rxjs';
+import {BehaviorSubject, of, throwError} from 'rxjs';
 import {beforeEach, describe, expect, it, jest} from '@jest/globals';
 import {SessionRenewalService} from './session-renewal.service';
 import {SessionRefreshService} from './session-refresh.service';
@@ -123,5 +123,51 @@ describe('SessionRenewalService', () => {
     Object.defineProperty(document, 'visibilityState', {value: 'hidden', configurable: true});
     fireResume();
     expect(sessionRefreshMock.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  describe('ready$', () => {
+    const collect = (service: SessionRenewalService) => {
+      const emitted: void[] = [];
+      service.ready$.subscribe(() => emitted.push(undefined));
+      return emitted;
+    };
+
+    it('emits on return when the access token is still fresh', () => {
+      const {service} = setup({isAuthenticated: true, exp: nowSec() + 240});
+      const emitted = collect(service);
+      fireVisibility();
+      expect(emitted).toHaveLength(1);
+    });
+
+    it('emits on return once the expired access token is renewed', () => {
+      const {service, sessionRefreshMock} = setup({isAuthenticated: true, exp: nowSec() - 10});
+      const emitted = collect(service);
+      fireVisibility();
+      expect(sessionRefreshMock.refresh).toHaveBeenCalledTimes(1);
+      expect(emitted).toHaveLength(1);
+    });
+
+    it('does NOT emit when the renewal fails', () => {
+      const {service, sessionRefreshMock} = setup({isAuthenticated: true, exp: nowSec() - 10});
+      sessionRefreshMock.refresh.mockReturnValue(throwError(() => new Error('refresh failed')));
+      const emitted = collect(service);
+      fireVisibility();
+      expect(emitted).toHaveLength(0);
+    });
+
+    it('does NOT emit when the session was lost while away', () => {
+      const {service} = setup({isAuthenticated: false, wasAuthenticated: true});
+      const emitted = collect(service);
+      fireVisibility();
+      expect(emitted).toHaveLength(0);
+    });
+
+    it('does NOT emit while the tab is hidden', () => {
+      const {service} = setup({isAuthenticated: true, exp: nowSec() + 240});
+      const emitted = collect(service);
+      Object.defineProperty(document, 'visibilityState', {value: 'hidden', configurable: true});
+      fireVisibility();
+      expect(emitted).toHaveLength(0);
+    });
   });
 });

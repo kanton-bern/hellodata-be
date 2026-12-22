@@ -193,7 +193,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
     // Skip polling while the tab is hidden: the token may be stale (silent-renew is
     // throttled in the background), so a poll would 401 and trigger a redirect. On
-    // return, SessionRenewalService refreshes first and polling resumes.
+    // return, SessionRenewalService refreshes first and then checks the profile once
+    // (below), so a role change made while the tab was hidden shows right away.
     const dispatchCheckProfile = () => {
       if (typeof document !== 'undefined' && document.hidden) {
         return;
@@ -204,6 +205,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
     // Start the normal 30s polling immediately
     let profileTimer = setInterval(dispatchCheckProfile, NORMAL_INTERVAL_MS);
+
+    this.sessionRenewal.ready$.pipe(takeUntil(this.destroy$)).subscribe(dispatchCheckProfile);
 
     // If first login, temporarily switch to fast 5s polling, then revert to 30s
     this.store.select(selectFirstLogin).pipe(
