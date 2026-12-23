@@ -38,6 +38,22 @@ import {TranslocoPipe} from '@jsverse/transloco';
 import {Tooltip} from 'primeng/tooltip';
 import {navigate} from "../../../store/app/app.action";
 import {ICON_REGISTRY} from '../../../shared/icons';
+import {selectCurrentContextRoles} from "../../../store/auth/auth.selector";
+import {
+  DATA_DOMAIN_ADMIN_ROLE,
+  DATA_DOMAIN_BUSINESS_SPECIALIST_ROLE,
+  DATA_DOMAIN_EDITOR_ROLE
+} from "../../../store/users-management/users-management.model";
+
+/** Data domain roles that may open the data marts of the data domain, as the CloudBeaver sidecar maps them. */
+export const DATA_MART_ROLES = [DATA_DOMAIN_ADMIN_ROLE, DATA_DOMAIN_EDITOR_ROLE, DATA_DOMAIN_BUSINESS_SPECIALIST_ROLE];
+
+/** Keys of the data domains whose data marts the user may open. */
+export function dataMartContextKeys(contextRoles: any[]): Set<string> {
+  return new Set((contextRoles ?? [])
+    .filter(contextRole => contextRole?.context?.type === 'DATA_DOMAIN' && DATA_MART_ROLES.includes(contextRole?.role?.name))
+    .map(contextRole => contextRole.context.contextKey));
+}
 
 @Component({
   selector: 'app-dm',
@@ -57,10 +73,14 @@ export class DmComponent {
     this.dataMarts$ =
       combineLatest([
         this.store.select(selectAvailableDataDomainItems),
+        this.store.select(selectCurrentContextRoles),
       ]).pipe(
-        map(([availableDataDomainItems]) => {
+        map(([availableDataDomainItems, contextRoles]) => {
           const newDmEntries: any[] = [];
-          const sortedAvailableDataDomains = [...availableDataDomainItems].sort((a, b) => {
+          const allowedContextKeys = dataMartContextKeys(contextRoles);
+          const sortedAvailableDataDomains = availableDataDomainItems
+            .filter(availableDataDomain => allowedContextKeys.has(availableDataDomain.data?.key))
+            .sort((a, b) => {
             return a.label != null && b.label != null ? a.label.localeCompare(b.label) : 0;
           });
           for (const availableDataDomain of sortedAvailableDataDomains) {
