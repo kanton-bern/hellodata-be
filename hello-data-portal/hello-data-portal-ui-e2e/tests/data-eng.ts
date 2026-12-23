@@ -190,8 +190,9 @@ export async function routeCloudbeaver(context: BrowserContext, portalOrigin: st
       await route.fulfill({response});
     } catch (error) {
       // CloudBeaver cancels requests it no longer needs (and the page may be closed at the end of a test); the route
-      // of such a request cannot be fulfilled any more, which must not fail the test
-      if (!/disposed|closed|cancel/i.test(String(error))) {
+      // of such a request cannot be fulfilled any more, which must not fail the test. Without a web socket CloudBeaver
+      // polls /api/events, which stays open until there is an event, so it is often still running when the test ends
+      if (!/disposed|closed|cancel|test ended/i.test(String(error))) {
         throw error;
       }
     }

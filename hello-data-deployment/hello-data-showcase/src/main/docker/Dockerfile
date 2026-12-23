@@ -25,7 +25,7 @@
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
-FROM alpine:3.24
+FROM alpine:3.25
 COPY showcase/ /showcase-src
 
 # Set the working directory

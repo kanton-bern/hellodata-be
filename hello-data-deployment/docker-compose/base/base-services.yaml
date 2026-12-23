@@ -356,7 +356,7 @@ services:
       - "keycloak.localhost:host-gateway"
 
   sftpgo:
-    image: drakkan/sftpgo:v2.7.6
+    image: drakkan/sftpgo:v2.8.0
     container_name: sftpgo
     environment:
       SFTPGO_HTTPD__BINDINGS__0__PORT: 8080
