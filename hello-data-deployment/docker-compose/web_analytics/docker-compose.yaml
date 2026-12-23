@@ -13,7 +13,7 @@ services:
       - ./db.env
 
   app:
-    image: matomo:6.0.0-fpm-alpine
+    image: matomo:6.0.1-fpm-alpine
     restart: always
     links:
       - db
