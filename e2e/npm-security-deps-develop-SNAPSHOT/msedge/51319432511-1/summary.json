@@ -1,0 +1,27 @@
+{
+  "version": "npm-security-deps-develop-SNAPSHOT",
+  "browser": "msedge",
+  "airflow": "2,3",
+  "repository": "kanton-bern/hellodata-be",
+  "serverUrl": "https://github.com",
+  "runId": "51319432511",
+  "runAttempt": "1",
+  "commit": "f93918c3661f8f7f7a44a1e74250faf4095560a7",
+  "ref": "fix/npm-security-deps-develop",
+  "startedAt": "2026-12-23T11:22:20.142Z",
+  "durationMs": 0,
+  "images": [],
+  "tests": [],
+  "stats": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "flaky": 0,
+    "skipped": 0
+  },
+  "features": [],
+  "status": "error",
+  "errors": [
+    "No test results (test-results/results.json): the tests did not run."
+  ]
+}
