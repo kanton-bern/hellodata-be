@@ -1,0 +1,124 @@
+{
+  "version": "1.7.5-rc1",
+  "browser": "msedge",
+  "airflow": "2,3",
+  "repository": "kanton-bern/hellodata-be",
+  "serverUrl": "https://github.com",
+  "runId": "49487710440",
+  "runAttempt": "1",
+  "commit": "aae4273716eff8ff0ed7f1752ef474fe75ad0623",
+  "ref": "1.7.5-rc1",
+  "startedAt": "2026-12-15T07:53:09.677Z",
+  "durationMs": 0,
+  "images": [
+    {
+      "image": "bedag/hello-data-airflow:airflow3-1.7.5-rc1",
+      "digest": "bedag/hello-data-airflow@sha256:a17b42be5d3d579ca4ed07fc9f76600afb872d31cf883b894acb1e413823e631"
+    },
+    {
+      "image": "bedag/hello-data-cloudbeaver-gateway:1.7.5-rc1",
+      "digest": "bedag/hello-data-cloudbeaver-gateway@sha256:018d846e6ddcdfc24781aafd890ffc63e22b817915ef4ea999288bde99f7570f"
+    },
+    {
+      "image": "bedag/hello-data-dbt-docs:1.7.5-rc1",
+      "digest": "bedag/hello-data-dbt-docs@sha256:c450abd87a8aa13ed38ca07799db54fa33a95ac1f09d95cf45d1ab87aec63ff6"
+    },
+    {
+      "image": "bedag/hello-data-dc-airflow:1.7.5-rc1",
+      "digest": "bedag/hello-data-dc-airflow@sha256:13babf810d3338d83123fd5f0a8644de5b9f491f5539b6f8dff23e5050a1b688"
+    },
+    {
+      "image": "bedag/hello-data-dc-cloudbeaver:1.7.5-rc1",
+      "digest": "bedag/hello-data-dc-cloudbeaver@sha256:bab770c8355208924aec2c939606393a71a4d9745420d4128ffb3bf37d821819"
+    },
+    {
+      "image": "bedag/hello-data-dc-keycloak:1.7.5-rc1",
+      "digest": "bedag/hello-data-dc-keycloak@sha256:c3edbc490a5cf209b71277b07f1337336c76f0660c75c2f5c099485b29f273f7"
+    },
+    {
+      "image": "bedag/hello-data-dc-portal:1.7.5-rc1",
+      "digest": "bedag/hello-data-dc-portal@sha256:3fc8db06dd4abeaab83e8a85dfe2515a22b3d3dcead860cb8e2273097d4fe66a"
+    },
+    {
+      "image": "bedag/hello-data-dc-postgres:1.7.5-rc1",
+      "digest": "bedag/hello-data-dc-postgres@sha256:b45aa53934160961b7b65e8871c65ecc268dc9e993eb91d5e93cfe7cfcb9fd79"
+    },
+    {
+      "image": "bedag/hello-data-dc-superset:1.7.5-rc1",
+      "digest": "bedag/hello-data-dc-superset@sha256:12024e740221606aeb08228a3889d20dfd5e4db2ce3c861a433da0137546e54b"
+    },
+    {
+      "image": "bedag/hello-data-portal-api:1.7.5-rc1",
+      "digest": "bedag/hello-data-portal-api@sha256:94b6b2f8c3f10599f28caf19147c1606c7b2029417b27a7959cae2b6d70cbd81"
+    },
+    {
+      "image": "bedag/hello-data-showcase:1.7.5-rc1",
+      "digest": "bedag/hello-data-showcase@sha256:643d4b38d1509f4e4929741e1726e5932ec5ff58b61718456e02475100f0d3a5"
+    },
+    {
+      "image": "bedag/hello-data-sidecar-airflow:1.7.5-rc1",
+      "digest": "bedag/hello-data-sidecar-airflow@sha256:15e970a7f70ded9caaf7d8580ec9b06111c130e00340c34b73af2bc03c033955"
+    },
+    {
+      "image": "bedag/hello-data-sidecar-airflow:airflow3-1.7.5-rc1",
+      "digest": "bedag/hello-data-sidecar-airflow@sha256:69c355ee9994aa4e1b23f46c9cea0f385a4608f41310d8993dadc97bc97d7fec"
+    },
+    {
+      "image": "bedag/hello-data-sidecar-cloudbeaver:1.7.5-rc1",
+      "digest": "bedag/hello-data-sidecar-cloudbeaver@sha256:1bb0aaa83fad8b10a981501c664fb8ccd8872288624263acbc3a25390c34af91"
+    },
+    {
+      "image": "bedag/hello-data-sidecar-dbt-docs:1.7.5-rc1",
+      "digest": "bedag/hello-data-sidecar-dbt-docs@sha256:54533fc78e7960ee615284300221ebbda451b439685e7e186672ab1de22a864a"
+    },
+    {
+      "image": "bedag/hello-data-sidecar-portal:1.7.5-rc1",
+      "digest": "bedag/hello-data-sidecar-portal@sha256:04f012b1ec2a33e996300e1ac982af2ca5196e093ff1a905d39c507dd68ac9cd"
+    },
+    {
+      "image": "bedag/hello-data-sidecar-sftpgo:1.7.5-rc1",
+      "digest": "bedag/hello-data-sidecar-sftpgo@sha256:7fbf0646110d2dcb82b2209620331deeb9ea5405e9e62bdb8637d5474185f4d8"
+    },
+    {
+      "image": "bedag/hello-data-sidecar-superset:1.7.5-rc1",
+      "digest": "bedag/hello-data-sidecar-superset@sha256:83e414e26fb8bc2f827ae9154dfe44cdad6f3839b5017abb0cc7a7a41d0b0969"
+    },
+    {
+      "image": "bitnamilegacy/minio-client:2025.7.21",
+      "digest": "bitnamilegacy/minio-client@sha256:1a2f12802dc75668aded6de1b7b53d67518ac2a7df823760d9f935235fb3d948"
+    },
+    {
+      "image": "bitnamilegacy/minio:2025.7.23",
+      "digest": "bitnamilegacy/minio@sha256:8935e75fa5d11295c17171e4aa49efe390a1193cd7f12e4d21b92af9ffef09d7"
+    },
+    {
+      "image": "drakkan/sftpgo:v2.7.6",
+      "digest": "drakkan/sftpgo@sha256:1edd28d80de2a008863fbfc58c8ff7db47b1b410bae48d4e6076192337809b11"
+    },
+    {
+      "image": "nats:2.10.22-alpine3.20",
+      "digest": "nats@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca"
+    },
+    {
+      "image": "redis:8.12.0",
+      "digest": "redis@sha256:56a1737794e36c3ebe8a4544a8ab421af3ab1a6488fb2238aec228c404933fed"
+    },
+    {
+      "image": "rnwood/smtp4dev:v3.16",
+      "digest": "rnwood/smtp4dev@sha256:211a60c1a4f51ff7ace4a35de055797348994b0e84ab36734991235f90f9ac75"
+    }
+  ],
+  "tests": [],
+  "stats": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "flaky": 0,
+    "skipped": 0
+  },
+  "features": [],
+  "status": "error",
+  "errors": [
+    "No test results (test-results/results.json): the tests did not run."
+  ]
+}
